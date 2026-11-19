@@ -137,6 +137,16 @@ if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace(
       .poster-main-penalties .rule-item [contenteditable]{font-size:inherit!important;line-height:inherit!important}
      `;
    d.head.appendChild(st);
+
+   // Apply the current RU/EN rules policy to both defaults and existing drafts.
+   // The 14MB visual editor stays unchanged; this script runs in its own document.
+   if (!d.getElementById("pkxdPolicyRevisionScript")) {
+     const policy = d.createElement("script");
+     policy.id = "pkxdPolicyRevisionScript";
+     policy.src = new URL("rules-update.js?v=20261119-4-50", location.href).href;
+     policy.onerror = () => console.error("Не удалось загрузить обновление правил.");
+     d.head.appendChild(policy);
+   }
    // The rules editor is an older bundled application. Keep its original
    // appearance, but use the updated official policy when copying or resetting.
    d.addEventListener("click",event=>{
