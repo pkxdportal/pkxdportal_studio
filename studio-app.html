@@ -17,7 +17,8 @@ iframe.ready{opacity:1}
 </style>
 <script src="editor-access.js"></script>
 <script src="portal-i18n.js"></script>
-<script src="official-rules.js?v=20261119"></script>
+<script src="rules-data.js?v=20261128"></script>
+<script src="official-rules.js?v=20261128"></script>
 <script>
 if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace("index.html");
 </script>
@@ -37,6 +38,7 @@ if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace(
  "use strict";
  const frame=document.getElementById("engine");
  const valid=["rules","chests","avatars"];
+ const ENGINE_URL="studio-engine.html?v=20261128";
  let view=valid.includes(location.hash.slice(1))?location.hash.slice(1):"rules";
  function updateTabs(){
    document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view===view));
@@ -56,7 +58,7 @@ if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace(
 
  // Watermark is part of the card DOM, not just the editor background.
  // This ensures html2canvas includes it in downloaded PNG files.
- const watermarkURL=new URL("assets/portal-watermark.png",window.location.href).href;
+ const watermarkURL=new URL("assets/portal-watermark.webp",window.location.href).href;
  function installWatermark(doc){
    if(!doc || !doc.getElementById("poster"))return;
    const poster=doc.getElementById("poster");
@@ -143,7 +145,7 @@ if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace(
    if (!d.getElementById("pkxdPolicyRevisionScript")) {
      const policy = d.createElement("script");
      policy.id = "pkxdPolicyRevisionScript";
-     policy.src = new URL("rules-update.js?v=20261119-4-50", location.href).href;
+     policy.src = new URL("rules-update.js?v=20261128", location.href).href;
      policy.onerror = () => console.error("Не удалось загрузить обновление правил.");
      d.head.appendChild(policy);
    }
@@ -155,7 +157,10 @@ if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace(
         event.preventDefault();
         event.stopImmediatePropagation();
         const language=PKXDI18N.getLanguage();
-        const text=PKXDOfficialRules.formatText(language);
+        let text="";
+        // Prefer the editor's live cards (rules-update.js), so the copy always matches the picture.
+        try{text=typeof frame.contentWindow?.rulesAsText==="function"?frame.contentWindow.rulesAsText():"";}catch(e){}
+        if(!text)text=PKXDOfficialRules.formatText(language);
         const showCopied=()=>{
           const toast=d.getElementById("toast");
           if(toast){toast.textContent=language==="en"?"Rules copied":"Текст правил скопирован";toast.classList.add("show");setTimeout(()=>toast.classList.remove("show"),2200);}
@@ -179,7 +184,7 @@ if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace(
           :"Вернуть обновлённые официальные правила и удалить текущие изменения?";
         if(!window.confirm(question))return;
         PKXDOfficialRules.reset(language);
-        frame.src="studio-engine.html?v=official-rules-20261119&reset="+Date.now()+"#"+view;
+        try{frame.contentWindow.location.reload();}catch(e){frame.src=ENGINE_URL+"#"+view;}
       }
    },true);
    PKXDI18N.attach(d);
@@ -206,7 +211,7 @@ if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace(
  }
  frame.addEventListener("load",attach);
  updateTabs();
- frame.src="studio-engine.html?v=official-rules-20261119#"+view;
+ frame.src=ENGINE_URL+"#"+view;
  window.addEventListener("hashchange",()=>select(location.hash.slice(1)));
 })();
 </script>
