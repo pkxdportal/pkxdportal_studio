@@ -8,8 +8,8 @@
   <meta property="og:title" content="БАЗА ВЛАДЕЛЬЦА PK XD PORTAL" />
   <meta property="og:description" content="Как стать владельцем в PK XD PORTAL" />
   <meta property="og:type" content="article" />
-  <meta property="og:url" content="https://pkxdportal.github.io/pkxd-portal-posts/posts/baza-owner.html" />
-  <meta property="og:image" content="https://pkxdportal.github.io/pkxd-portal-posts/assets/portal-badge.png" />
+  <meta property="og:url" content="https://pkxdportal.github.io/pkxdportal_studio/posts/baza-owner.html" />
+  <meta property="og:image" content="https://pkxdportal.github.io/pkxdportal_studio/assets/portal-badge.png" />
   <link rel="stylesheet" href="../style.css" />
   <script src="../portal-i18n.js"></script>
 </head>
@@ -37,7 +37,6 @@
       <div class="post-actions">
         <button class="action-btn" id="likeBtn">❤️ Нравится</button>
         <button class="action-btn" id="copyBtn">🔗 Копировать ссылку</button>
-        <span class="like-count" id="likeCount">Лайков: 0</span>
       </div>
     </div>
   </div>
@@ -47,14 +46,12 @@
     const likeKey = "likes_" + slug;
     const likedKey = "liked_" + slug;
 
-    const countEl = document.getElementById("likeCount");
     const likeBtn = document.getElementById("likeBtn");
     const copyBtn = document.getElementById("copyBtn");
 
     function refreshLikes() {
       const count = parseInt(localStorage.getItem(likeKey) || "0", 10);
       const liked = localStorage.getItem(likedKey) === "1";
-      countEl.textContent = "Лайков: " + count;
       likeBtn.textContent = liked ? "💖 Лайк поставлен" : "❤️ Нравится";
     }
 

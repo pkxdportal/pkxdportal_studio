@@ -2,9 +2,6 @@
   "name": "pkxd-auth",
   "main": "src/index.js",
   "compatibility_date": "2026-04-02",
-  "keep_vars": true,
-  "vars": {
-    "GITHUB_CLIENT_ID": "Iv23liZy53NW5ScRvTCZ",
-    "ALLOWED_GITHUB_LOGIN": "pkxdportal"
-  }
+  // Secrets POST_EDITOR_PASSWORD and GITHUB_WRITE_TOKEN are set in Cloudflare, never here.
+  "keep_vars": true
 }

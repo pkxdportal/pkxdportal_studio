@@ -38,28 +38,99 @@ async function putFile(path,content,env,message,sha=null,isBase64=false){
 async function delFile(path,sha,env,message){
  return gitCall(path,env,"DELETE",{message,sha});
 }
+const SITE="https://pkxdportal.github.io/pkxdportal_studio/";
+// Turns links in an already escaped line into clickable links.
+// Trailing ")", ",", "." and quotes stay outside the link.
+function linkify(escaped){
+ return escaped.replace(/(^|[\s(>«])((?:https?:\/\/|t\.me\/)[^\s<]+)/g,(all,lead,url)=>{
+  let tail="";
+  while(/[),.!?»]$|&quot;$|&#39;$/.test(url)){
+   const m=url.match(/(&quot;|&#39;|[),.!?»])$/);tail=m[1]+tail;url=url.slice(0,-m[1].length);
+  }
+  const href=/^t\.me\//.test(url)?"https://"+url:url;
+  return lead+'<a href="'+href+'" target="_blank" rel="noopener noreferrer">'+url+"</a>"+tail;
+ });
+}
+// Same layout as the hand-made posts: RU/EN switch, cover, preview image, copy link.
 function postHtml(p){
  const safeSlug=encodeURIComponent(p.slug);
- const photo=p.image?(/^(https?:)?\/\//i.test(p.image)?p.image:"../"+p.image.replace(/^\.\//,"")):"";
- const paragraphs=String(p.content||"").split(/\r?\n/).filter(Boolean).map(line=>"<p>"+escapeHtml(line)+"</p>").join("\n");
- const meta=escapeHtml(p.author||"@pkxd_portal")+" · "+escapeHtml(p.date||"");
+ const external=/^(https?:)?\/\//i.test(p.image||"");
+ const photo=p.image?(external?p.image:"../"+p.image.replace(/^\.\//,"")):"";
+ const ogImage=p.image?(external?p.image:SITE+p.image.replace(/^\.\//,"")):SITE+"assets/portal-badge.png";
+ const paragraphs=String(p.content||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>"<p>"+linkify(escapeHtml(line))+"</p>").join("");
  const title=escapeHtml(p.title),description=escapeHtml(p.description||"");
- return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
- <title>${title} | PK XD PORTAL</title><meta name="description" content="${description}">
- <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
- <meta property="og:type" content="article"><meta property="og:url" content="https://pkxdportal.github.io/pkxdportal_studio/posts/${safeSlug}.html">
- <link rel="stylesheet" href="../style.css"></head>
- <body><div class="page-bg"></div><div class="post-page-wrap"><div class="post-page">
- <a class="back-link" href="../index.html">← К публикациям</a>
- <div class="tag-row"><span class="tag">${escapeHtml(p.category||"Новости")}</span>${p.pinned?'<span class="tag pin-tag">Закреплено</span>':""}</div>
- ${photo?'<img class="post-page-image" src="'+escapeHtml(photo)+'" alt="">':""}
- <h1>${title}</h1><div class="meta">Автор: ${meta}</div>
- <div class="post-content">${paragraphs}</div>
- <div class="post-actions"><button class="action-btn" id="likeBtn" type="button">❤️ Нравится</button><span id="likeCount"></span></div>
- </div></div>
- <script>
- (()=>{const key="likes_${safeSlug}",lk="liked_${safeSlug}",b=document.getElementById("likeBtn"),c=document.getElementById("likeCount");function up(){const n=Number(localStorage.getItem(key)||0),liked=localStorage.getItem(lk)==="1";c.textContent="Лайков: "+n;b.textContent=liked?"💖 Лайк поставлен":"❤️ Нравится";}b.onclick=()=>{let n=Number(localStorage.getItem(key)||0),liked=localStorage.getItem(lk)==="1";localStorage.setItem(key,String(Math.max(0,n+(liked?-1:1))));localStorage.setItem(lk,liked?"0":"1");up();};up();})();
- <\/script></body></html>`;
+ return `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title}</title>
+  <meta name="description" content="${description}" />
+  <meta property="og:title" content="${title}" />
+  <meta property="og:description" content="${description}" />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="${SITE}posts/${safeSlug}.html" />
+  <meta property="og:image" content="${escapeHtml(ogImage)}" />
+  <link rel="stylesheet" href="../style.css" />
+  <script src="../portal-i18n.js"></script>
+</head>
+<body>
+  <div class="page-bg"></div>
+
+  <div class="post-page-wrap">
+    <div class="post-page">
+      <a class="back-link" href="../index.html">← Назад</a>
+
+      <div class="tag-row">
+        <span class="tag">${escapeHtml(p.category||"Новости")}</span>
+        ${p.pinned?'<span class="tag pin-tag">Закреплено</span>':""}
+      </div>
+${photo?`
+        <div class="post-cover">
+          <img src="${escapeHtml(photo)}" alt="${title}" />
+        </div>
+`:""}
+      <h1>${title}</h1>
+      <div class="meta">Автор: ${escapeHtml(p.author||"@pkxd_portal")} · ${escapeHtml(p.date||"")}</div>
+
+      <div class="post-content">
+        ${paragraphs}
+      </div>
+
+      <div class="post-actions">
+        <button class="action-btn" id="likeBtn" type="button">❤️ Нравится</button>
+        <button class="action-btn" id="copyBtn" type="button">🔗 Копировать ссылку</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const likedKey = "liked_" + ${JSON.stringify(p.slug).replace(/</g,"\\u003c")};
+    const likeBtn = document.getElementById("likeBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    function refreshLikes() {
+      likeBtn.textContent = localStorage.getItem(likedKey) === "1" ? "💖 Лайк поставлен" : "❤️ Нравится";
+    }
+    likeBtn.addEventListener("click", () => {
+      localStorage.setItem(likedKey, localStorage.getItem(likedKey) === "1" ? "0" : "1");
+      refreshLikes();
+    });
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        copyBtn.textContent = "✅ Ссылка скопирована";
+        setTimeout(() => { copyBtn.textContent = "🔗 Копировать ссылку"; }, 1800);
+      } catch (e) {
+        copyBtn.textContent = "Не удалось скопировать";
+      }
+    });
+    refreshLikes();
+    window.addEventListener("pkxd-language-change", () => PKXDI18N.translatePostPage());
+    window.addEventListener("pkxd-post-translations-ready", () => PKXDI18N.translatePostPage());
+    PKXDI18N.loadPostTranslations("../");
+  <\/script>
+</body>
+</html>`;
 }
 function validatePost(input){
  const title=String(input.title||"").trim().slice(0,180);
@@ -69,6 +140,16 @@ function validatePost(input){
  const image=String(input.image||"").trim();
  if(image && (image.length>700 || /^javascript:/i.test(image)))throw Error("Некорректная ссылка на картинку.");
  return {title,slug,date:String(input.date||"").slice(0,20),author:"@pkxd_portal",category:String(input.category||"Новости").slice(0,70),description:String(input.description||"").slice(0,300),pinned:!!input.pinned,image,content};
+}
+// Deletes an uploaded picture (assets/posts/...) when no post uses it any more.
+async function removeUnusedImage(image,posts,env){
+ const path=String(image||"").replace(/^\.\//,"");
+ if(!/^assets\/posts\/[^/]+$/.test(path))return;
+ if(posts.some(x=>String(x.image||"").replace(/^\.\//,"")===path))return;
+ try{
+  const file=await gitCall(path,env);
+  if(file?.sha)await delFile(path,file.sha,env,"Remove unused image: "+path);
+ }catch(e){console.warn("Image cleanup",path,e);}
 }
 async function handlePost(request,env){
  const body=await request.json();
@@ -83,6 +164,7 @@ async function handlePost(request,env){
  const oldFile=await readFile(path,env);
  await putFile(path,postHtml(p),env,"Publish portal post: "+p.slug,oldFile?.sha);
  const idx=posts.findIndex(x=>x.slug===(oldSlug||p.slug));
+ const oldImage=idx>=0?posts[idx].image:"";
  const summary={slug:p.slug,title:p.title,date:p.date,author:p.author,category:p.category,description:p.description,image:p.image,pinned:p.pinned};
  if(idx<0)posts.unshift(summary);else posts.splice(idx,1,summary);
  await putFile("posts.json",JSON.stringify(posts,null,2),env,"Update posts list: "+p.slug,source.sha);
@@ -90,6 +172,7 @@ async function handlePost(request,env){
   const previous=await readFile("posts/"+oldSlug+".html",env);
   if(previous)await delFile("posts/"+oldSlug+".html",previous.sha,env,"Remove old address: "+oldSlug);
  }
+ if(oldImage&&oldImage!==p.image)await removeUnusedImage(oldImage,posts,env);
  return {ok:true,slug:p.slug};
 }
 async function handleImage(request,env){
@@ -111,7 +194,10 @@ async function handleDelete(path,env){
  const list=JSON.parse(source.content);
  const old=await readFile("posts/"+slug+".html",env);
  if(old)await delFile("posts/"+slug+".html",old.sha,env,"Delete post: "+slug);
- await putFile("posts.json",JSON.stringify(list.filter(x=>x.slug!==slug),null,2),env,"Remove post from index: "+slug,source.sha);
+ const removed=list.find(x=>x.slug===slug);
+ const rest=list.filter(x=>x.slug!==slug);
+ await putFile("posts.json",JSON.stringify(rest,null,2),env,"Remove post from index: "+slug,source.sha);
+ if(removed?.image)await removeUnusedImage(removed.image,rest,env);
  return {ok:true};
 }
 export default {
