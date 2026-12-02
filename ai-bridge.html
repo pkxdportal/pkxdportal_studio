@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>AI Bridge — PK XD PORTAL</title>
+  <link rel="icon" href="assets/portal-badge.png">
+  <script src="editor-access.js"></script>
+  <script>
+    if (!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace("index.html?next=" + encodeURIComponent("ai-bridge.html"));
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Russo+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="creative/creative.css?v=20261202s">
+  <link rel="stylesheet" href="bridge/bridge.css?v=20261202s">
+  <link rel="stylesheet" href="spoiler/spoiler.css?v=20261202s">
+  <style>
+    .ab { max-width: 1100px; margin: 0 auto; padding: 18px 22px 60px; }
+    .ab h2 { font: 22px/1.2 "Russo One", sans-serif; margin: 34px 0 10px; }
+    .ab-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+    .ab-flow div { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+    .ab-flow b { display: block; font: 26px/1 "Russo One", sans-serif; color: var(--accent); margin-bottom: 6px; }
+    .ab-types { display: grid; gap: 12px; }
+    .ab-type { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
+    .ab-type > span { font-size: 36px; }
+    .ab-type .sp-style-label { flex-wrap: wrap; }
+    @media (max-width: 520px) { .ab-type { grid-template-columns: 1fr; } }
+    .ab-type h3 { margin: 0 0 4px; font-size: 17px; }
+    .ab-type p { margin: 0 0 8px; color: var(--muted); }
+    .ab-drop { border: 2px dashed var(--line-2); border-radius: 18px; padding: 28px; text-align: center; color: var(--muted); transition: border-color .15s, background .15s; }
+    .ab-drop.over { border-color: var(--accent); background: #1d1433; color: var(--text); }
+    .ab-note { color: var(--muted); font-size: 13px; }
+    @media (max-width: 760px) { .ab-flow { grid-template-columns: 1fr 1fr; } .ab { padding: 12px; } }
+  </style>
+</head>
+<body>
+  <div id="app" class="ab">Загружаю…</div>
+  <script type="module" src="bridge/page.js?v=20261202s"></script>
+</body>
+</html>

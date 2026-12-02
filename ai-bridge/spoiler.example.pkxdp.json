@@ -1,0 +1,82 @@
+{
+  "format": "pkxdp",
+  "formatVersion": 1,
+  "type": "spoiler",
+  "schemaVersion": 1,
+  "title": "Спойлеры: зимнее обновление",
+  "language": "ru",
+  "generator": "ChatGPT",
+  "assets": [
+    {
+      "id": "img1",
+      "name": "IMG_2041.jpg",
+      "kind": "image",
+      "description": "Глитч на фоне заснеженного парка"
+    },
+    {
+      "id": "img2",
+      "name": "IMG_2042.jpg",
+      "kind": "image",
+      "description": "новые питомцы: два пингвина в шарфах"
+    }
+  ],
+  "project": {
+    "title": "Спойлеры зимнего обновления",
+    "emoji": "❄️",
+    "subtitle": "Что разработчики показали на этой неделе",
+    "intro": "Разработчики PK XD поделились первыми подробностями зимнего обновления.",
+    "original": {
+      "language": "en",
+      "title": "Winter is coming to PK XD!"
+    },
+    "sources": [
+      {
+        "name": "Instagram PK XD",
+        "url": "https://www.instagram.com/p/example/",
+        "date": "2026-12-01",
+        "language": "en"
+      }
+    ],
+    "blocks": [
+      {
+        "kind": "news",
+        "emoji": "🎄",
+        "title": "Зимний парк",
+        "text": "Парк укроют снегом, а в центре появится большая ёлка.",
+        "status": "confirmed",
+        "media": [
+          {
+            "asset": "img1",
+            "caption": "Глитч в зимнем парке"
+          }
+        ]
+      },
+      {
+        "kind": "news",
+        "emoji": "🐧",
+        "title": "Новые питомцы",
+        "text": "В игру добавят двух пингвинов. Как их получить, пока не сказали.",
+        "status": "confirmed",
+        "media": [
+          {
+            "asset": "img2"
+          }
+        ]
+      },
+      {
+        "kind": "quote",
+        "text": "Готовьте тёплые шарфы — будет холодно!",
+        "author": "Глитч"
+      },
+      {
+        "kind": "news",
+        "emoji": "🎁",
+        "title": "Адвент-календарь",
+        "text": "По словам игроков из бета-теста, будет календарь с подарками. Официально это не подтверждали.",
+        "status": "rumor",
+        "media": []
+      }
+    ],
+    "notes": "В оригинале не сказано, когда выйдет обновление."
+  }
+}

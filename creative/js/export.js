@@ -1,8 +1,10 @@
 // Export: PNG pages, ZIP archives, project files and the authors list.
-import { migrateIssue, creditsText, clone, pageSize } from "./model.js";
+import { creditsText, clone, pageSize } from "./model.js";
 import { toolOf } from "./tools.js";
 import { renderPage, prepareAssets, ensureFonts, fontsOf } from "./render.js";
-import { store, uid, cachedAssetUrl } from "./store.js";
+import { store, cachedAssetUrl } from "./store.js";
+import { writePackage } from "../../bridge/format.js";
+import { fileSlug } from "../../bridge/names.js";
 
 /* ---------- tiny ZIP (no compression: PNG/WebP are already compressed) ---------- */
 const CRC_TABLE = (() => {
@@ -53,32 +55,6 @@ export async function makeZip(files) {
   return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
 }
 
-// Reads ZIP files made by makeZip (stored, not compressed).
-export async function readZip(blob) {
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  const view = new DataView(bytes.buffer);
-  let endAt = -1;
-  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (view.getUint32(i, true) === 0x06054b50) { endAt = i; break; }
-  if (endAt < 0) throw new Error("Это не ZIP-файл.");
-  const count = view.getUint16(endAt + 10, true);
-  let pos = view.getUint32(endAt + 16, true);
-  const decoder = new TextDecoder();
-  const files = new Map();
-  for (let i = 0; i < count; i++) {
-    if (view.getUint32(pos, true) !== 0x02014b50) throw new Error("ZIP-файл повреждён.");
-    const method = view.getUint16(pos + 10, true);
-    const size = view.getUint32(pos + 20, true);
-    const nameLength = view.getUint16(pos + 28, true), extra = view.getUint16(pos + 30, true), comment = view.getUint16(pos + 32, true);
-    const local = view.getUint32(pos + 42, true);
-    const name = decoder.decode(bytes.subarray(pos + 46, pos + 46 + nameLength));
-    if (method !== 0) throw new Error("Этот ZIP сжат другой программой. Импортируй файл проекта, скачанный из конструктора, без перепаковки.");
-    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
-    files.set(name, bytes.slice(start, start + size));
-    pos += 46 + nameLength + extra + comment;
-  }
-  return files;
-}
-
 export function download(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -88,7 +64,7 @@ export function download(blob, filename) {
 }
 
 export function safeName(text) {
-  return String(text || "").trim().replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "-").slice(0, 60) || "vypusk";
+  return fileSlug(text, "vypusk");
 }
 const FILE_PREFIX = { magazine: "portal-creative", rules: "pkxd-pravila", chests: "pkxd-sunduki", avatar: "pkxd-avatarka" };
 export function issueBaseName(issue) {
@@ -276,49 +252,17 @@ function assetIdsOf(value, ids = new Set()) {
   for (const child of Object.values(value)) assetIdsOf(child, ids);
   return ids;
 }
-const EXT = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 
-export async function exportProject(issue) {
+// Project file in the common Studio format (.pkxdp, see bridge/format.js). Import goes through
+// AI Bridge (bridge/ui.js -> bridge-adapter.js), which also reads the old project ZIP (project.json + images/).
+export async function exportPackage(issue) {
   const data = clone(issue);
-  const files = [];
   const assets = [];
   for (const id of assetIdsOf(data)) {
     const asset = await store.getAsset(id);
-    if (!asset) continue;
-    const name = `images/${id}.${EXT[asset.type] || "bin"}`;
-    files.push({ name, data: asset.blob });
-    assets.push({ id, file: name, type: asset.type, width: asset.width, height: asset.height, name: asset.name });
+    if (asset) assets.push({ id, blob: asset.blob, mime: asset.type || asset.blob.type, name: asset.name });
   }
-  files.unshift({ name: "project.json", data: JSON.stringify({ kind: "portal-creative-project", version: 1, exportedAt: new Date().toISOString(), issue: data, assets }, null, 1) });
-  return makeZip(files);
-}
-
-// Imports a project ZIP. Always creates a NEW issue, so nothing existing is overwritten.
-export async function importProject(file) {
-  const files = await readZip(file);
-  const manifestBytes = files.get("project.json");
-  if (!manifestBytes) throw new Error("В архиве нет project.json. Это не проект PORTAL CREATIVE.");
-  const manifest = JSON.parse(new TextDecoder().decode(manifestBytes));
-  if (manifest.kind !== "portal-creative-project") throw new Error("Это не проект PORTAL CREATIVE.");
-  const issue = migrateIssue(manifest.issue);
-  const map = new Map();
-  for (const asset of manifest.assets || []) {
-    const bytes = files.get(asset.file);
-    if (!bytes) continue;
-    const newId = uid("img_");
-    await store.putAsset({ id: newId, blob: new Blob([bytes], { type: asset.type }), type: asset.type, width: asset.width, height: asset.height, name: asset.name, createdAt: Date.now() });
-    map.set(asset.id, newId);
-  }
-  const remap = value => {
-    if (!value || typeof value !== "object") return;
-    if (typeof value.assetId === "string") value.assetId = map.get(value.assetId) || null;
-    if (typeof value.originalAssetId === "string") value.originalAssetId = map.get(value.originalAssetId) || undefined;
-    Object.values(value).forEach(remap);
-  };
-  remap(issue);
-  issue.id = uid("issue_");
-  issue.createdAt = Date.now();
-  issue.updatedAt = Date.now();
-  await store.putIssue(issue);
-  return issue;
+  let preview = null;
+  try { if (issue.pages.length) preview = await renderPagePng(issue, 0); } catch { /* preview is optional */ }
+  return writePackage({ type: "creative-issue", title: issue.title || (issue.number ? "№ " + issue.number : ""), project: data, assets, preview });
 }

@@ -6,7 +6,8 @@ import { chromaKey } from "./imagefx.js";
 import { DECOR } from "./decor.js";
 import { renderPage, renderElementInto, prepareAssets, prepareAsset } from "./render.js";
 import { store, uid, importImageFile, assetUrl } from "./store.js";
-import { renderPagePng, exportIssueZip, exportProject, download, pageFileName, issueBaseName } from "./export.js";
+import { renderPagePng, exportIssueZip, exportPackage, download, pageFileName, issueBaseName } from "./export.js";
+import { bridgeMenu } from "../../bridge/ui.js";
 import { $, $$, h, toast, modal, confirmBox, pickFile, copyText, scaledPage, contextMenu } from "./ui.js";
 import { worksPanel, placeWork } from "./works.js";
 
@@ -78,7 +79,7 @@ class Editor {
       mag ? h("button", { type: "button", onclick: () => this.showCredits() }, "👥 Список авторов и ссылок") : null,
       this.tool.id === "rules" ? h("button", { type: "button", onclick: () => this.showRulesText() }, "📋 Текст правил для Telegram") : null,
       h("hr"),
-      h("button", { type: "button", onclick: () => this.exportProjectFile() }, "💾 Файл проекта (для редактирования)")
+      h("button", { type: "button", onclick: () => this.exportProjectFile() }, "💾 Файл проекта .pkxdp (для редактирования)")
     );
     this.saveState = h("span", { class: "pc-save-state" }, "Сохранено");
     this.zoomLabel = h("button", { class: "pc-btn ghost small", type: "button", title: "Вместить страницу (Ctrl+0)", onclick: () => this.fitZoom() }, "100%");
@@ -95,6 +96,7 @@ class Editor {
       h("button", { class: "pc-btn ghost small", type: "button", title: "Увеличить (Ctrl++)", onclick: () => this.setZoom(this.zoom * 1.15) }, "+"),
       h("span", { class: "pc-sep" }),
       h("button", { class: "pc-btn ghost", type: "button", title: "Горячие клавиши", onclick: () => this.showHotkeys() }, "⌨"),
+      this.tool.id === "magazine" ? bridgeMenu({ typeId: "creative" }) : null,
       h("button", { class: "pc-btn", type: "button", onclick: () => this.preview() }, "👁 Просмотр"),
       h("div", { class: "pc-dropdown" }, h("button", { class: "pc-btn primary", type: "button", onclick: e => e.currentTarget.parentElement.classList.toggle("open") }, "⬇ Экспорт"), exportMenu)
     );
@@ -1475,8 +1477,8 @@ class Editor {
     $$(".pc-dropdown.open").forEach(d => d.classList.remove("open"));
     await this.saveNow();
     await this.busy("Собираю файл проекта…", async () => {
-      const zip = await exportProject(this.issue);
-      download(zip, issueBaseName(this.issue) + "-proekt.zip");
+      const file = await exportPackage(this.issue);
+      download(file, issueBaseName(this.issue) + ".pkxdp");
       toast("Файл проекта сохранён. Его можно открыть кнопкой «Импорт» на любом компьютере.");
     });
   }

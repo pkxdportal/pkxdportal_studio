@@ -4,7 +4,7 @@ import { currentTool, TOOLS } from "./tools.js";
 import { buildPage } from "./templates.js";
 import { renderPage, prepareAssets } from "./render.js";
 import { store, uid } from "./store.js";
-import { importProject } from "./export.js";
+import { bridgeMenu, pickAndImport } from "../../bridge/ui.js";
 import { $, h, toast, modal, confirmBox, pickFile, formatTime, formatBytes, scaledPage } from "./ui.js";
 
 export async function renderHome(root, { openIssue }) {
@@ -31,16 +31,8 @@ export async function renderHome(root, { openIssue }) {
     h("div", { class: "pc-home-brand" }, tool.id === "magazine" ? h("span", { class: "pc-logo" }, "PORTAL ", h("b", {}, "CREATIVE")) : h("span", { class: "pc-logo" }, tool.name.toUpperCase()), h("small", {}, tool.subtitle)),
     h("nav", { class: "pc-tool-switch" }, Object.values(TOOLS).map(t => h("a", { href: t.id === "magazine" ? "creative.html" : `creative.html?tool=${t.id}`, class: t.id === tool.id ? "active" : "" }, `${t.icon} ${t.name === "PORTAL CREATIVE" ? "Журнал" : t.name}`))),
     h("span", { class: "pc-fill" }),
-    h("button", { class: "pc-btn", type: "button", onclick: async () => {
-      const file = await pickFile(".zip,application/zip");
-      if (!file) return;
-      try {
-        const issue = await importProject(file);
-        if (issue.tool !== tool.id) { toast(`Проект открыт в разделе «${TOOLS[issue.tool]?.name || "Журнал"}»`); location.assign(issue.tool === "magazine" ? "creative.html" : `creative.html?tool=${issue.tool}`); return; }
-        toast(tool.id === "magazine" ? `Выпуск № ${issue.number} импортирован` : "Проект импортирован"); refresh();
-      }
-      catch (err) { toast(err.message, "error"); }
-    } }, "⬆ Импорт проекта"),
+    tool.id === "magazine" ? bridgeMenu({ typeId: "creative" }) : null,
+    h("button", { class: "pc-btn", type: "button", title: "Файл проекта .pkxdp (или старый .zip), файл от ИИ .json", onclick: () => pickAndImport() }, "⬆ Импорт проекта"),
     h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel));
 
 
