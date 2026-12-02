@@ -1,7 +1,7 @@
 // Export: PNG pages, ZIP archives, project files and the authors list.
 import { PAGE_W, PAGE_H, migrateIssue, creditsText, clone } from "./model.js";
-import { renderPage, prepareAssets, ensureFonts } from "./render.js";
-import { store, uid } from "./store.js";
+import { renderPage, prepareAssets, ensureFonts, fontsOf } from "./render.js";
+import { store, uid, cachedAssetUrl } from "./store.js";
 
 /* ---------- tiny ZIP (no compression: PNG/WebP are already compressed) ---------- */
 const CRC_TABLE = (() => {
@@ -104,15 +104,114 @@ function exportStage() {
   return stage;
 }
 
+// PNG of one page. The browser itself draws the page (SVG foreignObject), so the picture
+// matches the editor exactly. Pictures and fonts are embedded into the page first.
+// If that fails (very old browser), html2canvas is used as a backup.
 export async function renderPagePng(issue, pageIndex) {
-  if (typeof window.html2canvas !== "function") throw new Error("Не загрузилась библиотека для картинок (html2canvas). Обнови страницу.");
   await prepareAssets(issue);
   await ensureFonts(issue);
+  try {
+    return await nativePng(issue, pageIndex);
+  } catch (err) {
+    console.warn("Native export failed, using html2canvas", err);
+    return html2canvasPng(issue, pageIndex);
+  }
+}
+
+const dataUrlCache = new Map();
+const blobToDataUrl = blob => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+});
+async function assetDataUrl(id) {
+  if (!dataUrlCache.has(id)) {
+    const asset = await store.getAsset(id);
+    dataUrlCache.set(id, asset ? await blobToDataUrl(asset.blob) : "");
+  }
+  return dataUrlCache.get(id);
+}
+
+// Styles of the magazine page (rules from creative.css), read once.
+let pageCss = null;
+function pageStyles() {
+  if (pageCss !== null) return pageCss;
+  const parts = [];
+  for (const sheet of document.styleSheets) {
+    if (!sheet.href || !sheet.href.includes("creative.css")) continue;
+    try { for (const rule of sheet.cssRules) if (rule.type === 1 && /\.pc-(page|el|text|image|img|pill|credit|link|toc|header|footer|bgdecor)/.test(rule.selectorText)) parts.push(rule.cssText); } catch { /* not readable */ }
+  }
+  pageCss = parts.join("\n");
+  return pageCss;
+}
+
+// Google Fonts used by the page, embedded as data URLs (latin + cyrillic only), cached.
+let fontSheet = null;
+const fontFaceCache = new Map();
+async function fontFaces(families) {
+  if (fontSheet === null) {
+    const link = [...document.querySelectorAll('link[rel="stylesheet"]')].find(l => l.href.includes("fonts.googleapis.com"));
+    fontSheet = link ? await fetch(link.href).then(r => r.ok ? r.text() : "").catch(() => "") : "";
+  }
+  const out = [];
+  const blocks = fontSheet.split(/(?=\/\*[^*]*\*\/\s*@font-face)/);
+  for (const block of blocks) {
+    const subset = /\/\*\s*([\w-]+)\s*\*\//.exec(block)?.[1];
+    const family = /font-family:\s*'([^']+)'/.exec(block)?.[1];
+    if (!family || !families.includes(family) || !["latin", "cyrillic"].includes(subset)) continue;
+    const face = block.slice(block.indexOf("@font-face"));
+    const url = /url\(([^)]+)\)/.exec(face)?.[1];
+    if (!url) continue;
+    if (!fontFaceCache.has(url)) {
+      fontFaceCache.set(url, fetch(url).then(r => r.ok ? r.blob() : null).then(b => b ? blobToDataUrl(b) : "").catch(() => ""));
+    }
+    const data = await fontFaceCache.get(url);
+    if (data) out.push(face.replace(url, `"${data}"`));
+  }
+  return out.join("\n");
+}
+
+const xmlText = text => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+async function nativePng(issue, pageIndex) {
+  const page = renderPage(issue, pageIndex, "export");
+  // swap temporary blob: links for embedded pictures
+  let markup = new XMLSerializer().serializeToString(page);
+  const ids = new Set();
+  for (const p of issue.pages) {
+    if (p.background?.assetId) ids.add(p.background.assetId);
+    for (const item of p.elements) if (item.assetId) ids.add(item.assetId);
+  }
+  for (const id of ids) {
+    const blobUrl = cachedAssetUrl(id);
+    if (blobUrl && markup.includes(blobUrl)) markup = markup.split(blobUrl).join(await assetDataUrl(id));
+  }
+  const css = (await fontFaces(fontsOf(issue))) + "\n" + pageStyles();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_W}" height="${PAGE_H}"><foreignObject x="0" y="0" width="${PAGE_W}" height="${PAGE_H}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${PAGE_W}px;height:${PAGE_H}px"><style>${xmlText(css)}</style>${markup}</div></foreignObject></svg>`;
+  // a data: link (not blob:) keeps the canvas exportable in Chrome
+  const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  {
+    const img = new Image();
+    img.decoding = "sync";
+    await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error("SVG did not load")); img.src = url; });
+    // give embedded fonts and pictures a moment to settle
+    await new Promise(r => setTimeout(r, 150));
+    const canvas = document.createElement("canvas");
+    canvas.width = PAGE_W; canvas.height = PAGE_H;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, PAGE_W, PAGE_H);
+    return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Не удалось создать PNG.")), "image/png"));
+  }
+}
+
+async function html2canvasPng(issue, pageIndex) {
+  if (typeof window.html2canvas !== "function") throw new Error("Не загрузилась библиотека для картинок (html2canvas). Обнови страницу.");
   const holder = exportStage();
   holder.innerHTML = "";
   const page = renderPage(issue, pageIndex, "export");
+  page.classList.add("pc-h2c");
   holder.appendChild(page);
-  // wait until every background picture is decoded
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const canvas = await window.html2canvas(page, { width: PAGE_W, height: PAGE_H, scale: 1, backgroundColor: null, useCORS: true, logging: false, windowWidth: PAGE_W, windowHeight: PAGE_H, scrollX: 0, scrollY: 0 });
   holder.innerHTML = "";
