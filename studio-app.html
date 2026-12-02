@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>PK XD PORTAL — Редакторы</title>
+<link rel="icon" href="assets/portal-badge.png">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#090916;color:#f8f5ff;font-family:Arial,sans-serif}
 .topbar{height:54px;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#0d0c1a;border-bottom:1px solid #363148;white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
@@ -20,7 +21,7 @@ iframe.ready{opacity:1}
 <script src="rules-data.js?v=20261128"></script>
 <script src="official-rules.js?v=20261128"></script>
 <script>
-if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace("index.html");
+if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace("index.html?next=" + encodeURIComponent("studio-app.html" + location.hash));
 </script>
 </head>
 <body>

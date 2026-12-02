@@ -23,7 +23,7 @@ export async function renderHome(root, { openIssue }) {
   };
 
   const header = h("header", { class: "pc-home-head" },
-    h("a", { class: "pc-btn ghost", href: "index.html" }, "← На главную Портала"),
+    h("a", { class: "pc-btn ghost", href: "index.html" }, "← Все инструменты"),
     h("div", { class: "pc-home-brand" }, h("span", { class: "pc-logo" }, "PORTAL ", h("b", {}, "CREATIVE")), h("small", {}, "Творческий Портал · конструктор выпусков")),
     h("span", { class: "pc-fill" }),
     h("button", { class: "pc-btn", type: "button", onclick: async () => {
