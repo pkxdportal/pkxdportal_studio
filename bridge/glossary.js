@@ -6,7 +6,8 @@
 export const DEFAULT_GLOSSARY = [
   { term: "PK XD", ru: "PK XD", avoid: [], note: "название игры, не переводить и не склонять" },
   { term: "PK XD PORTAL", ru: "PK XD PORTAL", avoid: [], note: "название нашего канала" },
-  { term: "Glitch", ru: "Глитч", avoid: ["Глюк"], note: "имя персонажа, по смыслу не переводить" }
+  { term: "Glitch", ru: "Глитч", avoid: ["Глюк"], note: "имя персонажа, по смыслу не переводить" },
+  { term: "Premium Pass", ru: "премиум пасс", avoid: ["премиум-пропуск", "премиальный пропуск"], note: "на картинках: жёлтый или радужный билетик, шкала уровней" }
 ];
 
 const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);

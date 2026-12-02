@@ -52,6 +52,8 @@ async function saveSpoiler(report, files) {
   const parts = [`Готово: ${issue.pages.length} карточек`];
   if (empty) parts.push(`пустых рамок для фото: ${empty} — перетащи в них фото`);
   if (skipped) parts.push(`видео и файлы на карточки не ставятся (${skipped})`);
+  if (issue.pages.length > TOOLS.spoiler.maxPages) parts.push(`это больше ${TOOLS.spoiler.maxPages}: в карусель Telegram влезет только ${TOOLS.spoiler.maxPages}, удали или объедини лишние`);
+  if (issue.pages.droppedPhotos) parts.push(`на карточку новости встаёт до 6 фото, лишние не поставлены (${issue.pages.droppedPhotos})`);
   return { url: toolUrl("spoiler", issue.id), id: issue.id, message: parts.join(". ") + "." };
 }
 

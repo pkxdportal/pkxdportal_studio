@@ -36,7 +36,7 @@ test("classic style: one message with album and caption, bold titles, quote and 
   assert.match(html, /^<b>❄️ Спойлеры зимнего обновления<\/b>/);
   assert.match(html, /🎄 <b>Зимний парк<\/b>/);
   assert.match(html, /<blockquote>Готовьте тёплые шарфы — будет холодно!\n<i>— Глитч<\/i><\/blockquote>/);
-  assert.match(html, /<i>⚠️ Слух:<\/i> По словам/);
+  assert.match(html, /🎁 <b>Адвент-календарь<\/b>\nКаждый день/);
   assert.match(html, /Источник: <a href="https:\/\/www\.instagram\.com\/p\/example\/">Instagram PK XD<\/a>/);
   assert.match(html, /<i>PK XD PORTAL<\/i>$/);
 });
@@ -140,11 +140,25 @@ test("missing photos leave empty frames with a hint", () => {
   assert.ok(frames.some(e => /подсказка img/.test(e.placeholder)));
 });
 
-test("many photos of one news go on extra gallery cards, 4 per card", () => {
+test("all photos of one news stay on its card (up to 6), no separate photo cards", () => {
   const media = Array.from({ length: 7 }, (_, i) => ({ asset: "p" + i }));
-  const pages = cardsOf({ title: "T", blocks: [{ kind: "news", title: "Много фото", text: "x", media }] }, Object.fromEntries(media.map(m => [m.asset, "id_" + m.asset])));
-  assert.deepEqual(pages.map(p => p.spoiler.kind), ["spoiler-cover", "spoiler-news2", "spoiler-gallery", "spoiler-gallery", "spoiler-final"]);
-  assert.equal(pages.slice(1).flatMap(photosOn).filter(e => e.assetId).length, 7, "every photo is placed");
+  const pages = cardsOf({ title: "T", blocks: [{ kind: "news", title: "Питомцы", text: "x", media }, { kind: "media", media: [{ asset: "p0" }] }] }, Object.fromEntries(media.map(m => [m.asset, "id_" + m.asset])));
+  assert.deepEqual(pages.map(p => p.spoiler.kind), ["spoiler-cover", "spoiler-news4", "spoiler-final"]);
+  assert.equal(photosOn(pages[1]).filter(e => e.assetId).length, 6);
+  assert.equal(pages.droppedPhotos, 2);
+});
+
+test("not more than 10 cards: short news pair up, the final card goes first", () => {
+  const long = "Очень длинный текст новости. ".repeat(12);
+  const blocks = Array.from({ length: 12 }, (_, i) => ({ kind: "news", title: "Новость " + i, text: long }));
+  const pages = cardsOf({ title: "T", blocks });
+  assert.ok(pages.length <= 10, "cards: " + pages.length);
+  assert.ok(!pages.some(p => p.spoiler.kind === "spoiler-final"));
+  const back = spoilerFromIssue({ title: "T", pages });
+  assert.equal(back.blocks.filter(b => b.kind === "news").length, 12, "no news lost");
+  const eight = cardsOf({ title: "T", blocks: Array.from({ length: 8 }, (_, i) => ({ kind: "news", title: "N" + i, text: "x", media: [{ asset: "img1" }] })) });
+  assert.equal(eight.length, 10);
+  assert.equal(eight[9].spoiler.kind, "spoiler-final");
 });
 
 test("post text is collected back from the cards, edits on the cards included", () => {
@@ -181,7 +195,8 @@ test("photo frames keep the proportions of their pictures, text starts right und
     }
     const title = page.elements.find(e => e.role === "title"), text = page.elements.find(e => e.role === "text");
     assert.ok(text.y - (title.y + title.h) <= 20, "no gap between title and text");
-    assert.ok(title.y > Math.max(...photosOn(page).map(p => p.y + p.h)), "title under the photos");
+    assert.ok(Math.min(...photosOn(page).map(p => p.y)) >= text.y + text.h, "photos under the text");
+    assert.ok(Math.max(...photosOn(page).map(p => p.y + p.h)) <= SIZE.h - 100, "photos inside the card");
   }
   assert.equal(pages[1].elements.find(e => e.role === "title").text, "🚇 Метро", "emoji is in the title");
   assert.ok(!pages[1].elements.some(e => e.role === "emoji"), "no separate floating emoji");
@@ -192,7 +207,8 @@ test("two short news without photos share one card and both get into the post", 
   const pages = pagesFromSpoiler(content, SIZE, {});
   assert.deepEqual(pages.map(p => p.spoiler.kind), ["spoiler-cover", "spoiler-text2", "spoiler-text", "spoiler-final"]);
   const back = spoilerFromIssue({ title: "T", pages });
-  assert.deepEqual(back.blocks.map(b => [b.emoji || "", b.title, b.status]), [["🎁", "Подарки", "confirmed"], ["", "Скины", "rumor"], ["", "Третья", "confirmed"]]);
+  assert.deepEqual(back.blocks.map(b => [b.emoji || "", b.title]), [["🎁", "Подарки"], ["", "Скины"], ["", "Третья"]]);
+  assert.ok(!pages.flatMap(p => p.elements).some(e => /СЛУХ|НАМЁК/.test(e.text || "") && !e.hidden), "no rumor chips");
   const card = pages[1];
   const t2 = card.elements.find(e => e.role === "title" && e.news === 2), x1 = card.elements.find(e => e.role === "text" && !e.news);
   assert.ok(t2.y > x1.y + x1.h, "second news is under the first");

@@ -30,10 +30,10 @@ export const TOOLS = {
   spoiler: {
     id: "spoiler", name: "Спойлеры", icon: "📰", accent: "#ffd479",
     homeTitle: "Спойлеры PK XD", subtitle: "Карточки спойлеров и текст поста для Telegram",
-    intro: "Спойлеры карточками: обложка, новости с фото, цитаты и галереи. Быстрее всего через ИИ: «🤖 ИИ → Скачать инструкции», отправь их в ChatGPT или Claude вместе со спойлером, а ответ импортируй — карточки и текст поста соберутся сами.",
+    intro: "Спойлеры карточками (до 10, как в карусели Telegram): обложка, новости с фото, цитаты. Быстрее всего через ИИ: «🤖 ИИ → Скачать инструкции», отправь их в ChatGPT или Claude вместе со спойлером, а ответ импортируй — карточки и текст поста соберутся сами.",
     one: "спойлер", newLabel: "Новые спойлеры", back: "← Спойлеры", empty: "Ещё нет ни одного спойлера.",
     size: { w: 1080, h: 1350 }, sizes: [[1080, 1350, "1080 × 1350 (как пост)"], [1080, 1080, "1080 × 1080 (квадрат)"]], theme: "portal",
-    features: { postText: true }, aiType: "spoiler",
+    features: { postText: true }, aiType: "spoiler", maxPages: 10, noTools: ["shape", "ring"],
     firstPages: ["spoiler-cover", "spoiler-news", "spoiler-final"]
   },
   avatar: {
