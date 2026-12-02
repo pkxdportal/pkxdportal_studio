@@ -80,12 +80,20 @@ const FITS = { cover: "center/cover", contain: "center/contain", stretch: "cente
 function bgImageLayer(issue, page) {
   const bg = page.background || {}, common = issue.theme.bgImage;
   let src = null;
-  if (bg.mode === "image" && bg.assetId && cachedAssetUrl(bg.assetId)) src = { url: cachedAssetUrl(bg.assetId), opacity: bg.opacity ?? 1, fit: bg.fit, dim: bg.dim ?? 0.35 };
-  else if (bg.mode !== "image" && common?.assetId && !page.hideBgImage && cachedAssetUrl(common.assetId)) src = { url: cachedAssetUrl(common.assetId), opacity: common.opacity ?? 0.5, fit: common.fit, dim: 0 };
+  if (bg.mode === "image" && bg.assetId && cachedAssetUrl(bg.assetId)) src = { ...bg, url: cachedAssetUrl(bg.assetId), opacity: bg.opacity ?? 1, dim: bg.dim ?? 0.35 };
+  else if (bg.mode !== "image" && common?.assetId && !page.hideBgImage && cachedAssetUrl(common.assetId)) src = { ...common, url: cachedAssetUrl(common.assetId), opacity: common.opacity ?? 0.5, dim: 0 };
   if (!src) return "";
   const opacity = Math.max(0, Math.min(1, Number(src.opacity)));
   const dim = Math.max(0, Math.min(0.9, Number(src.dim) || 0));
-  return `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:url('${src.url}') ${FITS[src.fit] || FITS.cover} no-repeat;opacity:${opacity}"></div>`
+  // position and zoom in pixels (html2canvas draws "cover" + percent positions unreliably)
+  let place = FITS[src.fit] || FITS.cover;
+  const meta = assetMeta.get(src.assetId), size = issue.size || { w: 1080, h: 1350 };
+  if (meta && src.fit !== "stretch") {
+    const base = src.fit === "contain" ? Math.min(size.w / meta.width, size.h / meta.height) : Math.max(size.w / meta.width, size.h / meta.height);
+    const scale = base * (src.zoom || 1);
+    place = `${src.posX ?? 50}% ${src.posY ?? 50}% / ${Math.round(meta.width * scale)}px ${Math.round(meta.height * scale)}px`;
+  }
+  return `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:url('${src.url}') ${place} no-repeat;opacity:${opacity}"></div>`
     + (dim ? `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:rgba(0,0,0,${dim})"></div>` : "");
 }
 

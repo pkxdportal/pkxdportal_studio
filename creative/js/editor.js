@@ -55,6 +55,8 @@ class Editor {
   async start() {
     if (!this.issue.pages.length) { this.issue.pages.push(buildPage(this.tool.id === "magazine" ? "cover" : "blank", this.issue)); this.history = [JSON.stringify(this.issue)]; }
     await prepareAssets(this.issue);
+    // spoiler cards made before: no "слух / намёк" chips and no «СПОЙЛЕРЫ» chip on the cover any more
+    if (this.tool.id === "spoiler") this.issue.pages.forEach(page => page.elements.forEach(e => { if (e.role === "status" || e.role === "label") e.hidden = true; }));
     this.buildLayout();
     this.renderAll();
     this.bindKeys();
@@ -117,9 +119,9 @@ class Editor {
     const tools = h("div", { class: "pc-tools" },
       addBtn("T Текст", "Добавить текст", () => this.addElement("text")),
       addBtn("🖼 Картинка", "Загрузить картинку", () => this.addImage()),
-      addBtn("▭ Фигура", "Плашка, круг или полоса", () => this.addElement("shape")),
+      this.hasTool("shape") ? addBtn("▭ Фигура", "Плашка, круг или полоса", () => this.addElement("shape")) : null,
       addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()),
-      addBtn("◯ Рамка", "Круглая рамка с градиентом и свечением", () => this.addElement("ring")),
+      this.hasTool("ring") ? addBtn("◯ Рамка", "Круглая рамка с градиентом и свечением", () => this.addElement("ring")) : null,
       addBtn("😀 Эмодзи", "Свои эмодзи из ZIP или папки", () => this.addEmoji()),
       this.tool.id === "spoiler" ? addBtn("🔀 Порядок фото", "Поменять фото местами перетаскиванием", () => this.photoOrderDialog()) : null,
       addBtn("🌄 Фон страницы", "Своя картинка фоном этой страницы", () => this.pickPageBackground()),
@@ -159,7 +161,11 @@ class Editor {
 
   /* ------------------------------------------------------------------ pages list */
   renderPages() {
-    $("#pcPageCount", this.root).textContent = this.issue.pages.length;
+    const max = this.tool.maxPages;
+    const counter = $("#pcPageCount", this.root);
+    counter.textContent = max ? `${this.issue.pages.length} / ${max}` : this.issue.pages.length;
+    counter.classList.toggle("sp-warn", !!max && this.issue.pages.length > max);
+    counter.title = max ? `В карусель Telegram влезает ${max} карточек` : "";
     this.pagesList.innerHTML = "";
     this.issue.pages.forEach((page, index) => {
       const rubric = rubricOf(this.issue, page);
@@ -215,7 +221,18 @@ class Editor {
     this.commit({ pages: true });
   }
 
+  hasTool(id) { return !(this.tool.noTools || []).includes(id); }
+
+  // Spoilers: a Telegram carousel holds 10 cards.
+  roomForPage() {
+    const max = this.tool.maxPages;
+    if (!max || this.issue.pages.length < max) return true;
+    toast(`Больше ${max} карточек не влезет в карусель Telegram. Удали или объедини карточки.`, "error");
+    return false;
+  }
+
   duplicatePage(index) {
+    if (!this.roomForPage()) return;
     const copy = clone(this.issue.pages[index]);
     copy.id = uid("page_");
     copy.elements.forEach(e => { e.id = uid("el_"); });
@@ -236,6 +253,7 @@ class Editor {
   }
 
   async addPageDialog() {
+    if (!this.roomForPage()) return;
     const userTemplates = await store.getMeta("userTemplates", []);
     const choice = await modal("Новая страница", (body, close) => {
       const grid = h("div", { class: "pc-template-grid" });
@@ -1211,11 +1229,17 @@ class Editor {
     if (target.opacity == null) target.opacity = page ? 1 : 0.5;
     if (page && target.dim == null) target.dim = 0.35;
     if (!target.fit) target.fit = "cover";
+    if (target.posX == null) target.posX = 50;
+    if (target.posY == null) target.posY = 50;
+    if (target.zoom == null) target.zoom = 1;
     const pct = v => Math.round((v || 0) * 100) + "%";
     return [
       this.field(target, { key: "opacity", label: "Видимость фона", type: "range", min: 0, max: 1, step: 0.05, format: pct }, redraw),
       page ? this.field(target, { key: "dim", label: "Затемнение", type: "range", min: 0, max: 0.9, step: 0.05, format: pct }, redraw) : null,
-      this.field(target, { key: "fit", label: "Как вписать", type: "select", full: true, options: [["cover", "Заполнить всю страницу"], ["contain", "Целиком, без обрезки"], ["stretch", "Растянуть"]] }, redraw)
+      this.field(target, { key: "fit", label: "Как вписать", type: "select", full: true, options: [["cover", "Заполнить всю страницу"], ["contain", "Целиком, без обрезки"], ["stretch", "Растянуть"]] }, () => { redraw(); this.renderPanel(); }),
+      target.fit !== "stretch" ? this.field(target, { key: "posX", label: "Сдвиг фона влево ↔ вправо", type: "range", min: 0, max: 100, step: 1, format: v => Math.round(v ?? 50) + "%" }, redraw) : null,
+      target.fit !== "stretch" ? this.field(target, { key: "posY", label: "Сдвиг фона вверх ↕ вниз", type: "range", min: 0, max: 100, step: 1, format: v => Math.round(v ?? 50) + "%" }, redraw) : null,
+      target.fit !== "stretch" ? this.field(target, { key: "zoom", label: "Приближение фона", type: "range", min: 1, max: 3, step: 0.05, format: v => Math.round((v || 1) * 100) + "%" }, redraw) : null
     ];
   }
 
