@@ -144,7 +144,7 @@ function pageStyles() {
   const parts = [];
   for (const sheet of document.styleSheets) {
     if (!sheet.href || !sheet.href.includes("creative.css")) continue;
-    try { for (const rule of sheet.cssRules) if (rule.type === 1 && /\.pc-(page|el|text|image|img|pill|credit|link|toc|header|footer|bgdecor|watermark)/.test(rule.selectorText)) parts.push(rule.cssText); } catch { /* not readable */ }
+    try { for (const rule of sheet.cssRules) if (rule.type === 1 && /\.pc-(page|el|text|image|img|pill|credit|link|toc|header|footer|bgdecor|bgimage|watermark)/.test(rule.selectorText)) parts.push(rule.cssText); } catch { /* not readable */ }
   }
   pageCss = parts.join("\n");
   return pageCss;
@@ -198,6 +198,7 @@ async function nativePng(issue, pageIndex) {
   // swap temporary blob: links for embedded pictures
   let markup = new XMLSerializer().serializeToString(page);
   const ids = new Set();
+  if (issue.theme?.bgImage?.assetId) ids.add(issue.theme.bgImage.assetId);
   for (const p of issue.pages) {
     if (p.background?.assetId) ids.add(p.background.assetId);
     for (const item of p.elements) if (item.assetId) ids.add(item.assetId);
