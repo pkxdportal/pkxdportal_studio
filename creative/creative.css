@@ -253,6 +253,8 @@ kbd { background: var(--panel-2); border: 1px solid var(--line-2); border-radius
 .pc-header-rubric { margin-left: auto; color: #111; font-size: 22px; font-weight: 800; padding: 6px 16px; border-radius: 999px; white-space: nowrap; }
 .pc-header-line { position: absolute; left: 60px; right: 60px; bottom: 14px; height: 4px; border-radius: 2px; }
 .pc-footer { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 60px 22px; display: flex; align-items: flex-end; justify-content: space-between; font-size: 22px; font-weight: 600; }
+/* html2canvas backup export draws shadows on rounded boxes badly */
+.pc-h2c .pc-el, .pc-h2c .pc-pill { box-shadow: none !important; }
 .pc-footer-num { padding: 4px 14px; border-radius: 999px; font-weight: 800; }
 
 /* small screens: panels stack, still usable for quick fixes */
