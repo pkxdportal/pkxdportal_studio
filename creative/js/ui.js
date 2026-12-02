@@ -81,7 +81,7 @@ export async function copyText(text) {
 }
 
 // Renders a page and shrinks it to a box of the given width (for thumbnails).
-export function scaledPage(pageNode, width, pageWidth = 1080, pageHeight = 1350) {
+export function scaledPage(pageNode, width, pageWidth = parseFloat(pageNode.style.width) || 1080, pageHeight = parseFloat(pageNode.style.height) || 1350) {
   const scale = width / pageWidth;
   const box = h("div", { class: "pc-thumb", style: `width:${width}px;height:${Math.round(pageHeight * scale)}px` });
   pageNode.style.transform = `scale(${scale})`;

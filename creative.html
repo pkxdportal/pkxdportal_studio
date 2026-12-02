@@ -9,17 +9,18 @@
   <script src="editor-access.js"></script>
   <script>
     // Same password gate as the other owner tools.
-    if (!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace("index.html?next=creative.html");
+    if (!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace("index.html?next=" + encodeURIComponent("creative.html" + location.search));
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Comfortaa:wght@400;700&family=Exo+2:wght@400;600;700;800;900&family=Montserrat:wght@400;600;700;800;900&family=Press+Start+2P&family=Rubik:wght@400;500;600;700;800;900&family=Russo+One&family=Unbounded:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="creative/creative.css?v=20261202c">
+  <link rel="stylesheet" href="creative/creative.css?v=20261202d">
   <script src="vendor/html2canvas.min.js"></script>
+  <script src="rules-data.js?v=20261128"></script>
 </head>
 <body>
   <div id="app" class="pc-loading">Загружаю PORTAL CREATIVE…</div>
   <noscript>Для конструктора нужен включённый JavaScript.</noscript>
-  <script type="module" src="creative/js/app.js?v=20261202c"></script>
+  <script type="module" src="creative/js/app.js?v=20261202d"></script>
 </body>
 </html>

@@ -68,6 +68,8 @@
     .tool-text i { font-style: normal; font-weight: 700; color: var(--accent); margin-top: 6px; font-size: 13px; letter-spacing: 1px; }
     .tool.big { grid-column: 1 / -1; min-height: 170px; }
     .tool.big .tool-text b { font-size: 26px; }
+    .old { margin: 22px 0 0; color: var(--muted); font-size: 13px; }
+    .old a { color: #d6a8ff; }
     footer { margin-top: 34px; color: var(--muted); font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; }
     footer a { color: #d6a8ff; }
     [hidden] { display: none !important; }
@@ -107,19 +109,20 @@
           <span class="tool-icon" aria-hidden="true">📖</span>
           <span class="tool-text"><b>PORTAL CREATIVE</b><span>Журнал: собирай выпуски из работ участников, обложка, рубрики, галереи, экспорт страниц.</span><i>СОБРАТЬ ВЫПУСК →</i></span>
         </a>
-        <a class="tool" href="studio-app.html#rules" style="--accent:#ff6fd2">
+        <a class="tool" href="creative.html?tool=rules" style="--accent:#ff6fd2">
           <span class="tool-icon" aria-hidden="true">🛡️</span>
-          <span class="tool-text"><b>Правила</b><span>Карточки правил чатов на русском и английском.</span><i>ОТКРЫТЬ →</i></span>
+          <span class="tool-text"><b>Правила</b><span>Карточки правил чатов из официального текста, на русском или английском.</span><i>ОТКРЫТЬ →</i></span>
         </a>
-        <a class="tool" href="studio-app.html#chests" style="--accent:#5fe0a8">
+        <a class="tool" href="creative.html?tool=chests" style="--accent:#5fe0a8">
           <span class="tool-icon" aria-hidden="true">🎁</span>
-          <span class="tool-text"><b>Сундуки</b><span>Шаблоны и серии карточек сундуков с фото.</span><i>СОЗДАТЬ →</i></span>
+          <span class="tool-text"><b>Сундуки</b><span>Серии карточек с пронумерованными окнами для фото.</span><i>СОЗДАТЬ →</i></span>
         </a>
-        <a class="tool" href="studio-app.html#avatars" style="--accent:#5fc8ff">
+        <a class="tool" href="creative.html?tool=avatar" style="--accent:#5fc8ff">
           <span class="tool-icon" aria-hidden="true">🧑‍🎨</span>
-          <span class="tool-text"><b>Аватарки</b><span>Фото, рамки, маски, эффекты и текст.</span><i>СОЗДАТЬ →</i></span>
+          <span class="tool-text"><b>Аватарки</b><span>Фон, портал, рамка, фото без фона, свечение и надпись.</span><i>СОЗДАТЬ →</i></span>
         </a>
       </nav>
+      <p class="old">Старые версии редакторов (пока новые не проверены): <a href="studio-app.html#rules">правила</a> · <a href="studio-app.html#chests">сундуки</a> · <a href="studio-app.html#avatars">аватарки</a></p>
       <footer><span>PK XD PORTAL</span><a href="https://t.me/pkxdportal" target="_blank" rel="noopener">t.me/pkxdportal</a></footer>
     </main>
   </div>
@@ -146,7 +149,7 @@
         if (await PKXDEditorAccess.unlock(field.value)) {
           field.value = "";
           const next = new URLSearchParams(location.search).get("next");
-          if (next && /^(creative\.html|studio-app\.html(#\w+)?)$/.test(next)) location.assign(next);
+          if (next && /^(creative\.html(\?tool=\w+)?|studio-app\.html(#\w+)?)$/.test(next)) location.assign(next);
           else update();
         } else {
           error.textContent = "Неверный пароль.";

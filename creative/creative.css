@@ -90,7 +90,15 @@ kbd { background: var(--panel-2); border: 1px solid var(--line-2); border-radius
 /* ---------------- home ---------------- */
 .pc-home { max-width: 1320px; margin: 0 auto; padding: 18px 22px 40px; }
 .pc-home-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-.pc-home-brand { display: flex; flex-direction: column; margin-left: 8px; }
+.pc-home-brand { display: flex; flex-direction: column; margin-left: 2px; }
+.pc-home-badge { width: 44px; height: 44px; border-radius: 12px; margin-left: 6px; }
+.pc-tool-switch { display: flex; gap: 4px; flex-wrap: wrap; margin-left: 14px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.pc-tool-switch a { padding: 6px 11px; border-radius: 9px; color: var(--muted); text-decoration: none; font-size: 13px; white-space: nowrap; }
+.pc-tool-switch a:hover { color: var(--text); background: var(--panel-2); }
+.pc-tool-switch a.active { color: #fff; background: var(--grad); font-weight: 700; }
+.pc-chroma { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+.pc-chroma-view { width: 100%; height: auto; cursor: crosshair; border-radius: 12px; background: repeating-conic-gradient(#2a2440 0% 25%, #1a1530 0% 50%) 0 0 / 24px 24px; }
+@media (max-width: 700px) { .pc-chroma { grid-template-columns: 1fr; } }
 .pc-logo { font: 26px/1 "Russo One", sans-serif; letter-spacing: 1px; }
 .pc-logo b { font-weight: 400; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .pc-home-brand small { color: var(--muted); }
@@ -240,6 +248,7 @@ kbd { background: var(--panel-2); border: 1px solid var(--line-2); border-radius
 .pc-mode-edit .pc-el { cursor: move; }
 .pc-mode-edit .pc-el.is-locked, .pc-mode-edit .pc-header, .pc-mode-edit .pc-footer, .pc-mode-edit .pc-bgdecor { pointer-events: none; }
 .pc-bgdecor { position: absolute; background: center/contain no-repeat; }
+.pc-watermark { position: absolute; inset: 0; background-size: auto 100%; background-position: center; background-repeat: repeat-x; opacity: .06; pointer-events: none; }
 .pc-text { display: flex; flex-direction: column; overflow: visible; }
 .pc-text-inner { white-space: pre-wrap; word-wrap: break-word; outline: none; }
 .pc-text.editing { cursor: text; outline: 3px solid #5ff2ff; }

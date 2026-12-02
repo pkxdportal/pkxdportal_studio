@@ -2,20 +2,42 @@
 // The same function is used for the editor, page thumbnails, preview and PNG export,
 // so what you see is exactly what gets saved.
 // Only CSS that html2canvas understands is used (backgrounds instead of <img>, no object-fit).
-import { PAGE_W, PAGE_H, HEADER_H, FOOTER_H, resolveColor, resolveFont, rubricOf } from "./model.js";
+import { HEADER_H, FOOTER_H, resolveColor, resolveFont, rubricOf, pageSize } from "./model.js";
 import { decorUrl, DECOR_PATTERNS } from "./decor.js";
 import { cachedAssetUrl, assetUrl, store } from "./store.js";
 
 const assetMeta = new Map();
+const staticMeta = new Map();
+
+// Pictures shipped with the site (Portal badge, watermark, avatar samples).
+// Paths are relative to the site root; creative.html lives there too.
+export function staticUrl(path) { return /^(https?:|data:|blob:)/.test(path) ? path : new URL(path, document.baseURI).href; }
+function loadStaticMeta(path) {
+  if (staticMeta.has(path)) return Promise.resolve();
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => { staticMeta.set(path, { width: img.naturalWidth, height: img.naturalHeight }); resolve(); };
+    img.onerror = () => resolve();
+    img.src = staticUrl(path);
+  });
+}
+
+// Ring frame for avatars: an SVG circle with a two-colour gradient.
+function ringUrl(item, theme) {
+  const t = Math.max(1, Math.min(45, (item.thickness ?? 46) / Math.max(1, item.w) * 100));
+  const c1 = resolveColor(item.color, theme), c2 = resolveColor(item.color2 || item.color, theme);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><ellipse cx="50" cy="50" rx="${50 - t / 2}" ry="${50 - t / 2}" fill="none" stroke="url(#g)" stroke-width="${t}"/></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
 
 // Loads URLs and sizes of every picture an issue uses. Call before rendering.
 export async function prepareAssets(issue) {
-  const ids = new Set();
+  const ids = new Set(), statics = new Set();
   for (const page of issue.pages) {
     if (page.background?.assetId) ids.add(page.background.assetId);
-    for (const item of page.elements) if (item.assetId) ids.add(item.assetId);
+    for (const item of page.elements) { if (item.assetId) ids.add(item.assetId); else if (item.src) statics.add(item.src); }
   }
-  await Promise.all([...ids].map(prepareAsset));
+  await Promise.all([...[...ids].map(prepareAsset), ...[...statics].map(loadStaticMeta)]);
 }
 export async function prepareAsset(id) {
   if (!id || assetMeta.has(id)) return;
@@ -93,18 +115,32 @@ function footerHtml(issue, pageIndex) {
 function textCss(item, theme) {
   const color = resolveColor(item.color, theme);
   const bg = item.bg ? resolveColor(item.bg, theme) : "transparent";
-  const shadow = item.shadow ? "text-shadow:0 4px 18px rgba(0,0,0,.55),0 2px 4px rgba(0,0,0,.4);" : "";
-  const stroke = item.stroke ? `text-shadow:-3px -3px 0 ${resolveColor("@bg", theme)},3px -3px 0 ${resolveColor("@bg", theme)},-3px 3px 0 ${resolveColor("@bg", theme)},3px 3px 0 ${resolveColor("@bg", theme)};` : "";
+  const shadows = [];
+  if (item.stroke) { const c = resolveColor("@bg", theme); shadows.push(`-3px -3px 0 ${c}`, `3px -3px 0 ${c}`, `-3px 3px 0 ${c}`, `3px 3px 0 ${c}`); }
+  if (item.glow) { const g = resolveColor(item.glow, theme), r = item.glowSize ?? 24; shadows.push(`0 0 ${r}px ${g}`, `0 0 ${r * 2}px ${g}`); }
+  if (item.shadow) shadows.push("0 4px 18px rgba(0,0,0,.55)", "0 2px 4px rgba(0,0,0,.4)");
   const justify = { top: "flex-start", middle: "center", bottom: "flex-end" }[item.valign] || "flex-start";
-  return `color:${color};background:${bg};font-family:'${resolveFont(item.font, theme)}';font-size:${item.size}px;font-weight:${item.weight};line-height:${item.lineHeight};letter-spacing:${item.letterSpacing}px;text-align:${item.align};${item.uppercase ? "text-transform:uppercase;" : ""}${item.italic ? "font-style:italic;" : ""}padding:${item.padding}px ${item.padding ? item.padding * 1.6 : 0}px;border-radius:${item.radius}px;justify-content:${justify};${shadow}${stroke}`;
+  return `color:${color};background:${bg};font-family:'${resolveFont(item.font, theme)}';font-size:${item.size}px;font-weight:${item.weight};line-height:${item.lineHeight};letter-spacing:${item.letterSpacing}px;text-align:${item.align};${item.uppercase ? "text-transform:uppercase;" : ""}${item.italic ? "font-style:italic;" : ""}padding:${item.padding}px ${item.padding ? item.padding * 1.6 : 0}px;border-radius:${item.radius}px;justify-content:${justify};${shadows.length ? `text-shadow:${shadows.join(",")};` : ""}`;
+}
+
+// CSS filters of a picture: colour correction and glow around its outline.
+function imageFilter(item, theme) {
+  const parts = [];
+  if ((item.brightness ?? 100) !== 100) parts.push(`brightness(${item.brightness}%)`);
+  if ((item.contrast ?? 100) !== 100) parts.push(`contrast(${item.contrast}%)`);
+  if ((item.saturate ?? 100) !== 100) parts.push(`saturate(${item.saturate}%)`);
+  if (item.hue) parts.push(`hue-rotate(${item.hue}deg)`);
+  if (item.blur) parts.push(`blur(${item.blur}px)`);
+  if (item.glow) parts.push(`drop-shadow(0 0 ${item.glowSize ?? 30}px ${resolveColor(item.glow, theme)})`);
+  return parts.length ? `filter:${parts.join(" ")};` : "";
 }
 
 function imageCss(item, theme) {
-  const url = item.assetId ? cachedAssetUrl(item.assetId) : "";
+  const url = item.assetId ? cachedAssetUrl(item.assetId) : item.src ? staticUrl(item.src) : "";
   const border = item.borderWidth ? `border:${item.borderWidth}px solid ${resolveColor(item.borderColor, theme)};` : "";
   const shadow = item.shadow ? "box-shadow:0 18px 40px rgba(0,0,0,.35);" : "";
   let bgSize = item.fit === "contain" ? "contain" : "cover";
-  const meta = assetMeta.get(item.assetId);
+  const meta = item.assetId ? assetMeta.get(item.assetId) : staticMeta.get(item.src);
   if (meta) {
     const innerW = item.w - 2 * (item.borderWidth || 0), innerH = item.h - 2 * (item.borderWidth || 0);
     const base = item.fit === "contain" ? Math.min(innerW / meta.width, innerH / meta.height) : Math.max(innerW / meta.width, innerH / meta.height);
@@ -112,7 +148,7 @@ function imageCss(item, theme) {
     bgSize = `${Math.round(meta.width * scale)}px ${Math.round(meta.height * scale)}px`;
   }
   const background = url ? `background:url('${url}') ${item.posX}% ${item.posY}% / ${bgSize} no-repeat;` : `background:${hexA(theme.colors.surface, 0.85)};`;
-  return `${background}border-radius:${item.shape === "circle" ? "50%" : item.radius + "px"};${border}${shadow}`;
+  return `${background}border-radius:${item.shape === "circle" || item.shape === true ? "50%" : item.radius + "px"};${border}${shadow}${imageFilter(item, theme)}`;
 }
 
 function elementHtml(item, issue, pageIndex, mode) {
@@ -126,17 +162,21 @@ function elementHtml(item, issue, pageIndex, mode) {
       return `<div ${attrs} style="${base}${textCss(item, theme)}"><div class="pc-text-inner">${content}</div></div>`;
     }
     case "image": {
-      const empty = !item.assetId || !cachedAssetUrl(item.assetId);
+      const empty = item.assetId ? !cachedAssetUrl(item.assetId) : !item.src;
       const hint = empty && mode !== "export" ? `<div class="pc-img-hint" style="color:${theme.colors.muted};border-color:${hexA(theme.colors.muted, 0.45)}"><span>🖼️</span>${esc(item.placeholder)}</div>` : "";
       return `<div ${attrs} style="${base}${imageCss(item, theme)}">${hint}</div>`;
     }
     case "shape": {
       const fill = resolveColor(item.fill, theme);
-      const bg = item.fill2 ? `linear-gradient(${item.angle}deg, ${fill}, ${resolveColor(item.fill2, theme)})` : fill;
+      let bg = item.fill2 ? `linear-gradient(${item.angle}deg, ${fill}, ${resolveColor(item.fill2, theme)})` : fill;
+      if (item.shape === "stripes") { const a = item.stripeWidth ?? 26, b = a + (item.stripeGap ?? 70); bg = `repeating-linear-gradient(${item.angle}deg, ${fill} 0px, ${fill} ${a}px, transparent ${a}px, transparent ${b}px)`; }
+      if (item.shape === "vignette") bg = `radial-gradient(ellipse at center, transparent 48%, ${fill} 100%)`;
       const radius = item.shape === "circle" ? "50%" : item.shape === "pill" ? "9999px" : item.radius + "px";
       const border = item.borderWidth ? `border:${item.borderWidth}px solid ${resolveColor(item.borderColor, theme)};` : "";
       return `<div ${attrs} style="${base}background:${bg};border-radius:${radius};${border}"></div>`;
     }
+    case "ring":
+      return `<div ${attrs} style="${base}background:url('${ringUrl(item, theme)}') center/100% 100% no-repeat;${item.glow ? `filter:drop-shadow(0 0 ${item.glow}px ${resolveColor(item.color, theme)});` : ""}"></div>`;
     case "decor":
       return `<div ${attrs} style="${base}background:url('${decorUrl(item.decor, resolveColor(item.color, theme))}') center/contain no-repeat"></div>`;
     case "credit": {
@@ -181,9 +221,12 @@ export function renderPage(issue, pageIndex, mode = "view") {
   const page = issue.pages[pageIndex];
   const root = document.createElement("div");
   root.className = "pc-page pc-mode-" + mode;
-  root.style.cssText = `width:${PAGE_W}px;height:${PAGE_H}px;${backgroundCss(issue, page)}`;
+  const size = pageSize(issue);
+  root.style.cssText = `width:${size.w}px;height:${size.h}px;${backgroundCss(issue, page)}`;
   root.dataset.pageId = page.id;
-  root.innerHTML = decorLayer(issue, pageIndex, page)
+  const watermark = issue.theme.watermark && !page.hideDecor && page.background?.mode !== "image"
+    ? `<div class="pc-watermark" style="background-image:url('${staticUrl("assets/portal-watermark.webp")}')"></div>` : "";
+  root.innerHTML = watermark + decorLayer(issue, pageIndex, page)
     + page.elements.map(item => elementHtml(item, issue, pageIndex, mode)).join("")
     + (page.showHeader ? headerHtml(issue, page, pageIndex) : "")
     + (page.showFooter ? footerHtml(issue, pageIndex) : "");
