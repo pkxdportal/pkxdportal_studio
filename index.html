@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex">
   <title>PK XD PORTAL — Студия</title>
-  <meta name="description" content="Инструменты команды PK XD PORTAL: журнал, правила, сундуки и аватарки.">
+  <meta name="description" content="Инструменты команды PK XD PORTAL: журнал, правила, сундуки, аватарки и спойлеры.">
   <meta property="og:title" content="PK XD PORTAL — Студия">
   <meta property="og:image" content="https://pkxdportal.github.io/pkxdportal_studio/assets/portal-badge.png">
   <link rel="icon" href="assets/portal-badge.png">
@@ -93,7 +93,7 @@
     <section id="loginView" class="login" hidden>
       <img src="assets/portal-badge.png" alt="">
       <h1>Вход для команды</h1>
-      <p>Введи пароль, и откроются журнал, правила, сундуки и аватарки.</p>
+      <p>Введи пароль, и откроются журнал, правила, сундуки, аватарки и спойлеры.</p>
       <form id="loginForm">
         <input id="password" type="password" placeholder="Пароль" autocomplete="off" spellcheck="false" required>
         <p id="error" class="error" role="alert" aria-live="polite"></p>
@@ -120,6 +120,14 @@
         <a class="tool" href="creative.html?tool=avatar" style="--accent:#5fc8ff">
           <span class="tool-icon" aria-hidden="true">🧑‍🎨</span>
           <span class="tool-text"><b>Аватарки</b><span>Фон, портал, рамка, фото без фона, свечение и надпись.</span><i>СОЗДАТЬ →</i></span>
+        </a>
+        <a class="tool" href="spoiler.html" style="--accent:#ffd479">
+          <span class="tool-icon" aria-hidden="true">📰</span>
+          <span class="tool-text"><b>Спойлеры</b><span>Перевод и оформление спойлеров PK XD для Telegram: блоки, фото, шаблоны, предпросмотр.</span><i>СОБРАТЬ ПОСТ →</i></span>
+        </a>
+        <a class="tool" href="ai-bridge.html" style="--accent:#8c6bff">
+          <span class="tool-icon" aria-hidden="true">🤖</span>
+          <span class="tool-text"><b>AI Bridge</b><span>Инструкции для ChatGPT и Claude, импорт их файлов и словарь названий PK XD.</span><i>ОТКРЫТЬ →</i></span>
         </a>
       </nav>
       <p class="old">Старые версии редакторов (пока новые не проверены): <a href="studio-app.html#rules">правила</a> · <a href="studio-app.html#chests">сундуки</a> · <a href="studio-app.html#avatars">аватарки</a></p>
@@ -149,7 +157,7 @@
         if (await PKXDEditorAccess.unlock(field.value)) {
           field.value = "";
           const next = new URLSearchParams(location.search).get("next");
-          if (next && /^(creative\.html(\?tool=\w+)?|studio-app\.html(#\w+)?)$/.test(next)) location.assign(next);
+          if (next && /^(creative\.html(\?tool=\w+)?|spoiler\.html|ai-bridge\.html|studio-app\.html(#\w+)?)$/.test(next)) location.assign(next);
           else update();
         } else {
           error.textContent = "Неверный пароль.";

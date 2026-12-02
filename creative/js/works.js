@@ -5,6 +5,7 @@ import { el } from "./model.js";
 import { store, uid, importImageFile, assetUrl } from "./store.js";
 import { prepareAsset } from "./render.js";
 import { h, toast, modal, confirmBox, pickFile } from "./ui.js";
+import { pickAndImport } from "../../bridge/ui.js";
 
 export const WORK_SCHEMA = {
   kind: "portal-creative-works",
@@ -86,7 +87,7 @@ export async function worksPanel(editor, panel) {
         await saveWork({ id: uid("work_"), status: "new", source: "manual", createdAt: Date.now() }, data);
         editor.renderPanel();
       } }, "＋ Добавить работу"),
-      h("button", { class: "pc-btn small", type: "button", onclick: async () => { await importWorks(); editor.renderPanel(); } }, "Импорт (JSON)")),
+      h("button", { class: "pc-btn small", type: "button", onclick: async () => { await importWorks(); editor.renderPanel(); } }, "Импорт (JSON / от ИИ)")),
     h("div", { class: "pc-subtabs" }, tab("new", "Новые"), tab("used", "Использованные"), tab("all", "Все")),
     shown.length ? list : h("p", { class: "pc-muted" }, filter === "new" ? "Новых работ нет." : "Пусто.")
   );
@@ -99,30 +100,10 @@ async function saveWork(work, data) {
   await store.putWork(work);
 }
 
-// JSON import: { "works": [ { nick, gameId, rubric, title, description, link, image } ] }
-// "image" may be a data: URL or an https URL that allows downloads (CORS).
+// Import goes through AI Bridge: it reads the new works file from an AI (type "creative")
+// and the old { "works": [...] } JSON, checks it and asks for pictures that are missing.
 async function importWorks() {
-  const file = await pickFile("application/json,.json");
-  if (!file) return;
-  try {
-    const data = JSON.parse(await file.text());
-    const list = Array.isArray(data) ? data : data.works;
-    if (!Array.isArray(list)) throw new Error("В файле нет списка works.");
-    let ok = 0, noImage = 0;
-    for (const raw of list) {
-      const work = { id: uid("work_"), status: "new", source: raw.source || "import", createdAt: Date.now(), externalId: raw.id || null,
-        nick: String(raw.nick || ""), gameId: String(raw.gameId || ""), rubric: String(raw.rubric || ""), title: String(raw.title || ""), description: String(raw.description || ""), link: String(raw.link || "") };
-      if (raw.image) {
-        try {
-          const blob = await (await fetch(raw.image)).blob();
-          work.assetId = (await importImageFile(new File([blob], "work", { type: blob.type || "image/png" }))).id;
-        } catch { noImage++; }
-      }
-      await store.putWork(work);
-      ok++;
-    }
-    toast(`Добавлено работ: ${ok}${noImage ? `, без картинки: ${noImage}` : ""}`);
-  } catch (err) { toast("Не удалось импортировать: " + err.message, "error"); }
+  await pickAndImport({ navigate: false });
 }
 
 // Puts a work into the first free slot of the current page (image + author + title + text + link).

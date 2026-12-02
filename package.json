@@ -1,0 +1,10 @@
+{
+  "name": "pkxdportal-studio",
+  "private": true,
+  "type": "module",
+  "description": "PK XD PORTAL Studio — static site, no build step. package.json is only for the tests.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "ai-files": "node tools/build-ai-files.mjs"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "format": "pkxdp",
+  "formatVersion": 1,
+  "type": "creative",
+  "schemaVersion": 1,
+  "title": "Работы для выпуска № 5",
+  "generator": "Claude",
+  "assets": [
+    {
+      "id": "img1",
+      "name": "photo_12.jpg",
+      "kind": "image",
+      "description": "рисунок: Глитч с гирляндой"
+    },
+    {
+      "id": "img2",
+      "name": "photo_13.jpg",
+      "kind": "image",
+      "description": "скриншот дома в виде ледяного замка"
+    }
+  ],
+  "project": {
+    "issue": {
+      "number": "5",
+      "date": "2 декабря 2026",
+      "title": "Зимнее настроение"
+    },
+    "works": [
+      {
+        "nick": "@snowy_artist",
+        "gameId": "12345678",
+        "rubric": "arts",
+        "title": "Новогодняя Глитч",
+        "description": "Рисунок в зимнем стиле.",
+        "image": "img1"
+      },
+      {
+        "nick": "@builder_pro",
+        "rubric": "builds",
+        "title": "Ледяной замок",
+        "description": "Дом из прозрачных блоков с подсветкой.",
+        "link": "https://t.me/example/123",
+        "image": "img2"
+      }
+    ]
+  }
+}
