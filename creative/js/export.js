@@ -1,5 +1,6 @@
 // Export: PNG pages, ZIP archives, project files and the authors list.
-import { PAGE_W, PAGE_H, migrateIssue, creditsText, clone } from "./model.js";
+import { migrateIssue, creditsText, clone, pageSize } from "./model.js";
+import { toolOf } from "./tools.js";
 import { renderPage, prepareAssets, ensureFonts, fontsOf } from "./render.js";
 import { store, uid, cachedAssetUrl } from "./store.js";
 
@@ -89,8 +90,11 @@ export function download(blob, filename) {
 export function safeName(text) {
   return String(text || "").trim().replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, "-").slice(0, 60) || "vypusk";
 }
+const FILE_PREFIX = { magazine: "portal-creative", rules: "pkxd-pravila", chests: "pkxd-sunduki", avatar: "pkxd-avatarka" };
 export function issueBaseName(issue) {
-  return `portal-creative-${safeName(String(issue.number))}`;
+  const tool = toolOf(issue).id;
+  const tail = tool === "magazine" ? String(issue.number) : issue.title || issue.date || "";
+  return `${FILE_PREFIX[tool]}-${safeName(tail) || "1"}`;
 }
 
 /* ---------- PNG ---------- */
@@ -99,7 +103,7 @@ function exportStage() {
   if (stage) return stage;
   stage = document.createElement("div");
   stage.setAttribute("aria-hidden", "true");
-  stage.style.cssText = `position:fixed;left:-${PAGE_W * 3}px;top:0;width:${PAGE_W}px;height:${PAGE_H}px;overflow:hidden;pointer-events:none;z-index:-1`;
+  stage.style.cssText = `position:fixed;left:-5000px;top:0;width:2000px;height:2000px;overflow:hidden;pointer-events:none;z-index:-1`;
   document.body.appendChild(stage);
   return stage;
 }
@@ -140,7 +144,7 @@ function pageStyles() {
   const parts = [];
   for (const sheet of document.styleSheets) {
     if (!sheet.href || !sheet.href.includes("creative.css")) continue;
-    try { for (const rule of sheet.cssRules) if (rule.type === 1 && /\.pc-(page|el|text|image|img|pill|credit|link|toc|header|footer|bgdecor)/.test(rule.selectorText)) parts.push(rule.cssText); } catch { /* not readable */ }
+    try { for (const rule of sheet.cssRules) if (rule.type === 1 && /\.pc-(page|el|text|image|img|pill|credit|link|toc|header|footer|bgdecor|watermark)/.test(rule.selectorText)) parts.push(rule.cssText); } catch { /* not readable */ }
   }
   pageCss = parts.join("\n");
   return pageCss;
@@ -174,7 +178,22 @@ async function fontFaces(families) {
 
 const xmlText = text => text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
+// Site pictures (badge, watermark, samples) must be embedded too, the SVG image cannot load them.
+const staticCache = new Map();
+async function inlineSiteUrls(markup) {
+  const base = location.href.split("#")[0].replace(/[^/]*$/, "");
+  const urls = new Set();
+  for (const m of markup.matchAll(/url\((?:&quot;|'|")?([^'")&]+)/g)) if (m[1].startsWith(base)) urls.add(m[1]);
+  for (const url of urls) {
+    if (!staticCache.has(url)) staticCache.set(url, fetch(url).then(r => r.ok ? r.blob() : null).then(b => b ? blobToDataUrl(b) : "").catch(() => ""));
+    const data = await staticCache.get(url);
+    if (data) markup = markup.split(url).join(data);
+  }
+  return markup;
+}
+
 async function nativePng(issue, pageIndex) {
+  const { w: PAGE_W, h: PAGE_H } = pageSize(issue);
   const page = renderPage(issue, pageIndex, "export");
   // swap temporary blob: links for embedded pictures
   let markup = new XMLSerializer().serializeToString(page);
@@ -187,6 +206,7 @@ async function nativePng(issue, pageIndex) {
     const blobUrl = cachedAssetUrl(id);
     if (blobUrl && markup.includes(blobUrl)) markup = markup.split(blobUrl).join(await assetDataUrl(id));
   }
+  markup = await inlineSiteUrls(markup);
   const css = (await fontFaces(fontsOf(issue))) + "\n" + pageStyles();
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_W}" height="${PAGE_H}"><foreignObject x="0" y="0" width="${PAGE_W}" height="${PAGE_H}"><div xmlns="http://www.w3.org/1999/xhtml" style="width:${PAGE_W}px;height:${PAGE_H}px"><style>${xmlText(css)}</style>${markup}</div></foreignObject></svg>`;
   // a data: link (not blob:) keeps the canvas exportable in Chrome
@@ -206,6 +226,7 @@ async function nativePng(issue, pageIndex) {
 }
 
 async function html2canvasPng(issue, pageIndex) {
+  const { w: PAGE_W, h: PAGE_H } = pageSize(issue);
   if (typeof window.html2canvas !== "function") throw new Error("Не загрузилась библиотека для картинок (html2canvas). Обнови страницу.");
   const holder = exportStage();
   holder.innerHTML = "";
@@ -215,10 +236,10 @@ async function html2canvasPng(issue, pageIndex) {
   await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
   const canvas = await window.html2canvas(page, { width: PAGE_W, height: PAGE_H, scale: 1, backgroundColor: null, useCORS: true, logging: false, windowWidth: PAGE_W, windowHeight: PAGE_H, scrollX: 0, scrollY: 0 });
   holder.innerHTML = "";
-  const out = canvas.width === PAGE_W && canvas.height === PAGE_H ? canvas : resize(canvas);
+  const out = canvas.width === PAGE_W && canvas.height === PAGE_H ? canvas : resize(canvas, PAGE_W, PAGE_H);
   return new Promise((resolve, reject) => out.toBlob(blob => blob ? resolve(blob) : reject(new Error("Не удалось создать PNG.")), "image/png"));
 }
-function resize(canvas) {
+function resize(canvas, PAGE_W, PAGE_H) {
   const out = document.createElement("canvas");
   out.width = PAGE_W; out.height = PAGE_H;
   out.getContext("2d").drawImage(canvas, 0, 0, PAGE_W, PAGE_H);
@@ -242,7 +263,7 @@ export async function exportAllPages(issue, onProgress = () => {}) {
 // Whole issue for publishing: all PNG pages + text with authors and links.
 export async function exportIssueZip(issue, onProgress) {
   const files = await exportAllPages(issue, onProgress);
-  files.push({ name: "avtory-i-ssylki.txt", data: creditsText(issue) });
+  if (toolOf(issue).features.credits) files.push({ name: "avtory-i-ssylki.txt", data: creditsText(issue) });
   return makeZip(files);
 }
 
@@ -250,6 +271,7 @@ export async function exportIssueZip(issue, onProgress) {
 function assetIdsOf(value, ids = new Set()) {
   if (!value || typeof value !== "object") return ids;
   if (typeof value.assetId === "string") ids.add(value.assetId);
+  if (typeof value.originalAssetId === "string") ids.add(value.originalAssetId);
   for (const child of Object.values(value)) assetIdsOf(child, ids);
   return ids;
 }
@@ -289,6 +311,7 @@ export async function importProject(file) {
   const remap = value => {
     if (!value || typeof value !== "object") return;
     if (typeof value.assetId === "string") value.assetId = map.get(value.assetId) || null;
+    if (typeof value.originalAssetId === "string") value.originalAssetId = map.get(value.originalAssetId) || undefined;
     Object.values(value).forEach(remap);
   };
   remap(issue);

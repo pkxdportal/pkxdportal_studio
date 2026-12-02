@@ -2,7 +2,8 @@
 // Text may contain placeholders that follow the issue data:
 //   {magazine} {subtitle} {number} {date} {title} {page} {pages} {rubric}
 // Elements with "slot" belong to one community work; the works panel fills them in.
-import { el, newPage, PAGE_W } from "./model.js";
+import { el, newPage, PAGE_W, pageSize } from "./model.js";
+import { TOOL_TEMPLATES, buildToolPage } from "./templates-tools.js";
 
 const M = 60;               // side margin
 const W = PAGE_W - M * 2;   // content width (960)
@@ -57,7 +58,14 @@ function gallery(count) {
   return [heading("Галерея", 140, { h: 90, size: 64 }), body("Работы участников Портала", 228, 50, { size: 30 }), ...items];
 }
 
-export function buildPage(templateId) {
+// Templates offered for an issue (depends on the tool: magazine, rules, chests, avatar).
+export function templatesFor(issue) {
+  const tool = issue?.tool || "magazine";
+  return tool === "magazine" ? TEMPLATES : TOOL_TEMPLATES[tool] || [];
+}
+
+export function buildPage(templateId, issue = null) {
+  if (issue && issue.tool && issue.tool !== "magazine") return buildToolPage(issue.tool, templateId, pageSize(issue), { lang: issue.lang || "ru" });
   const page = newPage(templateId);
   page.rubricId = RUBRIC_FOR[templateId] || null;
   const add = (...items) => page.elements.push(...items);

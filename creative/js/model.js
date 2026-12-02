@@ -5,6 +5,7 @@ export const PAGE_W = 1080;
 export const PAGE_H = 1350;
 export const SCHEMA = 1;
 export const HEADER_H = 112;
+export const pageSize = issue => issue?.size || { w: PAGE_W, h: PAGE_H };
 export const FOOTER_H = 70;
 
 export const FONTS = [
@@ -51,6 +52,26 @@ export const THEMES = {
     colors: { primary: "#ff6f61", secondary: "#00b4d8", accent: "#ffd166", bg: "#0d4f6b", bg2: "#1aa6a6", surface: "#0e5c73", text: "#ffffff", muted: "#d9f6ff" },
     fonts: { heading: "Unbounded", body: "Rubik" }, decor: "summer"
   },
+  portal: {
+    id: "portal", name: "Портал", emoji: "🔮", watermark: true,
+    colors: { primary: "#ff5cc8", secondary: "#9b6bff", accent: "#ffe36a", bg: "#1a0b2e", bg2: "#3a1452", surface: "#2a1243", text: "#ffffff", muted: "#e2cdf5" },
+    fonts: { heading: "Russo One", body: "Exo 2" }, decor: "none"
+  },
+  fire: {
+    id: "fire", name: "Огонь", emoji: "🔥", watermark: true,
+    colors: { primary: "#ff6a3d", secondary: "#ff2e63", accent: "#ffd166", bg: "#1e0a0a", bg2: "#4a1410", surface: "#3a1512", text: "#ffffff", muted: "#ffd9c8" },
+    fonts: { heading: "Russo One", body: "Exo 2" }, decor: "none"
+  },
+  ice: {
+    id: "ice", name: "Лёд", emoji: "🧊", watermark: true,
+    colors: { primary: "#4fc3ff", secondary: "#6b7bff", accent: "#b5f4ff", bg: "#071a33", bg2: "#123c66", surface: "#0f2c52", text: "#ffffff", muted: "#cde8ff" },
+    fonts: { heading: "Russo One", body: "Exo 2" }, decor: "none"
+  },
+  neon: {
+    id: "neon", name: "Неон", emoji: "💚", watermark: true,
+    colors: { primary: "#39ff88", secondary: "#00d1ff", accent: "#f7ff4a", bg: "#04130d", bg2: "#0b3324", surface: "#0c2a1f", text: "#ffffff", muted: "#c8ffe3" },
+    fonts: { heading: "Russo One", body: "Exo 2" }, decor: "none"
+  },
   jubilee: {
     id: "jubilee", name: "Юбилейное", emoji: "🎉",
     colors: { primary: "#ffcf4a", secondary: "#ff4fa3", accent: "#7df9ff", bg: "#1a1030", bg2: "#3b1460", surface: "#2a1748", text: "#ffffff", muted: "#f3dcff" },
@@ -95,14 +116,16 @@ export function resolveFont(value, theme) {
   return value || theme.fonts.body;
 }
 
-export function newIssue({ number = 1, title = "Выпуск", themeId = "standard", rubrics = DEFAULT_RUBRICS } = {}) {
+export const themeData = t => ({ id: t.id, colors: clone(t.colors), fonts: clone(t.fonts), decor: t.decor, watermark: !!t.watermark });
+
+export function newIssue({ number = 1, title = "Выпуск", themeId = "standard", rubrics = DEFAULT_RUBRICS, tool = "magazine", size = null } = {}) {
   const theme = clone(THEMES[themeId] || THEMES.standard);
   const issue = {
-    id: uid("issue_"), schema: SCHEMA, kind: "portal-creative-issue",
+    id: uid("issue_"), schema: SCHEMA, kind: "portal-creative-issue", tool, size: size || { w: PAGE_W, h: PAGE_H },
     magazine: "PORTAL CREATIVE", subtitle: "Творческий Портал",
     number, date: today(), title, status: "draft",
     createdAt: Date.now(), updatedAt: Date.now(),
-    theme: { id: theme.id, colors: theme.colors, fonts: theme.fonts, decor: theme.decor },
+    theme: themeData(theme),
     rubrics: clone(rubrics),
     pages: []
   };
@@ -116,9 +139,10 @@ export function newPage(template = "blank") {
 const BASE = { x: 0, y: 0, w: 200, h: 100, rot: 0, opacity: 1, locked: false, hidden: false };
 export function el(type, props) {
   const defaults = {
-    text: { text: "Текст", font: "body", size: 40, weight: 600, color: "@text", align: "left", valign: "top", lineHeight: 1.2, letterSpacing: 0, uppercase: false, italic: false, bg: "", padding: 0, radius: 0, shadow: false, stroke: false },
-    image: { assetId: null, fit: "cover", posX: 50, posY: 50, zoom: 1, radius: 28, borderWidth: 0, borderColor: "@primary", shadow: true, placeholder: "Перетащи сюда картинку" },
-    shape: { shape: "rect", fill: "@surface", fill2: "", angle: 135, radius: 32, borderWidth: 0, borderColor: "@primary" },
+    text: { text: "Текст", font: "body", size: 40, weight: 600, color: "@text", align: "left", valign: "top", lineHeight: 1.2, letterSpacing: 0, uppercase: false, italic: false, bg: "", padding: 0, radius: 0, shadow: false, stroke: false, glow: "", glowSize: 24 },
+    image: { assetId: null, src: "", fit: "cover", posX: 50, posY: 50, zoom: 1, radius: 28, borderWidth: 0, borderColor: "@primary", shadow: true, placeholder: "Перетащи сюда картинку", brightness: 100, contrast: 100, saturate: 100, hue: 0, blur: 0, glow: "", glowSize: 30 },
+    shape: { shape: "rect", fill: "@surface", fill2: "", angle: 135, radius: 32, borderWidth: 0, borderColor: "@primary", stripeWidth: 26, stripeGap: 70, strength: 0.6 },
+    ring: { color: "@primary", color2: "@accent", thickness: 46, glow: 36 },
     decor: { decor: "star", color: "@accent" },
     credit: { nick: "", gameId: "", link: "", color: "@text", bg: "@primary", textColor: "#ffffff", size: 30 },
     link: { label: "Смотреть", url: "", color: "#ffffff", bg: "@secondary", size: 30 },
@@ -136,6 +160,8 @@ export function rubricOf(issue, page) {
 export function migrateIssue(issue) {
   if (!issue || typeof issue !== "object") throw new Error("Файл не похож на выпуск PORTAL CREATIVE.");
   issue.schema = issue.schema || 1;
+  issue.tool = issue.tool || "magazine";
+  issue.size = issue.size || { w: PAGE_W, h: PAGE_H };
   issue.magazine = issue.magazine || "PORTAL CREATIVE";
   issue.subtitle = issue.subtitle ?? "Творческий Портал";
   issue.theme = issue.theme || clone(THEMES.standard);

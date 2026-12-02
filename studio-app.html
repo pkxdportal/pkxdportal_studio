@@ -4,17 +4,21 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>PK XD PORTAL — Редакторы</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Russo+One&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/portal-badge.png">
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#090916;color:#f8f5ff;font-family:Arial,sans-serif}
-.topbar{height:54px;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#0d0c1a;border-bottom:1px solid #363148;white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
-.topbar a,.topbar button{font:inherit;display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border-radius:10px;text-decoration:none;color:#ccc8e1;background:#19172c;border:1px solid #343149;cursor:pointer;font-size:13px}
-.topbar a:hover,.topbar button:hover,.topbar .active{background:#422348;color:white;border-color:#865a9b}
-.topbar .home{color:white;background:#29203b;font-weight:700}
+.topbar{height:54px;display:flex;align-items:center;gap:8px;padding:7px 12px;background:#0b0918;border-bottom:1px solid #34294a;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;font-family:Rubik,Arial,sans-serif}
+.topbar .brand{display:flex;align-items:center;gap:9px;margin-right:6px;color:#f6f3ff;text-decoration:none;font:18px/1 "Russo One",Arial,sans-serif;letter-spacing:.5px;padding:0 4px;border:0;background:none}
+.topbar .brand img{width:32px;height:32px;border-radius:9px}
+.topbar .brand span{background:linear-gradient(120deg,#e45fc3,#866bea);-webkit-background-clip:text;background-clip:text;color:transparent}
+.topbar a:not(.brand),.topbar button{font:inherit;display:inline-flex;align-items:center;justify-content:center;padding:8px 14px;border-radius:11px;text-decoration:none;color:#cfc6e8;background:#1b1530;border:1px solid #4a3a66;cursor:pointer;font-size:13.5px}
+.topbar a:not(.brand):hover,.topbar button:hover{background:#271d42;border-color:#6a54a0;color:#fff}
+.topbar .active{background:linear-gradient(120deg,#e45fc3,#866bea)!important;border-color:transparent!important;color:#fff!important;font-weight:700}
 .topbar .fill{flex:1}
 iframe{display:block;height:calc(100dvh - 54px);width:100%;border:0;background:#090916;opacity:0;transition:opacity .12s}
 iframe.ready{opacity:1}
-@media(max-width:620px){.topbar{padding:5px;gap:5px}.topbar a,.topbar button{font-size:12px;padding:9px 10px}}
+@media(max-width:620px){.topbar{padding:5px;gap:5px}.topbar a:not(.brand),.topbar button{font-size:12px;padding:8px 10px}.topbar .brand{font-size:0;gap:0}}
 </style>
 <script src="editor-access.js"></script>
 <script src="portal-i18n.js"></script>
@@ -26,7 +30,7 @@ if(!window.PKXDEditorAccess || !PKXDEditorAccess.isUnlocked()) location.replace(
 </head>
 <body>
 <header class="topbar" aria-label="Навигация редакторов">
-<a class="home" href="index.html">← На главную</a>
+<a class="brand" href="index.html" title="Все инструменты"><img src="assets/portal-badge.png" alt="">PK XD <span>PORTAL</span></a>
 <button type="button" data-view="rules">Правила</button>
 <button type="button" data-view="chests">Сундуки</button>
 <button type="button" data-view="avatars">Аватарки</button>

@@ -1,6 +1,8 @@
 // PORTAL CREATIVE issue editor: page list (left), canvas (centre), settings (right).
-import { PAGE_W, PAGE_H, THEMES, FONTS, TOKENS, DECOR_SETS, DEFAULT_RUBRICS, clone, el, rubricOf, creditsText, resolveColor } from "./model.js";
-import { TEMPLATES, buildPage } from "./templates.js";
+import { THEMES, FONTS, TOKENS, DECOR_SETS, DEFAULT_RUBRICS, clone, el, rubricOf, creditsText, resolveColor, pageSize, themeData } from "./model.js";
+import { TEMPLATES, templatesFor, buildPage } from "./templates.js";
+import { toolOf } from "./tools.js";
+import { chromaKey } from "./imagefx.js";
 import { DECOR } from "./decor.js";
 import { renderPage, renderElementInto, prepareAssets, prepareAsset } from "./render.js";
 import { store, uid, importImageFile, assetUrl } from "./store.js";
@@ -40,11 +42,14 @@ class Editor {
   }
 
   get page() { return this.issue.pages[this.pageIndex]; }
+  get W() { return pageSize(this.issue).w; }
+  get H() { return pageSize(this.issue).h; }
+  get tool() { return toolOf(this.issue); }
   item(id) { return this.page?.elements.find(e => e.id === id); }
   get selectedItems() { return this.selected.map(id => this.item(id)).filter(Boolean); }
 
   async start() {
-    if (!this.issue.pages.length) { this.issue.pages.push(buildPage("cover")); this.history = [JSON.stringify(this.issue)]; }
+    if (!this.issue.pages.length) { this.issue.pages.push(buildPage(this.tool.id === "magazine" ? "cover" : "blank", this.issue)); this.history = [JSON.stringify(this.issue)]; }
     await prepareAssets(this.issue);
     this.buildLayout();
     this.renderAll();
@@ -66,18 +71,20 @@ class Editor {
   buildLayout() {
     this.root.innerHTML = "";
     this.root.className = "pc-editor";
+    const mag = this.tool.features.credits;
     const exportMenu = h("div", { class: "pc-menu" },
       h("button", { type: "button", onclick: () => this.exportCurrent() }, "🖼️ Эта страница (PNG)"),
-      h("button", { type: "button", onclick: () => this.exportZip() }, "📦 Весь выпуск (ZIP: PNG + авторы)"),
-      h("button", { type: "button", onclick: () => this.showCredits() }, "👥 Список авторов и ссылок"),
+      h("button", { type: "button", onclick: () => this.exportZip() }, mag ? "📦 Весь выпуск (ZIP: PNG + авторы)" : "📦 Все страницы (ZIP с PNG)"),
+      mag ? h("button", { type: "button", onclick: () => this.showCredits() }, "👥 Список авторов и ссылок") : null,
+      this.tool.id === "rules" ? h("button", { type: "button", onclick: () => this.showRulesText() }, "📋 Текст правил для Telegram") : null,
       h("hr"),
       h("button", { type: "button", onclick: () => this.exportProjectFile() }, "💾 Файл проекта (для редактирования)")
     );
     this.saveState = h("span", { class: "pc-save-state" }, "Сохранено");
     this.zoomLabel = h("button", { class: "pc-btn ghost small", type: "button", title: "Вместить страницу (Ctrl+0)", onclick: () => this.fitZoom() }, "100%");
     const top = h("header", { class: "pc-topbar" },
-      h("button", { class: "pc-btn ghost", type: "button", onclick: () => this.exit() }, "← Выпуски"),
-      h("div", { class: "pc-top-title" }, h("strong", {}, this.issue.magazine), h("span", { id: "pcTopIssue" })),
+      h("button", { class: "pc-btn ghost", type: "button", onclick: () => this.exit() }, this.tool.back),
+      h("div", { class: "pc-top-title" }, h("strong", {}, this.tool.id === "magazine" ? this.issue.magazine : `${this.tool.icon} ${this.tool.name}`), h("span", { id: "pcTopIssue" })),
       this.saveState,
       h("span", { class: "pc-fill" }),
       h("button", { class: "pc-btn ghost", type: "button", title: "Отменить (Ctrl+Z)", onclick: () => this.undo(), id: "pcUndo" }, "↶"),
@@ -106,14 +113,15 @@ class Editor {
       addBtn("🖼 Картинка", "Загрузить картинку", () => this.addImage()),
       addBtn("▭ Фигура", "Плашка, круг или полоса", () => this.addElement("shape")),
       addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()),
-      addBtn("👤 Автор", "Ник и игровой ID автора", () => this.addElement("credit")),
-      addBtn("🏷 Рубрика", "Метка рубрики страницы", () => this.addElement("rubric")),
+      addBtn("◯ Рамка", "Круглая рамка с градиентом и свечением", () => this.addElement("ring")),
+      this.tool.id === "magazine" ? addBtn("👤 Автор", "Ник и игровой ID автора", () => this.addElement("credit")) : null,
+      this.tool.id === "magazine" ? addBtn("🏷 Рубрика", "Метка рубрики страницы", () => this.addElement("rubric")) : null,
       h("span", { class: "pc-fill" }),
       h("label", { class: "pc-check" }, h("input", { type: "checkbox", onchange: e => { this.showGrid = e.target.checked; this.renderOverlay(); } }), "Сетка"),
       h("label", { class: "pc-check" }, h("input", { type: "checkbox", checked: true, onchange: e => { this.snap = e.target.checked; } }), "Привязка")
     );
-    this.pageHost = h("div", { class: "pc-page-host" });
-    this.overlay = h("div", { class: "pc-overlay" });
+    this.pageHost = h("div", { class: "pc-page-host", style: `width:${this.W}px;height:${this.H}px` });
+    this.overlay = h("div", { class: "pc-overlay", style: `width:${this.W}px;height:${this.H}px` });
     this.zoomBox = h("div", { class: "pc-zoombox" }, this.pageHost, this.overlay);
     this.stage = h("div", { class: "pc-stage" }, h("div", { class: "pc-stage-inner" }, this.zoomBox));
     const center = h("main", { class: "pc-center" }, tools, this.stage);
@@ -135,7 +143,7 @@ class Editor {
   }
 
   renderTop() {
-    $("#pcTopIssue", this.root).textContent = ` № ${this.issue.number} · ${this.issue.date}${this.issue.title ? " · " + this.issue.title : ""}`;
+    $("#pcTopIssue", this.root).textContent = this.tool.id === "magazine" ? ` № ${this.issue.number} · ${this.issue.date}${this.issue.title ? " · " + this.issue.title : ""}` : ` ${this.issue.title || ""}`;
     $("#pcUndo", this.root).disabled = this.history.length < 2;
     $("#pcRedo", this.root).disabled = !this.future.length;
   }
@@ -146,7 +154,7 @@ class Editor {
     this.pagesList.innerHTML = "";
     this.issue.pages.forEach((page, index) => {
       const rubric = rubricOf(this.issue, page);
-      const tpl = TEMPLATES.find(t => t.id === page.template);
+      const tpl = templatesFor(this.issue).find(t => t.id === page.template);
       const card = h("div", { class: "pc-page-card" + (index === this.pageIndex ? " active" : ""), draggable: "true", dataset: { index } },
         h("div", { class: "pc-page-thumb" }, scaledPage(renderPage(this.issue, index, "view"), 150)),
         h("div", { class: "pc-page-meta" },
@@ -226,9 +234,9 @@ class Editor {
         const temp = { ...this.issue, pages: [page] };
         return scaledPage(renderPage(temp, 0, "view"), 150);
       };
-      for (const t of TEMPLATES) {
+      for (const t of templatesFor(this.issue)) {
         grid.append(h("button", { class: "pc-template", type: "button", onclick: () => close({ type: "builtin", id: t.id }) },
-          preview(buildPage(t.id)), h("b", {}, `${t.icon} ${t.name}`), h("small", {}, t.hint)));
+          preview(buildPage(t.id, this.issue)), h("b", {}, `${t.icon} ${t.name}`), h("small", {}, t.hint)));
       }
       body.append(grid);
       if (userTemplates.length) {
@@ -243,7 +251,7 @@ class Editor {
     }, { wide: true });
     if (!choice) return;
     let page;
-    if (choice.type === "builtin") page = buildPage(choice.id);
+    if (choice.type === "builtin") page = buildPage(choice.id, this.issue);
     else {
       page = clone(userTemplates[choice.index].page);
       page.id = uid("page_");
@@ -268,8 +276,8 @@ class Editor {
   setZoom(value, keepFit = false) {
     this.zoom = Math.max(0.15, Math.min(2.5, value));
     this.fit = keepFit;
-    this.zoomBox.style.width = PAGE_W * this.zoom + "px";
-    this.zoomBox.style.height = PAGE_H * this.zoom + "px";
+    this.zoomBox.style.width = this.W * this.zoom + "px";
+    this.zoomBox.style.height = this.H * this.zoom + "px";
     this.pageHost.style.transform = this.overlay.style.transform = `scale(${this.zoom})`;
     this.zoomLabel.textContent = Math.round(this.zoom * 100) + "%";
     this.renderOverlay();
@@ -277,7 +285,7 @@ class Editor {
 
   fitZoom() {
     const box = this.stage.getBoundingClientRect();
-    const z = Math.min((box.width - 48) / PAGE_W, (box.height - 48) / PAGE_H);
+    const z = Math.min((box.width - 48) / this.W, (box.height - 48) / this.H);
     this.setZoom(z > 0 ? z : 0.4, true);
   }
 
@@ -415,6 +423,7 @@ class Editor {
 
   // Smart guides: snap edges and centres to the page and to other elements.
   snapBox(b, ignoreIds) {
+    const PAGE_W = this.W, PAGE_H = this.H;
     const xs = [0, PAGE_W / 2, PAGE_W, 60, PAGE_W - 60];
     const ys = [0, PAGE_H / 2, PAGE_H, 140, PAGE_H - 90];
     for (const other of this.page.elements) {
@@ -473,6 +482,7 @@ class Editor {
       if (this.snap && !ev.altKey && !keepRatio) {
         const tol = SNAP / this.zoom;
         const snapTo = (value, list) => list.find(v => Math.abs(v - value) <= tol);
+        const PAGE_W = this.W, PAGE_H = this.H;
         const xs = [0, PAGE_W / 2, PAGE_W, 60, PAGE_W - 60], ys = [0, PAGE_H / 2, PAGE_H, 140, PAGE_H - 90];
         for (const other of this.page.elements) if (other.id !== item.id && !other.hidden) { xs.push(other.x, other.x + other.w); ys.push(other.y, other.y + other.h); }
         if (dir.includes("e")) { const s = snapTo(x + w, xs); if (s !== undefined) { w = s - x; guides.push({ axis: "v", pos: s }); } }
@@ -513,7 +523,7 @@ class Editor {
         { icon: "T", label: "Добавить текст", action: () => this.addElement("text", { x: Math.round(at.x), y: Math.round(at.y) }) },
         { icon: "🖼", label: "Добавить картинку", action: () => this.addImage() },
         { icon: "✦", label: "Добавить украшение", action: () => this.addDecorDialog() },
-        { icon: "👤", label: "Добавить автора", action: () => this.addElement("credit", { x: Math.round(at.x), y: Math.round(at.y) }) },
+        this.tool.id === "magazine" ? { icon: "👤", label: "Добавить автора", action: () => this.addElement("credit", { x: Math.round(at.x), y: Math.round(at.y) }) } : null,
         "-",
         lockedCount ? { icon: "🔓", label: `Открепить всё (${lockedCount})`, action: () => { this.page.elements.forEach(i => { i.locked = false; }); this.commit(); } } : null,
         hiddenCount ? { icon: "👁", label: `Показать скрытое (${hiddenCount})`, action: () => { this.page.elements.forEach(i => { i.hidden = false; }); this.commit(); } } : null,
@@ -639,7 +649,8 @@ class Editor {
       credit: { x: 60, y: 1180 },
       link: { label: "▶ Смотреть", url: "https://t.me/", x: 60, y: 1100 },
       rubric: { x: 60, y: 140, w: 380, h: 60 },
-      decor: { x: 440, y: 575, w: 200, h: 200 }
+      decor: { x: 440, y: 575, w: 200, h: 200 },
+      ring: { x: 40, y: 40, w: Math.min(this.W, this.H) - 80, h: Math.min(this.W, this.H) - 80 }
     }[type] || {};
     const item = el(type, { ...defaults, ...props });
     if (type === "credit") Object.assign(item, { w: 520, h: 64 });
@@ -659,8 +670,11 @@ class Editor {
       for (const file of files) {
         const asset = await importImageFile(file);
         await prepareAsset(asset.id);
-        const w = Math.min(760, asset.width), hgt = Math.round(w * asset.height / asset.width);
-        const item = el("image", { assetId: asset.id, x: Math.round((PAGE_W - w) / 2) + offset, y: Math.max(130, Math.round((PAGE_H - hgt) / 2)) + offset, w, h: Math.min(hgt, 1100), name: file.name.slice(0, 30) });
+        const W = this.W, H = this.H;
+        let w = Math.min(Math.round(W * 0.7), asset.width), hgt = Math.round(w * asset.height / asset.width);
+        if (hgt > H * 0.8) { hgt = Math.round(H * 0.8); w = Math.round(hgt * asset.width / asset.height); }
+        const transparent = asset.type === "image/png" || asset.type === "image/webp";
+        const item = el("image", { assetId: asset.id, x: Math.round((W - w) / 2) + offset, y: Math.round((H - hgt) / 2) + offset, w, h: hgt, name: file.name.slice(0, 30), ...(transparent ? { fit: "contain", shadow: false, radius: 0 } : {}) });
         this.page.elements.push(item);
         this.selected = [item.id];
         offset += 30;
@@ -735,7 +749,7 @@ class Editor {
   align(how) {
     const items = this.selectedItems.filter(i => !i.locked);
     if (!items.length) return;
-    let box = { x: 0, y: 0, w: PAGE_W, h: PAGE_H };
+    let box = { x: 0, y: 0, w: this.W, h: this.H };
     if (items.length > 1) {
       const minX = Math.min(...items.map(i => i.x)), minY = Math.min(...items.map(i => i.y));
       box = { x: minX, y: minY, w: Math.max(...items.map(i => i.x + i.w)) - minX, h: Math.max(...items.map(i => i.y + i.h)) - minY };
@@ -875,7 +889,7 @@ class Editor {
 
   /* ------------------------------------------------------------------ right panel */
   renderTabs() {
-    const tabs = [["props", "Свойства"], ["layers", "Слои"], ["issue", "Оформление"], ["works", "Работы"]];
+    const tabs = [["props", "Свойства"], ["layers", "Слои"], ["issue", "Оформление"], this.tool.features.works ? ["works", "Работы"] : null].filter(Boolean);
     this.tabs.innerHTML = "";
     for (const [id, label] of tabs) this.tabs.append(h("button", { type: "button", class: this.rightTab === id ? "active" : "", onclick: () => { this.rightTab = id; this.renderTabs(); this.renderPanel(); } }, label));
   }
@@ -960,13 +974,13 @@ class Editor {
         h("button", { class: "pc-btn small danger", type: "button", onclick: () => this.deleteSelected() }, "🗑 Удалить"))));
       return;
     }
-    const names = { text: "Текст", image: "Картинка", shape: "Фигура", decor: "Украшение", credit: "Автор", link: "Ссылка", rubric: "Рубрика", toc: "Содержание" };
+    const names = { text: "Текст", image: "Картинка", shape: "Фигура", decor: "Украшение", credit: "Автор", link: "Ссылка", rubric: "Рубрика", toc: "Содержание", ring: "Рамка" };
     const f = (spec) => this.field(item, spec, repaint);
     const blocks = [];
     if (item.type === "text") {
       blocks.push(this.section("Текст",
         f({ key: "text", label: "Текст (двойной клик по тексту — править прямо на странице)", type: "textarea", rows: 4, id: "pcFieldText" }),
-        h("small", { class: "pc-muted" }, "Подстановки: {number} номер, {date} дата, {title} заголовок выпуска, {page} страница, {rubric} рубрика."),
+        h("small", { class: "pc-muted" }, this.tool.id === "magazine" ? "Подстановки: {number} номер, {date} дата, {title} заголовок выпуска, {page} страница, {rubric} рубрика." : "Подстановки: {page} номер страницы, {pages} всего страниц."),
         f({ key: "font", label: "Шрифт", type: "select", options: [["heading", `Заголовки выпуска (${this.issue.theme.fonts.heading})`], ["body", `Текст выпуска (${this.issue.theme.fonts.body})`], ...FONTS.map(x => [x.id, x.label])] }),
         h("div", { class: "pc-grid2" },
           f({ key: "size", label: "Размер", type: "number", min: 8, max: 400 }),
@@ -978,31 +992,54 @@ class Editor {
         f({ key: "color", label: "Цвет текста", type: "color" }),
         f({ key: "bg", label: "Плашка под текстом", type: "color", allowEmpty: true }),
         h("div", { class: "pc-grid2" }, f({ key: "padding", label: "Отступ плашки", type: "number", min: 0, max: 80 }), f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 200 })),
-        h("div", { class: "pc-row wrap" }, f({ key: "uppercase", label: "ЗАГЛАВНЫЕ", type: "checkbox" }), f({ key: "italic", label: "Курсив", type: "checkbox" }), f({ key: "shadow", label: "Тень", type: "checkbox" }), f({ key: "stroke", label: "Обводка", type: "checkbox" }))));
+        h("div", { class: "pc-row wrap" }, f({ key: "uppercase", label: "ЗАГЛАВНЫЕ", type: "checkbox" }), f({ key: "italic", label: "Курсив", type: "checkbox" }), f({ key: "shadow", label: "Тень", type: "checkbox" }), f({ key: "stroke", label: "Обводка", type: "checkbox" }))),
+        this.section("Свечение",
+          f({ key: "glow", label: "Цвет свечения", type: "color", allowEmpty: true }),
+          item.glow ? f({ key: "glowSize", label: "Сила свечения", type: "range", min: 4, max: 80, format: v => v + " px" }) : null));
     }
     if (item.type === "image") {
       const pct = v => v + "%";
       blocks.push(this.section("Картинка",
         h("div", { class: "pc-row" },
           h("button", { class: "pc-btn small primary", type: "button", onclick: () => this.replaceImage(item) }, item.assetId ? "Заменить картинку" : "Загрузить картинку"),
-          item.assetId ? h("button", { class: "pc-btn small", type: "button", onclick: () => { item.assetId = null; this.commit(); } }, "Убрать") : null),
+          item.assetId || item.src ? h("button", { class: "pc-btn small", type: "button", onclick: () => { item.assetId = null; item.src = ""; this.commit(); } }, "Убрать") : null),
+        item.assetId || item.src ? h("div", { class: "pc-row wrap" },
+          h("button", { class: "pc-btn small", type: "button", title: "Убирает фон одного цвета (зелёный, синий, белый), который касается краёв картинки", onclick: () => this.chromaKeyDialog(item) }, "🪄 Убрать фон по цвету"),
+          item.originalAssetId ? h("button", { class: "pc-btn small ghost", type: "button", onclick: async () => { item.assetId = item.originalAssetId; delete item.originalAssetId; await prepareAsset(item.assetId); this.commit(); } }, "↺ Вернуть исходное фото") : null) : null,
         f({ key: "fit", label: "Как вписать", type: "select", options: [["cover", "Заполнить рамку (обрезать края)"], ["contain", "Целиком (без обрезки)"]] }),
         f({ key: "zoom", label: "Приближение", type: "range", min: 1, max: 4, step: 0.05, format: v => Math.round(v * 100) + "%" }),
         f({ key: "posX", label: "Сдвиг по горизонтали", type: "range", min: 0, max: 100, format: pct }),
         f({ key: "posY", label: "Сдвиг по вертикали", type: "range", min: 0, max: 100, format: pct }),
         h("div", { class: "pc-grid2" }, f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 600 }), f({ key: "borderWidth", label: "Рамка", type: "number", min: 0, max: 60 })),
         f({ key: "borderColor", label: "Цвет рамки", type: "color" }),
-        f({ key: "shadow", label: "Тень", type: "checkbox" }),
-        f({ key: "placeholder", label: "Подсказка в пустой рамке", type: "text" })));
+        h("div", { class: "pc-row wrap" }, f({ key: "shadow", label: "Тень", type: "checkbox" }), f({ key: "shape", label: "Круглая", type: "checkbox" })),
+        f({ key: "placeholder", label: "Подсказка в пустой рамке", type: "text" })),
+        this.section("Эффекты фото",
+          f({ key: "brightness", label: "Яркость", type: "range", min: 20, max: 200, format: pct }),
+          f({ key: "contrast", label: "Контраст", type: "range", min: 20, max: 200, format: pct }),
+          f({ key: "saturate", label: "Насыщенность", type: "range", min: 0, max: 250, format: pct }),
+          f({ key: "hue", label: "Оттенок", type: "range", min: -180, max: 180, format: v => v + "°" }),
+          f({ key: "blur", label: "Размытие", type: "range", min: 0, max: 30, format: v => v + " px" }),
+          f({ key: "glow", label: "Свечение по контуру", type: "color", allowEmpty: true }),
+          item.glow ? f({ key: "glowSize", label: "Сила свечения", type: "range", min: 4, max: 120, format: v => v + " px" }) : null,
+          h("button", { class: "pc-btn small ghost", type: "button", onclick: () => { Object.assign(item, { brightness: 100, contrast: 100, saturate: 100, hue: 0, blur: 0, glow: "" }); this.commit(); } }, "Сбросить эффекты")));
     }
     if (item.type === "shape") {
       blocks.push(this.section("Фигура",
-        f({ key: "shape", label: "Форма", type: "select", options: [["rect", "Прямоугольник"], ["pill", "Капсула"], ["circle", "Круг / овал"]] }),
+        f({ key: "shape", label: "Форма", type: "select", full: true, options: [["rect", "Прямоугольник"], ["pill", "Капсула"], ["circle", "Круг / овал"], ["stripes", "Полосы"], ["vignette", "Затемнение краёв"]] }),
+        item.shape === "stripes" ? h("div", { class: "pc-grid2" }, f({ key: "stripeWidth", label: "Толщина полос", type: "number", min: 2, max: 400 }), f({ key: "stripeGap", label: "Расстояние", type: "number", min: 2, max: 800 })) : null,
         f({ key: "fill", label: "Цвет", type: "color" }),
         f({ key: "fill2", label: "Второй цвет (градиент)", type: "color", allowEmpty: true }),
         h("div", { class: "pc-grid2" }, f({ key: "angle", label: "Угол градиента", type: "number", min: 0, max: 360 }), f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 600 })),
         h("div", { class: "pc-grid2" }, f({ key: "borderWidth", label: "Рамка", type: "number", min: 0, max: 60 })),
         f({ key: "borderColor", label: "Цвет рамки", type: "color" })));
+    }
+    if (item.type === "ring") {
+      blocks.push(this.section("Рамка",
+        f({ key: "color", label: "Цвет 1", type: "color" }),
+        f({ key: "color2", label: "Цвет 2 (градиент)", type: "color" }),
+        f({ key: "thickness", label: "Толщина", type: "range", min: 2, max: 200, format: v => v + " px" }),
+        f({ key: "glow", label: "Свечение", type: "range", min: 0, max: 120, format: v => v + " px" })));
     }
     if (item.type === "decor") {
       blocks.push(this.section("Украшение",
@@ -1059,7 +1096,8 @@ class Editor {
 
   panelPage() {
     const page = this.page;
-    const tpl = TEMPLATES.find(t => t.id === page.template);
+    const tpl = templatesFor(this.issue).find(t => t.id === page.template);
+    const mag = this.tool.id === "magazine";
     const pf = spec => this.field(page, spec, () => {});
     const bg = page.background;
     const bgFields = [];
@@ -1076,12 +1114,12 @@ class Editor {
       h("div", { class: "pc-panel-title" }, `Страница ${this.pageIndex + 1}${tpl ? " · " + tpl.name : ""}`),
       h("p", { class: "pc-muted small" }, "Нажми на элемент на странице, чтобы настроить его. Пустое место — настройки страницы."),
       this.section("Страница",
-        pf({ key: "rubricId", label: "Рубрика", type: "select", full: true, options: [["", "Без рубрики"], ...this.issue.rubrics.map(r => [r.id, `${r.emoji} ${r.name}`])] }),
-        pf({ key: "title", label: "Название для содержания", placeholder: "Например: Арт недели" }),
+        mag ? pf({ key: "rubricId", label: "Рубрика", type: "select", full: true, options: [["", "Без рубрики"], ...this.issue.rubrics.map(r => [r.id, `${r.emoji} ${r.name}`])] }) : null,
+        pf({ key: "title", label: mag ? "Название для содержания" : "Название страницы (видно только в списке слева)", placeholder: mag ? "Например: Арт недели" : "Например: Наказания" }),
         h("div", { class: "pc-row wrap" },
-          pf({ key: "showHeader", label: "Шапка журнала", type: "checkbox", full: true }),
-          pf({ key: "showFooter", label: "Номер страницы", type: "checkbox", full: true }),
-          pf({ key: "hideDecor", label: "Без украшений темы", type: "checkbox", full: true }))),
+          mag ? pf({ key: "showHeader", label: "Шапка журнала", type: "checkbox", full: true }) : null,
+          mag ? pf({ key: "showFooter", label: "Номер страницы", type: "checkbox", full: true }) : null,
+          pf({ key: "hideDecor", label: "Без украшений и водяного знака", type: "checkbox", full: true }))),
       this.section("Фон страницы",
         this.field(bg, { key: "mode", label: "Фон", type: "select", full: true, options: [["theme", "Как в оформлении выпуска"], ["color", "Один цвет"], ["gradient", "Градиент"], ["image", "Картинка"]] }, () => { this.renderCanvas(); this.renderPanel(); }),
         ...bgFields),
@@ -1110,7 +1148,7 @@ class Editor {
 
   panelLayers() {
     const list = h("div", { class: "pc-layers" });
-    const names = { text: "T", image: "🖼", shape: "▭", decor: "✦", credit: "👤", link: "🔗", rubric: "🏷", toc: "📑" };
+    const names = { text: "T", image: "🖼", shape: "▭", decor: "✦", credit: "👤", link: "🔗", rubric: "🏷", toc: "📑", ring: "◯" };
     [...this.page.elements].reverse().forEach(item => {
       const label = item.name || (item.type === "text" ? String(item.text).slice(0, 28) : item.type === "credit" ? item.nick : item.type === "link" ? item.label : item.type);
       const row = h("div", { class: "pc-layer" + (this.selected.includes(item.id) ? " on" : "") + (item.hidden ? " hidden" : ""), draggable: "true", dataset: { id: item.id } },
@@ -1148,7 +1186,7 @@ class Editor {
     for (const t of Object.values(THEMES)) {
       themeGrid.append(h("button", { type: "button", class: "pc-theme-card" + (theme.id === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: async () => {
         if (!await confirmBox(`Применить оформление «${t.name}»? Цвета, шрифты и украшения выпуска поменяются на всех страницах. Свои цвета у отдельных элементов останутся.`, "Применить")) return;
-        issue.theme = { id: t.id, colors: clone(t.colors), fonts: clone(t.fonts), decor: t.decor };
+        issue.theme = themeData(t);
         this.commit({ pages: true });
       } }, h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
     }
@@ -1160,9 +1198,15 @@ class Editor {
       colorInputs.append(h("label", { class: "pc-field color" }, h("span", {}, label), input));
     }
     const fontOptions = FONTS.map(x => [x.id, x.label]);
+    const mag = this.tool.id === "magazine";
+    const size = pageSize(issue);
     this.panel.append(
-      h("div", { class: "pc-panel-title" }, "Оформление выпуска"),
-      this.section("Выпуск",
+      h("div", { class: "pc-panel-title" }, mag ? "Оформление выпуска" : "Оформление"),
+      mag ? null : this.section("Проект",
+        f(issue, { key: "title", label: "Название (для списка и имени файлов)" }),
+        h("p", { class: "pc-muted small" }, `Размер страниц: ${size.w} × ${size.h}.`),
+        this.tool.id === "rules" ? this.rulesSection() : null),
+      !mag ? null : this.section("Выпуск",
         f(issue, { key: "magazine", label: "Название журнала" }),
         f(issue, { key: "subtitle", label: "Подзаголовок" }),
         h("div", { class: "pc-grid2" }, f(issue, { key: "number", label: "Номер выпуска" }), f(issue, { key: "date", label: "Дата", placeholder: "02.12.2026" })),
@@ -1173,10 +1217,103 @@ class Editor {
       this.section("Шрифты",
         this.field(theme.fonts, { key: "heading", label: "Заголовки", type: "select", options: fontOptions }, redrawAll),
         this.field(theme.fonts, { key: "body", label: "Обычный текст", type: "select", options: fontOptions }, redrawAll)),
-      this.section("Украшения на фоне", this.field(theme, { key: "decor", label: "Набор", type: "select", options: DECOR_SETS.map(d => [d.id, d.label]) }, redrawAll)),
-      this.rubricsSection()
+      this.section("Украшения на фоне",
+        this.field(theme, { key: "decor", label: "Набор", type: "select", options: DECOR_SETS.map(d => [d.id, d.label]) }, redrawAll),
+        this.field(theme, { key: "watermark", label: "Водяной знак PK XD PORTAL", type: "checkbox" }, redrawAll)),
+      mag ? this.rubricsSection() : null
     );
     this.panel.querySelectorAll("select").forEach(s => s.addEventListener("change", () => setTimeout(redrawAll, 0)));
+  }
+
+  rulesSection() {
+    const issue = this.issue;
+    const rebuild = async lang => {
+      if (!await confirmBox(`Пересобрать карточки «Наказания», «Что скрывать» и «Важно» из официальных правил (${lang === "en" ? "английский" : "русский"})? Твои правки на этих трёх карточках пропадут. Отменить можно кнопкой ↶.`, "Пересобрать")) return;
+      issue.lang = lang;
+      let replaced = 0;
+      issue.pages = issue.pages.map(p => /^rules-(penalties|filters|important)$/.test(p.template) ? (replaced++, buildPage(p.template, issue)) : p);
+      if (!replaced) issue.pages.unshift(...["rules-penalties", "rules-filters", "rules-important"].map(id => buildPage(id, issue)));
+      this.pageIndex = 0; this.selected = [];
+      this.commit({ pages: true });
+      toast("Карточки обновлены");
+    };
+    return h("div", {},
+      h("p", { class: "pc-muted small" }, `Язык карточек: ${issue.lang === "en" ? "английский" : "русский"}. Текст берётся из официальных правил сайта.`),
+      h("div", { class: "pc-row wrap" },
+        h("button", { class: "pc-btn small", type: "button", onclick: () => rebuild("ru") }, "🇷🇺 Пересобрать на русском"),
+        h("button", { class: "pc-btn small", type: "button", onclick: () => rebuild("en") }, "🇬🇧 Rebuild in English")));
+  }
+
+  showRulesText() {
+    const lang = this.issue.lang === "en" ? "en" : "ru";
+    const text = window.PKXDRulesData?.formatText?.(lang) || "";
+    modal(lang === "en" ? "Rules text" : "Текст правил", (body) => {
+      const area = h("textarea", { class: "pc-credits", rows: 18, readonly: true });
+      area.value = text;
+      body.append(h("p", { class: "pc-muted" }, "Официальный текст правил. Можно вставить в пост или закреп Telegram."), area,
+        h("div", { class: "pc-row end" }, h("button", { class: "pc-btn primary", type: "button", onclick: async () => { await copyText(text); toast("Скопировано"); } }, "Скопировать")));
+    }, { wide: true });
+  }
+
+  async chromaKeyDialog(item) {
+    const source = item.originalAssetId || item.assetId;
+    let blob = null;
+    if (source) blob = (await store.getAsset(source))?.blob;
+    else if (item.src) blob = await fetch(new URL(item.src, document.baseURI)).then(r => r.blob()).catch(() => null);
+    if (!blob) { toast("Картинка не найдена", "error"); return; }
+    const { loadBitmap, edgeColor, keyImageData } = await import("./imagefx.js");
+    const bitmap = await loadBitmap(blob);
+    const scale = Math.min(1, 420 / Math.max(bitmap.width, bitmap.height));
+    const pw = Math.max(1, Math.round(bitmap.width * scale)), ph = Math.max(1, Math.round(bitmap.height * scale));
+    const work = document.createElement("canvas"); work.width = pw; work.height = ph;
+    const wctx = work.getContext("2d", { willReadFrequently: true });
+    wctx.drawImage(bitmap, 0, 0, pw, ph);
+    const original = wctx.getImageData(0, 0, pw, ph);
+    const settings = { color: edgeColor(original.data, pw, ph), tolerance: 30, soft: 10 };
+    const result = await modal("Убрать фон по цвету", (body, close) => {
+      const view = h("canvas", { width: pw, height: ph, class: "pc-chroma-view" });
+      const ctx = view.getContext("2d");
+      const draw = () => {
+        const copy = new ImageData(new Uint8ClampedArray(original.data), pw, ph);
+        ctx.clearRect(0, 0, pw, ph);
+        ctx.putImageData(keyImageData(copy, settings.color, settings.tolerance, settings.soft), 0, 0);
+      };
+      const color = h("input", { type: "color", value: settings.color });
+      color.addEventListener("input", () => { settings.color = color.value; draw(); });
+      view.addEventListener("click", e => {
+        const r = view.getBoundingClientRect();
+        const x = Math.floor((e.clientX - r.left) / r.width * pw), y = Math.floor((e.clientY - r.top) / r.height * ph);
+        const i = (y * pw + x) * 4, d = original.data;
+        settings.color = "#" + [d[i], d[i + 1], d[i + 2]].map(v => v.toString(16).padStart(2, "0")).join("");
+        color.value = settings.color; draw();
+      });
+      const range = (key, label, min, max) => {
+        const input = h("input", { type: "range", min, max, value: settings[key] });
+        const out = h("output", {}, settings[key]);
+        input.addEventListener("input", () => { settings[key] = Number(input.value); out.textContent = input.value; draw(); });
+        return h("label", { class: "pc-field" }, h("span", {}, label), h("div", { class: "pc-range" }, input, out));
+      };
+      body.append(
+        h("p", { class: "pc-muted" }, "Убирается цвет фона, который касается краёв картинки. Такой же цвет внутри персонажа останется. Нажми на картинку, чтобы выбрать цвет пипеткой."),
+        h("div", { class: "pc-chroma" }, view,
+          h("div", {},
+            h("label", { class: "pc-field" }, h("span", {}, "Цвет фона"), color),
+            range("tolerance", "Сколько похожих оттенков убрать", 1, 90),
+            range("soft", "Мягкость края", 0, 40))),
+        h("div", { class: "pc-row end" }, h("button", { class: "pc-btn primary", type: "button", onclick: () => close(true) }, "Применить")));
+      draw();
+    }, { wide: true });
+    if (!result) return;
+    try {
+      toast("Обрабатываю картинку…");
+      const keyed = await chromaKey(blob, settings.color, settings.tolerance, settings.soft);
+      const asset = await importImageFile(new File([keyed], "no-bg.png", { type: "image/png" }));
+      await prepareAsset(asset.id);
+      if (!item.originalAssetId && item.assetId) item.originalAssetId = item.assetId;
+      item.assetId = asset.id;
+      this.commit();
+      toast("Фон убран");
+    } catch (err) { toast(err.message, "error"); }
   }
 
   rubricsSection() {
@@ -1218,8 +1355,8 @@ class Editor {
     const counter = h("span", {});
     const show = () => {
       host.innerHTML = "";
-      const scale = Math.min((innerWidth - 160) / PAGE_W, (innerHeight - 110) / PAGE_H);
-      host.append(scaledPage(renderPage(this.issue, index, "view"), Math.round(PAGE_W * scale)));
+      const scale = Math.min((innerWidth - 160) / this.W, (innerHeight - 110) / this.H);
+      host.append(scaledPage(renderPage(this.issue, index, "view"), Math.round(this.W * scale)));
       counter.textContent = `${index + 1} / ${this.issue.pages.length}`;
     };
     const go = d => { index = Math.max(0, Math.min(this.issue.pages.length - 1, index + d)); show(); };

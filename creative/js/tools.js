@@ -1,0 +1,45 @@
+// The studio tools that share one editor: the magazine, rules cards, chest cards and avatars.
+// Each tool only differs in page size, templates and which magazine-only panels it shows.
+export const TOOLS = {
+  magazine: {
+    id: "magazine", name: "PORTAL CREATIVE", icon: "📖", accent: "#ffb35c",
+    homeTitle: "Выпуски журнала", subtitle: "Творческий Портал · конструктор выпусков",
+    intro: "Собирай выпуски PORTAL CREATIVE из работ участников: обложка, рубрики, галереи, эдиты, стройки и рофлы.",
+    one: "выпуск", newLabel: "Новый выпуск", back: "← Выпуски", empty: "Ещё нет ни одного выпуска.",
+    size: { w: 1080, h: 1350 }, sizes: null, theme: "standard",
+    features: { rubrics: true, works: true, credits: true, issueMeta: true, header: true }
+  },
+  rules: {
+    id: "rules", name: "Правила", icon: "🛡️", accent: "#ff6fd2",
+    homeTitle: "Карточки правил", subtitle: "Правила чатов PK XD PORTAL",
+    intro: "Карточки правил собираются из официального текста (русский или английский). Любой текст можно поправить прямо на карточке.",
+    one: "набор", newLabel: "Новые карточки", back: "← Наборы", empty: "Ещё нет ни одного набора карточек.",
+    size: { w: 1080, h: 1350 }, sizes: [[1080, 1350, "1080 × 1350 (как пост)"], [1080, 1080, "1080 × 1080 (квадрат)"]], theme: "portal",
+    features: { language: true },
+    firstPages: ["rules-penalties", "rules-filters", "rules-important"]
+  },
+  chests: {
+    id: "chests", name: "Сундуки", icon: "🎁", accent: "#5fe0a8",
+    homeTitle: "Карточки сундуков", subtitle: "Серии карточек с пронумерованными фото",
+    intro: "Шаблоны с окнами для фото. Каждая страница — отдельная карточка, а весь набор скачивается одним ZIP.",
+    one: "серия", newLabel: "Новая серия", back: "← Серии", empty: "Ещё нет ни одной серии.",
+    size: { w: 1080, h: 1350 }, sizes: [[1080, 1350, "1080 × 1350 (как пост)"], [1080, 1080, "1080 × 1080 (квадрат)"], [1080, 1920, "1080 × 1920 (история)"]], theme: "portal",
+    features: {},
+    firstPages: ["chest-2"]
+  },
+  avatar: {
+    id: "avatar", name: "Аватарки", icon: "🧑‍🎨", accent: "#5fc8ff",
+    homeTitle: "Аватарки", subtitle: "Фон, портал, рамка, фото и надпись",
+    intro: "Квадратные аватарки 1080 × 1080. Можно убрать фон у фото по цвету, добавить свечение, полосы и рамку.",
+    one: "аватарка", newLabel: "Новая аватарка", back: "← Аватарки", empty: "Ещё нет ни одной аватарки.",
+    size: { w: 1080, h: 1080 }, sizes: null, theme: "portal",
+    features: {},
+    firstPages: ["avatar-portal"]
+  }
+};
+
+export function currentTool() {
+  const id = new URLSearchParams(location.search).get("tool");
+  return TOOLS[id] || TOOLS.magazine;
+}
+export const toolOf = issue => TOOLS[issue?.tool] || TOOLS.magazine;
