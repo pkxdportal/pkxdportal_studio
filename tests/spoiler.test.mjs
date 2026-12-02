@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildPost, toHtml, toPlain, toMarkdownV2, splitDoc, LIMIT_CAPTION } from "../spoiler/js/telegram.js";
 import { findStyle, normalizeStyle, BUILT_IN_STYLES } from "../spoiler/js/templates.js";
-import { contentOf, newProject, newBlock } from "../spoiler/js/model.js";
+import { pagesFromSpoiler, spoilerFromIssue } from "../creative/js/spoiler-cards.js";
 import { TYPES } from "../bridge/registry.js";
 import { readPackage } from "../bridge/format.js";
 
@@ -111,27 +111,60 @@ test("custom style settings are filled with defaults and unknown keys dropped", 
   assert.equal(findStyle("missing-id").id, "classic");
 });
 
-test("project made in the builder is a valid AI Bridge file", async () => {
-  const p = newProject({ title: "Проект" });
-  p.blocks = [Object.assign(newBlock("news"), { title: "Новость", text: "Текст", media: [{ asset: "a_1", caption: "" }] }), newBlock("divider"), Object.assign(newBlock("quote"), { text: "Цитата" })];
-  const content = contentOf(p);
-  assert.equal(content.id, undefined);
-  assert.equal(content.blocks[0].media[0].caption, undefined, "empty values are not written");
-  const r = await readPackage(new TextEncoder().encode(JSON.stringify({ format: "pkxdp", formatVersion: 1, type: "spoiler", schemaVersion: 1, assets: [{ id: "a_1" }], project: content })));
-  assert.equal(r.ok, true, JSON.stringify(r.errors));
+/* ---------- spoiler cards (journal engine) ---------- */
+const SIZE = { w: 1080, h: 1350 };
+const photoIds = { img1: "a_park", img2: "a_skates" };
+const cardsOf = (content, photos = photoIds) => pagesFromSpoiler(content, SIZE, { photoOf: ref => photos[ref] || null, hintOf: ref => "подсказка " + ref });
+const photosOn = page => page.elements.filter(e => e.type === "image" && e.role === "photo");
+
+test("AI file becomes cards: cover, one card per news with its photos, quote", () => {
+  const content = example();
+  const pages = cardsOf(content);
+  assert.equal(pages[0].spoiler.kind, "spoiler-cover");
+  assert.equal(photosOn(pages[0])[0].assetId, "a_park", "the cover takes the first photo");
+  const news = content.blocks.filter(b => b.kind === "news");
+  for (const b of news) {
+    const page = pages.find(p => p.elements.some(e => e.role === "title" && e.text === b.title));
+    assert.ok(page, "card for " + b.title);
+    const want = (b.media || []).slice(0, 2).map(m => photoIds[m.asset] || null);
+    assert.deepEqual(photosOn(page).map(e => e.assetId), want, "photos inside the card of " + b.title);
+  }
+  if (content.blocks.some(b => b.kind === "quote")) assert.ok(pages.some(p => p.spoiler.kind === "spoiler-quote"));
 });
 
-test("changing block kind keeps the text", () => {
-  const news = Object.assign(newBlock("news"), { title: "T", text: "Текст" });
-  assert.equal(newBlock("text", news).text, "Текст");
-  assert.equal(newBlock("media", news).caption, "Текст");
+test("missing photos leave empty frames with a hint", () => {
+  const pages = cardsOf(example(), {});
+  const frames = pages.flatMap(photosOn);
+  assert.ok(frames.length > 0);
+  assert.ok(frames.every(e => !e.assetId));
+  assert.ok(frames.some(e => /подсказка img/.test(e.placeholder)));
 });
 
-test("half-filled blocks from the editor still give a file that opens", async () => {
-  const p = newProject();
-  p.blocks = [newBlock("news"), Object.assign(newBlock("news"), { text: "Без заголовка" }), Object.assign(newBlock("news"), { media: [{ asset: "a1" }] }), newBlock("link"), newBlock("divider")];
-  const content = contentOf(p);
-  assert.deepEqual(content.blocks.map(b => b.kind), ["text", "media", "divider"]);
-  const r = await readPackage(new TextEncoder().encode(JSON.stringify({ format: "pkxdp", formatVersion: 1, type: "spoiler", schemaVersion: 1, project: content })));
+test("many photos of one news go on extra gallery cards, 4 per card", () => {
+  const media = Array.from({ length: 7 }, (_, i) => ({ asset: "p" + i }));
+  const pages = cardsOf({ title: "T", blocks: [{ kind: "news", title: "Много фото", text: "x", media }] }, Object.fromEntries(media.map(m => [m.asset, "id_" + m.asset])));
+  assert.deepEqual(pages.map(p => p.spoiler.kind), ["spoiler-cover", "spoiler-news2", "spoiler-gallery", "spoiler-gallery", "spoiler-final"]);
+  assert.equal(pages.slice(1).flatMap(photosOn).filter(e => e.assetId).length, 7, "every photo is placed");
+});
+
+test("post text is collected back from the cards, edits on the cards included", () => {
+  const content = example();
+  const issue = { title: content.title, pages: cardsOf(content), spoiler: { sources: content.sources, links: [] } };
+  const back = spoilerFromIssue(issue);
+  const titles = b => b.filter(x => x.kind === "news").map(x => x.title);
+  assert.deepEqual(titles(back.blocks), titles(content.blocks));
+  const rumor = content.blocks.find(b => b.status === "rumor");
+  if (rumor) assert.equal(back.blocks.find(b => b.title === rumor.title).status, "rumor");
+  // edit a card title: the post follows
+  const t = issue.pages[1].elements.find(e => e.role === "title");
+  t.text = "Новый заголовок";
+  const html = buildPost(spoilerFromIssue(issue), { ...findStyle("classic"), media: "none" }).messages.map(m => m.html).join("\n");
+  assert.match(html, /Новый заголовок/);
+});
+
+test("text collected from cards is a valid AI Bridge spoiler file", async () => {
+  const content = example();
+  const back = spoilerFromIssue({ title: content.title, pages: cardsOf(content), spoiler: { sources: content.sources } });
+  const r = await readPackage(new TextEncoder().encode(JSON.stringify({ format: "pkxdp", formatVersion: 1, type: "spoiler", schemaVersion: 1, project: back })));
   assert.equal(r.ok, true, JSON.stringify(r.errors));
 });

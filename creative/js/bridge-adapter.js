@@ -1,9 +1,12 @@
 // AI Bridge adapter of PORTAL CREATIVE. Saves a checked imported file into the journal's own database.
 //   "creative"       - works from an AI: added to "Работы участников"; with issue data a new issue is created
 //   "creative-issue" - a whole project made by Studio (.pkxdp or the old project ZIP): a NEW copy is created
+//   "spoiler"        - spoiler from an AI: cards are built (cover, one card per news with its photos, quotes)
 import { store, uid, importImageFile } from "./store.js";
 import { newIssue, migrateIssue, DEFAULT_RUBRICS, today } from "./model.js";
 import { buildPage } from "./templates.js";
+import { TOOLS } from "./tools.js";
+import { pagesFromSpoiler } from "./spoiler-cards.js";
 
 async function imageSize(blob) {
   try { const bmp = await createImageBitmap(blob); const size = { width: bmp.width, height: bmp.height }; bmp.close?.(); return size; }
@@ -13,7 +16,38 @@ async function imageSize(blob) {
 const toolUrl = (tool, id) => (tool && tool !== "magazine" ? `creative.html?tool=${tool}` : "creative.html") + (id ? `#issue=${id}` : "");
 
 export async function saveImported(report, files) {
+  if (report.type === "spoiler") return saveSpoiler(report, files);
   return report.type === "creative-issue" ? saveIssue(report, files) : saveWorks(report, files);
+}
+
+async function saveSpoiler(report, files) {
+  const content = report.project;
+  const photos = new Map();
+  let skipped = 0;
+  for (const [ref, file] of files) {
+    if (!file.mime.startsWith("image/")) { skipped++; continue; }
+    try { photos.set(ref, (await importImageFile(new File([file.bytes], file.name || ref, { type: file.mime }))).id); } catch { skipped++; }
+  }
+  const info = new Map(report.assets.map(a => [a.id, a]));
+  const tool = TOOLS.spoiler;
+  const issue = newIssue({ title: content.title, themeId: tool.theme, tool: "spoiler", size: { ...tool.size }, rubrics: [] });
+  issue.magazine = "PK XD PORTAL";
+  issue.subtitle = "";
+  issue.pages = pagesFromSpoiler(content, issue.size, {
+    photoOf: ref => photos.get(ref) || null,
+    hintOf: ref => { const a = info.get(ref); return a ? [a.name, a.description].filter(Boolean).join(": ").slice(0, 80) : ""; }
+  });
+  issue.spoiler = {
+    styleId: ["classic", "minimal", "magazine"].includes(content.style) ? content.style : "classic",
+    sources: content.sources || [], hashtags: content.hashtags || "", notes: content.notes || "", original: content.original || {},
+    links: content.blocks.filter(b => b.kind === "link").map(b => ({ title: b.title || "", url: b.url, emoji: b.emoji || "" }))
+  };
+  await store.putIssue(issue);
+  const empty = issue.pages.flatMap(p => p.elements).filter(e => e.type === "image" && e.role === "photo" && !e.assetId).length;
+  const parts = [`Готово: ${issue.pages.length} карточек`];
+  if (empty) parts.push(`пустых рамок для фото: ${empty} — перетащи в них фото`);
+  if (skipped) parts.push(`видео и файлы на карточки не ставятся (${skipped})`);
+  return { url: toolUrl("spoiler", issue.id), id: issue.id, message: parts.join(". ") + "." };
 }
 
 async function saveIssue(report, files) {

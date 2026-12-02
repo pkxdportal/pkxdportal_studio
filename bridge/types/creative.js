@@ -92,12 +92,12 @@ export const creativeType = {
 // Whole PORTAL CREATIVE project (magazine, rules, chests, avatar). Studio writes and reads it, AI does not.
 export const creativeIssueType = {
   id: "creative-issue",
-  name: "Проект PORTAL CREATIVE (журнал, правила, сундуки, аватарки)",
+  name: "Проект Studio (журнал, правила, сундуки, аватарки, спойлеры)",
   icon: "💾",
   version: 1,
   url: "creative.html",
   schema: {
-    tool: { type: "enum", enum: ["magazine", "rules", "chests", "avatar"], default: "magazine", desc: "инструмент" },
+    tool: { type: "enum", enum: ["magazine", "rules", "chests", "avatar", "spoiler"], default: "magazine", desc: "инструмент" },
     title: { type: "string", max: 200, desc: "название" },
     pages: { type: "array", of: { type: "object", fields: { elements: { type: "array", of: { type: "object", fields: {}, open: true }, default: [] } }, open: true }, max: 400, required: true, desc: "страницы" }
   },
