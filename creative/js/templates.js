@@ -11,7 +11,6 @@ const heading = (text, y, extra = {}) => el("text", { name: "Заголовок"
 const body = (text, y, h, extra = {}) => el("text", { name: "Описание", text, x: M, y, w: W, h, font: "body", size: 34, weight: 400, color: "@muted", lineHeight: 1.35, ...extra });
 const photo = (x, y, w, h, extra = {}) => el("image", { name: "Картинка", x, y, w, h, ...extra });
 const credit = (x, y, extra = {}) => el("credit", { name: "Автор", x, y, w: 520, h: 64, ...extra });
-const link = (label, x, y, extra = {}) => el("link", { name: "Ссылка", label, x, y, w: 460, h: 76, ...extra });
 
 export const TEMPLATES = [
   { id: "cover", name: "Обложка", icon: "📕", hint: "Название журнала, номер, дата, главный заголовок и большая картинка" },
@@ -116,8 +115,7 @@ export function buildPage(templateId) {
         el("decor", { name: "Кнопка Play", decor: "play", x: 460, y: 350, w: 160, h: 160, color: "#ffffff" }),
         heading("Название эдита", 740, { h: 90, size: 60, slot: 1, role: "title" }),
         body("О чём эдит, под какую музыку, сколько времени заняла работа.", 840, 180, { slot: 1, role: "description" }),
-        credit(M, 1060, { slot: 1 }),
-        link("▶ Смотреть эдит", M, 1150, { slot: 1 })
+        credit(M, 1060, { slot: 1 })
       );
       break;
     case "wallpapers": {
@@ -140,8 +138,7 @@ export function buildPage(templateId) {
       }
       add(
         body("Сколько стикеров в паке и для каких ситуаций он подходит.", 920, 120, { slot: 1, role: "description" }),
-        credit(M, 1060, { slot: 1 }),
-        link("➕ Добавить в Telegram", M, 1150, { slot: 1, w: 560, bg: "@primary" })
+        credit(M, 1060, { slot: 1 })
       );
       break;
     }
@@ -164,8 +161,7 @@ export function buildPage(templateId) {
         el("shape", { name: "Плашка", x: M, y: 740, w: W, h: 230, fill: "@surface", radius: 40 }),
         el("text", { name: "Следующий выпуск", text: "СЛЕДУЮЩИЙ ВЫПУСК", x: M + 40, y: 775, w: W - 80, h: 50, font: "body", size: 30, weight: 800, color: "@accent", letterSpacing: 3, align: "center" }),
         el("text", { name: "Дата следующего", text: "Скоро. Следи за каналом!", x: M + 40, y: 840, w: W - 80, h: 100, font: "heading", size: 54, color: "@text", align: "center", uppercase: true }),
-        body("Хочешь попасть в журнал? Отправь свою работу через бота Пикси или в комментарии к посту.", 1010, 130, { align: "center", size: 32 }),
-        link("✉️ Отправить работу", 290, 1160, { w: 500, bg: "@primary" })
+        body("Хочешь попасть в журнал? Отправь свою работу через бота Пикси или в комментарии к посту.", 1010, 130, { align: "center", size: 32 })
       );
       break;
     default:

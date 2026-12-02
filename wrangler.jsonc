@@ -1,7 +1,0 @@
-{
-  "name": "pkxd-auth",
-  "main": "src/index.js",
-  "compatibility_date": "2026-04-02",
-  // Secrets POST_EDITOR_PASSWORD and GITHUB_WRITE_TOKEN are set in Cloudflare, never here.
-  "keep_vars": true
-}

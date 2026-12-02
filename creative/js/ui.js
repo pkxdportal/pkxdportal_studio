@@ -89,3 +89,29 @@ export function scaledPage(pageNode, width, pageWidth = 1080, pageHeight = 1350)
   box.appendChild(pageNode);
   return box;
 }
+
+// Right-click menu. items: [{ label, icon, hint, danger, disabled, action }] or "-" for a divider.
+let openMenu = null;
+export function closeContextMenu() { if (openMenu) { openMenu.remove(); openMenu = null; } }
+export function contextMenu(x, y, items) {
+  closeContextMenu();
+  const menu = h("div", { class: "pc-ctx", role: "menu" });
+  for (const item of items) {
+    if (!item) continue;
+    if (item === "-") { if (menu.lastChild && !menu.lastChild.classList.contains("pc-ctx-sep")) menu.append(h("div", { class: "pc-ctx-sep" })); continue; }
+    menu.append(h("button", { type: "button", role: "menuitem", class: item.danger ? "danger" : "", disabled: item.disabled, onclick: () => { closeContextMenu(); item.action(); } },
+      h("span", { class: "pc-ctx-icon" }, item.icon || ""), h("span", {}, item.label), item.hint ? h("kbd", {}, item.hint) : null));
+  }
+  if (menu.lastChild?.classList.contains("pc-ctx-sep")) menu.lastChild.remove();
+  document.body.append(menu);
+  const r = menu.getBoundingClientRect();
+  menu.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + "px";
+  menu.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + "px";
+  openMenu = menu;
+  menu.querySelector("button:not([disabled])")?.focus();
+  return menu;
+}
+document.addEventListener("pointerdown", e => { if (openMenu && !openMenu.contains(e.target)) closeContextMenu(); }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeContextMenu(); }, true);
+window.addEventListener("blur", closeContextMenu);
+window.addEventListener("resize", closeContextMenu);

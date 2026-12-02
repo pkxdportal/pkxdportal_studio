@@ -5,7 +5,7 @@ import { DECOR } from "./decor.js";
 import { renderPage, renderElementInto, prepareAssets, prepareAsset } from "./render.js";
 import { store, uid, importImageFile, assetUrl } from "./store.js";
 import { renderPagePng, exportIssueZip, exportProject, download, pageFileName, issueBaseName } from "./export.js";
-import { $, $$, h, toast, modal, confirmBox, pickFile, copyText, scaledPage } from "./ui.js";
+import { $, $$, h, toast, modal, confirmBox, pickFile, copyText, scaledPage, contextMenu } from "./ui.js";
 import { worksPanel, placeWork } from "./works.js";
 
 const HISTORY_LIMIT = 80;
@@ -107,7 +107,6 @@ class Editor {
       addBtn("▭ Фигура", "Плашка, круг или полоса", () => this.addElement("shape")),
       addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()),
       addBtn("👤 Автор", "Ник и игровой ID автора", () => this.addElement("credit")),
-      addBtn("🔗 Ссылка", "Кнопка со ссылкой на эдит, видео или пак", () => this.addElement("link")),
       addBtn("🏷 Рубрика", "Метка рубрики страницы", () => this.addElement("rubric")),
       h("span", { class: "pc-fill" }),
       h("label", { class: "pc-check" }, h("input", { type: "checkbox", onchange: e => { this.showGrid = e.target.checked; this.renderOverlay(); } }), "Сетка"),
@@ -161,6 +160,7 @@ class Editor {
           h("button", { type: "button", title: "Удалить страницу", onclick: e => { e.stopPropagation(); this.deletePage(index); } }, "🗑"))
       );
       card.addEventListener("click", () => this.goPage(index));
+      card.addEventListener("contextmenu", e => { e.preventDefault(); this.pageMenu(e, index); });
       card.addEventListener("dragstart", e => { e.dataTransfer.setData("text/pc-page", String(index)); e.dataTransfer.effectAllowed = "move"; card.classList.add("dragging"); });
       card.addEventListener("dragend", () => card.classList.remove("dragging"));
       card.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("text/pc-page")) { e.preventDefault(); card.classList.add("drop-target"); } });
@@ -322,6 +322,7 @@ class Editor {
 
   bindStage() {
     this.stage.addEventListener("pointerdown", e => this.onPointerDown(e));
+    this.stage.addEventListener("contextmenu", e => this.onContextMenu(e));
     this.stage.addEventListener("wheel", e => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
@@ -491,6 +492,68 @@ class Editor {
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+  }
+
+  /* ------------------------------------------------------------------ right-click menus */
+  onContextMenu(e) {
+    // inside a text being edited keep the browser menu (spellcheck, paste)
+    if (this.editingId && e.target.closest(".pc-text-inner[contenteditable]")) return;
+    e.preventDefault();
+    this.finishTextEdit();
+    const item = this.itemAt(e.clientX, e.clientY);
+    if (item && !this.selected.includes(item.id)) { this.selected = [item.id]; this.renderOverlay(); this.renderPanel(); }
+    if (!item) {
+      if (this.selected.length) { this.selected = []; this.renderOverlay(); this.renderPanel(); }
+      const at = this.toPage(e);
+      const lockedCount = this.page.elements.filter(i => i.locked).length;
+      const hiddenCount = this.page.elements.filter(i => i.hidden).length;
+      contextMenu(e.clientX, e.clientY, [
+        { icon: "📋", label: "Вставить", hint: "Ctrl+V", disabled: !this.clipboard?.length, action: () => this.paste() },
+        "-",
+        { icon: "T", label: "Добавить текст", action: () => this.addElement("text", { x: Math.round(at.x), y: Math.round(at.y) }) },
+        { icon: "🖼", label: "Добавить картинку", action: () => this.addImage() },
+        { icon: "✦", label: "Добавить украшение", action: () => this.addDecorDialog() },
+        { icon: "👤", label: "Добавить автора", action: () => this.addElement("credit", { x: Math.round(at.x), y: Math.round(at.y) }) },
+        "-",
+        lockedCount ? { icon: "🔓", label: `Открепить всё (${lockedCount})`, action: () => { this.page.elements.forEach(i => { i.locked = false; }); this.commit(); } } : null,
+        hiddenCount ? { icon: "👁", label: `Показать скрытое (${hiddenCount})`, action: () => { this.page.elements.forEach(i => { i.hidden = false; }); this.commit(); } } : null,
+        { icon: "⧉", label: "Копия страницы", action: () => this.duplicatePage(this.pageIndex) },
+        { icon: "🗑", label: "Удалить страницу", danger: true, action: () => this.deletePage(this.pageIndex) }
+      ]);
+      return;
+    }
+    const many = this.selected.length > 1;
+    const single = many ? null : item;
+    contextMenu(e.clientX, e.clientY, [
+      single?.type === "text" ? { icon: "✎", label: "Изменить текст", hint: "2× клик", action: () => this.startTextEdit(single) } : null,
+      single?.type === "image" ? { icon: "🖼", label: single.assetId ? "Заменить картинку" : "Загрузить картинку", hint: "2× клик", action: () => this.replaceImage(single) } : null,
+      single?.type === "image" && single.assetId ? { icon: "⌫", label: "Убрать картинку из рамки", action: () => { single.assetId = null; this.commit(); } } : null,
+      "-",
+      { icon: "⧉", label: many ? `Копия (${this.selected.length})` : "Копия", hint: "Ctrl+D", action: () => this.duplicateSelected() },
+      { icon: "📄", label: "Копировать", hint: "Ctrl+C", action: () => this.copySelected() },
+      { icon: "📋", label: "Вставить", hint: "Ctrl+V", disabled: !this.clipboard?.length, action: () => this.paste() },
+      "-",
+      { icon: "⤒", label: "На самый верх", hint: "Shift+]", action: () => this.arrange("front") },
+      { icon: "▲", label: "Выше", hint: "]", action: () => this.arrange("up") },
+      { icon: "▼", label: "Ниже", hint: "[", action: () => this.arrange("down") },
+      { icon: "⤓", label: "В самый низ", hint: "Shift+[", action: () => this.arrange("back") },
+      "-",
+      { icon: "🔒", label: "Закрепить (не двигать)", action: () => { this.selectedItems.forEach(i => { i.locked = true; }); this.selected = []; this.commit(); toast("Закреплено. Открепить: ПКМ по пустому месту или «Слои»"); } },
+      { icon: "🙈", label: "Скрыть", action: () => { this.selectedItems.forEach(i => { i.hidden = true; }); this.selected = []; this.commit(); } },
+      "-",
+      { icon: "🗑", label: many ? `Удалить (${this.selected.length})` : "Удалить", hint: "Del", danger: true, action: () => this.deleteSelected() }
+    ]);
+  }
+
+  pageMenu(e, index) {
+    const last = this.issue.pages.length - 1;
+    contextMenu(e.clientX, e.clientY, [
+      { icon: "↑", label: "Переместить выше", disabled: index === 0, action: () => this.movePage(index, index - 1) },
+      { icon: "↓", label: "Переместить ниже", disabled: index === last, action: () => this.movePage(index, index + 1) },
+      { icon: "⧉", label: "Копия страницы", action: () => this.duplicatePage(index) },
+      "-",
+      { icon: "🗑", label: "Удалить страницу", danger: true, action: () => this.deletePage(index) }
+    ]);
   }
 
   // The element under the pointer, looking through the selection overlay.
