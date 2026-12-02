@@ -70,9 +70,9 @@ export const store = {
   },
   setMeta: (key, value) => tx("meta", "readwrite", s => req(s.put({ key, value }))),
 
-  // Removes images that no issue and no work uses any more.
+  // Removes images that no issue, work, own template or emoji pack uses any more.
   async collectGarbage() {
-    const [issues, works, ids, templates] = await Promise.all([this.listIssues(), this.listWorks(), this.listAssetIds(), this.getMeta("userTemplates", [])]);
+    const [issues, works, ids, templates, emoji] = await Promise.all([this.listIssues(), this.listWorks(), this.listAssetIds(), this.getMeta("userTemplates", []), this.getMeta("emojiPack", [])]);
     const used = new Set();
     const visit = value => {
       if (!value || typeof value !== "object") return;
@@ -83,6 +83,7 @@ export const store = {
     issues.forEach(visit);
     works.forEach(visit);
     visit(templates);
+    visit(emoji);
     let removed = 0;
     for (const id of ids) if (!used.has(id)) { await this.deleteAsset(id); removed++; }
     return removed;

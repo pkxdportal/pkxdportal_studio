@@ -4,8 +4,10 @@ import { TEMPLATES, templatesFor, buildPage } from "./templates.js";
 import { toolOf } from "./tools.js";
 import { chromaKey } from "./imagefx.js";
 import { DECOR } from "./decor.js";
-import { renderPage, renderElementInto, prepareAssets, prepareAsset } from "./render.js";
-import { store, uid, importImageFile, assetUrl } from "./store.js";
+import { renderPage, renderElementInto, prepareAssets, prepareAsset, assetSize } from "./render.js";
+import { emojiPicker } from "./emoji-pack.js";
+import { relayoutSpoilerPage } from "./spoiler-cards.js";
+import { store, uid, importImageFile, assetUrl, cachedAssetUrl } from "./store.js";
 import { renderPagePng, exportIssueZip, exportPackage, download, pageFileName, issueBaseName } from "./export.js";
 import { bridgeMenu } from "../../bridge/ui.js";
 import { postTextDialog } from "./spoiler-post.js";
@@ -118,6 +120,9 @@ class Editor {
       addBtn("▭ Фигура", "Плашка, круг или полоса", () => this.addElement("shape")),
       addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()),
       addBtn("◯ Рамка", "Круглая рамка с градиентом и свечением", () => this.addElement("ring")),
+      addBtn("😀 Эмодзи", "Свои эмодзи из ZIP или папки", () => this.addEmoji()),
+      this.tool.id === "spoiler" ? addBtn("🔀 Порядок фото", "Поменять фото местами перетаскиванием", () => this.photoOrderDialog()) : null,
+      addBtn("🌄 Фон страницы", "Своя картинка фоном этой страницы", () => this.pickPageBackground()),
       this.tool.id === "magazine" ? addBtn("👤 Автор", "Ник и игровой ID автора", () => this.addElement("credit")) : null,
       this.tool.id === "magazine" ? addBtn("🏷 Рубрика", "Метка рубрики страницы", () => this.addElement("rubric")) : null,
       h("span", { class: "pc-fill" }),
@@ -527,6 +532,10 @@ class Editor {
         { icon: "T", label: "Добавить текст", action: () => this.addElement("text", { x: Math.round(at.x), y: Math.round(at.y) }) },
         { icon: "🖼", label: "Добавить картинку", action: () => this.addImage() },
         { icon: "✦", label: "Добавить украшение", action: () => this.addDecorDialog() },
+        { icon: "😀", label: "Вставить эмодзи", action: () => this.addEmoji({ x: Math.round(at.x), y: Math.round(at.y) }) },
+        { icon: "🌄", label: this.page.background?.mode === "image" ? "Заменить фон страницы" : "Свой фон страницы", action: () => this.pickPageBackground() },
+        this.page.background?.mode === "image" ? { icon: "⌫", label: "Убрать фон страницы", action: () => { this.page.background = { mode: "theme" }; this.commit(); this.renderPanel(); } } : null,
+        this.tool.id === "spoiler" ? { icon: "🔀", label: "Порядок фото", action: () => this.photoOrderDialog() } : null,
         this.tool.id === "magazine" ? { icon: "👤", label: "Добавить автора", action: () => this.addElement("credit", { x: Math.round(at.x), y: Math.round(at.y) }) } : null,
         "-",
         lockedCount ? { icon: "🔓", label: `Открепить всё (${lockedCount})`, action: () => { this.page.elements.forEach(i => { i.locked = false; }); this.commit(); } } : null,
@@ -542,6 +551,9 @@ class Editor {
       single?.type === "text" ? { icon: "✎", label: "Изменить текст", hint: "2× клик", action: () => this.startTextEdit(single) } : null,
       single?.type === "image" ? { icon: "🖼", label: single.assetId ? "Заменить картинку" : "Загрузить картинку", hint: "2× клик", action: () => this.replaceImage(single) } : null,
       single?.type === "image" && single.assetId ? { icon: "⌫", label: "Убрать картинку из рамки", action: () => { single.assetId = null; this.commit(); } } : null,
+      single?.type === "image" && single.assetId ? { icon: "🌄", label: "Сделать фоном страницы", action: () => { this.page.background = { ...this.page.background, mode: "image", assetId: single.assetId, opacity: 1, dim: 0 }; this.commit(); this.renderPanel(); toast("Картинка стала фоном страницы. Саму картинку можно удалить."); } } : null,
+      this.tool.id === "spoiler" && single?.type === "image" && single.role === "photo" ? { icon: "🔀", label: "Порядок фото", action: () => this.photoOrderDialog() } : null,
+      { icon: "😀", label: "Вставить эмодзи", action: () => { const at = this.toPage(e); this.addEmoji({ x: Math.round(at.x), y: Math.round(at.y) }); } },
       "-",
       { icon: "⧉", label: many ? `Копия (${this.selected.length})` : "Копия", hint: "Ctrl+D", action: () => this.duplicateSelected() },
       { icon: "📄", label: "Копировать", hint: "Ctrl+C", action: () => this.copySelected() },
@@ -692,6 +704,7 @@ class Editor {
     await prepareAsset(asset.id);
     item.assetId = asset.id;
     item.posX = 50; item.posY = 50; item.zoom = 1;
+    this.fitPhotos(this.page);
     this.commit();
     toast("Картинка загружена");
   }
@@ -699,6 +712,101 @@ class Editor {
   async replaceImage(item) {
     const file = await pickFile("image/*");
     if (file) try { await this.setImage(item, file); } catch (err) { toast(err.message, "error"); }
+  }
+
+  // Spoiler cards: photo frames take the proportions of their pictures, text moves under them.
+  fitPhotos(page) {
+    if (this.tool.id === "spoiler" && page.spoiler?.kind) relayoutSpoilerPage(page, this.issue.size, assetSize);
+  }
+
+  async addEmoji(at = null) {
+    const pick = await emojiPicker();
+    if (!pick) return;
+    await prepareAsset(pick.assetId);
+    const meta = assetSize(pick.assetId);
+    const side = 180, ratio = meta?.width && meta?.height ? meta.width / meta.height : 1;
+    const w = Math.round(ratio >= 1 ? side : side * ratio), hgt = Math.round(ratio >= 1 ? side / ratio : side);
+    const { w: W, h: H } = this.issue.size;
+    const x = at ? Math.min(W - w, Math.max(0, at.x - w / 2)) : Math.round((W - w) / 2);
+    const y = at ? Math.min(H - hgt, Math.max(0, at.y - hgt / 2)) : Math.round((H - hgt) / 2);
+    const item = el("image", { assetId: pick.assetId, x: Math.round(x), y: Math.round(y), w, h: hgt, name: "Эмодзи: " + pick.name.slice(0, 24), fit: "contain", shadow: false, radius: 0 });
+    this.page.elements.push(item);
+    this.selected = [item.id];
+    this.commit();
+  }
+
+  async pickPageBackground() {
+    const file = await pickFile("image/*");
+    if (!file) return;
+    try {
+      const asset = await importImageFile(file);
+      await prepareAsset(asset.id);
+      this.page.background = { opacity: 1, dim: 0, fit: "cover", ...this.page.background, mode: "image", assetId: asset.id };
+      this.commit();
+      this.renderPanel();
+      toast("Фон страницы загружен. Видимость и затемнение — справа, в настройках страницы.");
+    } catch (err) { toast(err.message, "error"); }
+  }
+
+  // All photo frames of the project in card order; drag a photo above or below another to reorder.
+  async photoOrderDialog() {
+    const frames = [];
+    this.issue.pages.forEach((page, pi) => page.elements
+      .filter(e => e.type === "image" && e.role === "photo")
+      .sort((a, b) => (a.slot || 0) - (b.slot || 0) || a.y - b.y || a.x - b.x)
+      .forEach((item, k) => frames.push({ page, pi, item, k })));
+    if (!frames.length) { toast("На карточках пока нет фото."); return; }
+    await prepareAssets(this.issue);
+    const order = frames.map(f => f.item.assetId || null);
+    const result = await modal("Порядок фото", (body, close) => {
+      const list = h("div", { class: "pc-order-list" });
+      let dragFrom = null;
+      const draw = () => {
+        list.innerHTML = "";
+        order.forEach((assetId, i) => {
+          const f = frames[i];
+          const url = assetId ? cachedAssetUrl(assetId) : "";
+          const move = to => { if (to < 0 || to >= order.length) return; const [x] = order.splice(i, 1); order.splice(to, 0, x); draw(); };
+          const row = h("div", { class: "pc-order-row", draggable: "true" },
+            h("span", { class: "grip" }, "⠿"),
+            h("span", { class: "pc-order-thumb", style: url ? `background-image:url('${url}')` : "" }, url ? "" : ""),
+            h("span", {}, h("b", {}, `Карточка ${f.pi + 1} · фото ${f.k + 1}`), h("small", {}, f.page.title || "")),
+            h("span", { class: "pc-row" },
+              h("button", { class: "pc-btn small ghost", type: "button", title: "Выше", disabled: i === 0, onclick: () => move(i - 1) }, "↑"),
+              h("button", { class: "pc-btn small ghost", type: "button", title: "Ниже", disabled: i === order.length - 1, onclick: () => move(i + 1) }, "↓")));
+          if (!url) row.querySelector(".pc-order-thumb").textContent = "пусто";
+          row.addEventListener("dragstart", e => { dragFrom = i; row.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(i)); });
+          row.addEventListener("dragend", () => row.classList.remove("dragging"));
+          const below = e => { const r = row.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+          row.addEventListener("dragover", e => { e.preventDefault(); row.classList.toggle("over-bottom", below(e)); row.classList.toggle("over-top", !below(e)); });
+          row.addEventListener("dragleave", () => row.classList.remove("over-top", "over-bottom"));
+          row.addEventListener("drop", e => {
+            e.preventDefault();
+            if (dragFrom === null || dragFrom === i) { draw(); return; }
+            let to = i + (below(e) ? 1 : 0);
+            const [x] = order.splice(dragFrom, 1);
+            if (dragFrom < to) to--;
+            order.splice(to, 0, x);
+            dragFrom = null;
+            draw();
+          });
+          list.append(row);
+        });
+      };
+      body.append(h("p", { class: "pc-muted" }, "Перетащи фото выше или ниже другого (или нажми ↑ ↓). Рамки на карточках остаются на месте, меняются только фото в них."), list,
+        h("div", { class: "pc-row end" }, h("button", { class: "pc-btn primary", type: "button", onclick: () => close(true) }, "Применить")));
+      draw();
+    }, { wide: true });
+    if (!result) return;
+    const touched = new Set();
+    frames.forEach((f, i) => {
+      if (f.item.assetId === order[i]) return;
+      Object.assign(f.item, { assetId: order[i], posX: 50, posY: 50, zoom: 1 });
+      touched.add(f.page);
+    });
+    touched.forEach(page => this.fitPhotos(page));
+    this.commit({ pages: true });
+    toast(touched.size ? "Фото переставлены" : "Порядок не изменился");
   }
 
   async addDecorDialog() {
@@ -1160,6 +1268,7 @@ class Editor {
           mag ? pf({ key: "showFooter", label: "Номер страницы", type: "checkbox", full: true }) : null,
           pf({ key: "hideDecor", label: "Без украшений и водяного знака", type: "checkbox", full: true }))),
       this.section("Фон страницы",
+        bg.mode !== "image" ? h("button", { class: "pc-btn small primary", type: "button", onclick: () => this.pickPageBackground() }, "🌄 Загрузить свой фон для этой страницы") : null,
         this.field(bg, { key: "mode", label: "Фон", type: "select", full: true, options: [["theme", "Как в оформлении выпуска"], ["color", "Один цвет"], ["gradient", "Градиент"], ["image", "Картинка"]] }, () => { this.renderCanvas(); this.renderPanel(); }),
         ...bgFields),
       this.section("Ещё",

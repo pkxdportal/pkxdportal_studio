@@ -7,6 +7,8 @@ import { decorUrl, DECOR_PATTERNS } from "./decor.js";
 import { cachedAssetUrl, assetUrl, store } from "./store.js";
 
 const assetMeta = new Map();
+// Width and height of a prepared picture (used to size photo frames to the picture).
+export const assetSize = id => assetMeta.get(id) || null;
 const staticMeta = new Map();
 
 // Pictures shipped with the site (Portal badge, watermark, avatar samples).
