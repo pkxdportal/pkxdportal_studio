@@ -8,6 +8,7 @@ import { renderPage, renderElementInto, prepareAssets, prepareAsset } from "./re
 import { store, uid, importImageFile, assetUrl } from "./store.js";
 import { renderPagePng, exportIssueZip, exportPackage, download, pageFileName, issueBaseName } from "./export.js";
 import { bridgeMenu } from "../../bridge/ui.js";
+import { postTextDialog } from "./spoiler-post.js";
 import { $, $$, h, toast, modal, confirmBox, pickFile, copyText, scaledPage, contextMenu } from "./ui.js";
 import { worksPanel, placeWork } from "./works.js";
 
@@ -75,9 +76,10 @@ class Editor {
     const mag = this.tool.features.credits;
     const exportMenu = h("div", { class: "pc-menu" },
       h("button", { type: "button", onclick: () => this.exportCurrent() }, "🖼️ Эта страница (PNG)"),
-      h("button", { type: "button", onclick: () => this.exportZip() }, mag ? "📦 Весь выпуск (ZIP: PNG + авторы)" : "📦 Все страницы (ZIP с PNG)"),
+      h("button", { type: "button", onclick: () => this.exportZip() }, mag ? "📦 Весь выпуск (ZIP: PNG + авторы)" : this.tool.features.postText ? "📦 Все карточки + текст поста (ZIP)" : "📦 Все страницы (ZIP с PNG)"),
       mag ? h("button", { type: "button", onclick: () => this.showCredits() }, "👥 Список авторов и ссылок") : null,
       this.tool.id === "rules" ? h("button", { type: "button", onclick: () => this.showRulesText() }, "📋 Текст правил для Telegram") : null,
+      this.tool.features.postText ? h("button", { type: "button", onclick: () => { $$(".pc-dropdown.open").forEach(d => d.classList.remove("open")); postTextDialog(this); } }, "📝 Текст поста для Telegram") : null,
       h("hr"),
       h("button", { type: "button", onclick: () => this.exportProjectFile() }, "💾 Файл проекта .pkxdp (для редактирования)")
     );
@@ -96,7 +98,7 @@ class Editor {
       h("button", { class: "pc-btn ghost small", type: "button", title: "Увеличить (Ctrl++)", onclick: () => this.setZoom(this.zoom * 1.15) }, "+"),
       h("span", { class: "pc-sep" }),
       h("button", { class: "pc-btn ghost", type: "button", title: "Горячие клавиши", onclick: () => this.showHotkeys() }, "⌨"),
-      this.tool.id === "magazine" ? bridgeMenu({ typeId: "creative" }) : null,
+      this.tool.aiType ? bridgeMenu({ typeId: this.tool.aiType }) : null,
       h("button", { class: "pc-btn", type: "button", onclick: () => this.preview() }, "👁 Просмотр"),
       h("div", { class: "pc-dropdown" }, h("button", { class: "pc-btn primary", type: "button", onclick: e => e.currentTarget.parentElement.classList.toggle("open") }, "⬇ Экспорт"), exportMenu)
     );

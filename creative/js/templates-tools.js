@@ -1,6 +1,7 @@
 // Page templates for the other studio tools: rules cards, chest cards and avatars.
 // They use the same elements as the magazine, so everything stays editable.
 import { el, newPage } from "./model.js";
+import { SPOILER_TEMPLATES, buildSpoilerPage } from "./spoiler-cards.js";
 
 const BADGE = "assets/portal-badge.png";
 
@@ -192,6 +193,7 @@ function avatarFinish(page, size, text = "PK XD\nPORTAL") {
 }
 
 export const TOOL_TEMPLATES = {
+  spoiler: SPOILER_TEMPLATES,
   rules: [
     { id: "rules-penalties", name: "Наказания", icon: "⚖️", hint: "Мут, варн и бан из официальных правил", build: (p, s, o) => rulesPenalties(p, s, o.lang) },
     { id: "rules-filters", name: "Что скрывать", icon: "🙈", hint: "Личные фильтры в боте", build: (p, s, o) => rulesFilters(p, s, o.lang) },
@@ -222,6 +224,7 @@ export const TOOL_TEMPLATES = {
 };
 
 export function buildToolPage(tool, templateId, size, options = {}) {
+  if (tool === "spoiler") return buildSpoilerPage(templateId, size, options.data || null);
   const page = newPage(templateId);
   page.showHeader = false;
   page.showFooter = false;

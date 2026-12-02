@@ -3,7 +3,7 @@
 export const TOOLS = {
   magazine: {
     id: "magazine", name: "PORTAL CREATIVE", icon: "📖", accent: "#ffb35c",
-    homeTitle: "Выпуски журнала", subtitle: "Творческий Портал · конструктор выпусков",
+    homeTitle: "Выпуски журнала", aiType: "creative", subtitle: "Творческий Портал · конструктор выпусков",
     intro: "Собирай выпуски PORTAL CREATIVE из работ участников: обложка, рубрики, галереи, эдиты, стройки и рофлы.",
     one: "выпуск", newLabel: "Новый выпуск", back: "← Выпуски", empty: "Ещё нет ни одного выпуска.",
     size: { w: 1080, h: 1350 }, sizes: null, theme: "standard",
@@ -26,6 +26,15 @@ export const TOOLS = {
     size: { w: 1080, h: 1350 }, sizes: [[1080, 1350, "1080 × 1350 (как пост)"], [1080, 1080, "1080 × 1080 (квадрат)"], [1080, 1920, "1080 × 1920 (история)"]], theme: "portal",
     features: {},
     firstPages: ["chest-2"]
+  },
+  spoiler: {
+    id: "spoiler", name: "Спойлеры", icon: "📰", accent: "#ffd479",
+    homeTitle: "Спойлеры PK XD", subtitle: "Карточки спойлеров и текст поста для Telegram",
+    intro: "Спойлеры карточками: обложка, новости с фото, цитаты и галереи. Быстрее всего через ИИ: «🤖 ИИ → Скачать инструкции», отправь их в ChatGPT или Claude вместе со спойлером, а ответ импортируй — карточки и текст поста соберутся сами.",
+    one: "спойлер", newLabel: "Новые спойлеры", back: "← Спойлеры", empty: "Ещё нет ни одного спойлера.",
+    size: { w: 1080, h: 1350 }, sizes: [[1080, 1350, "1080 × 1350 (как пост)"], [1080, 1080, "1080 × 1080 (квадрат)"]], theme: "portal",
+    features: { postText: true }, aiType: "spoiler",
+    firstPages: ["spoiler-cover", "spoiler-news", "spoiler-final"]
   },
   avatar: {
     id: "avatar", name: "Аватарки", icon: "🧑‍🎨", accent: "#5fc8ff",

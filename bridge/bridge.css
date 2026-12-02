@@ -33,3 +33,10 @@ details > summary { cursor: pointer; color: var(--muted); margin: 8px 0; }
   .br-missing-row { grid-template-columns: 48px 1fr; }
   .br-missing-row button { grid-column: 1 / -1; }
 }
+
+/* shared small pieces (AI Bridge page, glossary, spoiler post text) */
+.sp-warn { color: #ffd479; }
+.sp-warn.small { font-size: 12px; margin: 0 4px 10px; }
+.sp-style-label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.sp-style-select { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel-2); max-width: 230px; }
+.sp-search { min-width: 0; flex: 1; }

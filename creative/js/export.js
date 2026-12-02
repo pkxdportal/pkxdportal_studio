@@ -5,6 +5,7 @@ import { renderPage, prepareAssets, ensureFonts, fontsOf } from "./render.js";
 import { store, cachedAssetUrl } from "./store.js";
 import { writePackage } from "../../bridge/format.js";
 import { fileSlug } from "../../bridge/names.js";
+import { spoilerPost } from "./spoiler-post.js";
 
 /* ---------- tiny ZIP (no compression: PNG/WebP are already compressed) ---------- */
 const CRC_TABLE = (() => {
@@ -66,7 +67,7 @@ export function download(blob, filename) {
 export function safeName(text) {
   return fileSlug(text, "vypusk");
 }
-const FILE_PREFIX = { magazine: "portal-creative", rules: "pkxd-pravila", chests: "pkxd-sunduki", avatar: "pkxd-avatarka" };
+const FILE_PREFIX = { magazine: "portal-creative", rules: "pkxd-pravila", chests: "pkxd-sunduki", avatar: "pkxd-avatarka", spoiler: "pkxd-spoilery" };
 export function issueBaseName(issue) {
   const tool = toolOf(issue).id;
   const tail = tool === "magazine" ? String(issue.number) : issue.title || issue.date || "";
@@ -241,6 +242,10 @@ export async function exportAllPages(issue, onProgress = () => {}) {
 export async function exportIssueZip(issue, onProgress) {
   const files = await exportAllPages(issue, onProgress);
   if (toolOf(issue).features.credits) files.push({ name: "avtory-i-ssylki.txt", data: creditsText(issue) });
+  if (toolOf(issue).features.postText) {
+    const post = spoilerPost(issue);
+    files.push({ name: "tekst-posta.txt", data: post.plain }, { name: "tekst-posta-telegram-html.txt", data: post.html });
+  }
   return makeZip(files);
 }
 

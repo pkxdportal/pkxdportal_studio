@@ -31,7 +31,7 @@ export async function renderHome(root, { openIssue }) {
     h("div", { class: "pc-home-brand" }, tool.id === "magazine" ? h("span", { class: "pc-logo" }, "PORTAL ", h("b", {}, "CREATIVE")) : h("span", { class: "pc-logo" }, tool.name.toUpperCase()), h("small", {}, tool.subtitle)),
     h("nav", { class: "pc-tool-switch" }, Object.values(TOOLS).map(t => h("a", { href: t.id === "magazine" ? "creative.html" : `creative.html?tool=${t.id}`, class: t.id === tool.id ? "active" : "" }, `${t.icon} ${t.name === "PORTAL CREATIVE" ? "Журнал" : t.name}`))),
     h("span", { class: "pc-fill" }),
-    tool.id === "magazine" ? bridgeMenu({ typeId: "creative" }) : null,
+    tool.aiType ? bridgeMenu({ typeId: tool.aiType }) : null,
     h("button", { class: "pc-btn", type: "button", title: "Файл проекта .pkxdp (или старый .zip), файл от ИИ .json", onclick: () => pickAndImport() }, "⬆ Импорт проекта"),
     h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel));
 
@@ -142,7 +142,7 @@ async function createIssue(data, issues) {
 function newToolDialog(tool) {
   return modal(tool.newLabel, (body, close) => {
     let themeId = tool.theme;
-    const title = h("input", { type: "text", value: tool.id === "rules" ? "Правила чатов" : tool.id === "chests" ? "Сундуки" : "Аватарка", maxlength: 60 });
+    const title = h("input", { type: "text", value: tool.id === "rules" ? "Правила чатов" : tool.id === "chests" ? "Сундуки" : tool.id === "spoiler" ? "Спойлеры" : "Аватарка", maxlength: 60 });
     const size = tool.sizes ? h("select", {}, tool.sizes.map(([w, hh, label]) => h("option", { value: `${w}x${hh}` }, label))) : null;
     const lang = tool.features.language ? h("select", {}, h("option", { value: "ru" }, "Русский"), h("option", { value: "en" }, "English")) : null;
     const row = (label, input) => h("label", { class: "pc-field" }, h("span", {}, label), input);
