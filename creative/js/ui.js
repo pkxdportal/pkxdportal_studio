@@ -1,0 +1,91 @@
+// Small UI helpers shared by the home page and the editor.
+export const $ = (selector, root = document) => root.querySelector(selector);
+export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+export function h(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === "class") node.className = value;
+    else if (key === "style") node.style.cssText = value;
+    else if (key === "html") node.innerHTML = value;
+    else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
+    else if (key === "dataset") Object.assign(node.dataset, value);
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) if (child !== null && child !== undefined && child !== false) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  return node;
+}
+
+let toastTimer = null;
+export function toast(message, kind = "ok") {
+  let box = document.getElementById("pcToast");
+  if (!box) { box = h("div", { id: "pcToast", class: "pc-toast", role: "status", "aria-live": "polite" }); document.body.appendChild(box); }
+  box.textContent = message;
+  box.className = "pc-toast show " + kind;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.classList.remove("show"), kind === "error" ? 5200 : 2600);
+}
+
+// A modal dialog. Resolves with the value passed to close(), or null when dismissed.
+export function modal(title, build, { wide = false } = {}) {
+  return new Promise(resolve => {
+    const dialog = h("dialog", { class: "pc-modal" + (wide ? " wide" : "") });
+    const close = value => { dialog.close(); dialog.remove(); resolve(value ?? null); };
+    const body = h("div", { class: "pc-modal-body" });
+    dialog.append(h("div", { class: "pc-modal-head" }, h("h2", {}, title), h("button", { class: "pc-icon-btn", type: "button", "aria-label": "Закрыть", onclick: () => close(null) }, "✕")), body);
+    dialog.addEventListener("cancel", event => { event.preventDefault(); close(null); });
+    document.body.appendChild(dialog);
+    build(body, close);
+    dialog.showModal();
+  });
+}
+
+export async function confirmBox(text, okLabel = "Да", danger = false) {
+  return modal("Подтверди", (body, close) => {
+    body.append(h("p", {}, text), h("div", { class: "pc-row end" },
+      h("button", { class: "pc-btn", type: "button", onclick: () => close(false) }, "Отмена"),
+      h("button", { class: "pc-btn " + (danger ? "danger" : "primary"), type: "button", onclick: () => close(true), autofocus: true }, okLabel)));
+  });
+}
+
+export function pickFile(accept = "image/*", multiple = false) {
+  return new Promise(resolve => {
+    const input = h("input", { type: "file", accept, style: "display:none", multiple });
+    input.addEventListener("change", () => { resolve(multiple ? [...input.files] : input.files[0] || null); input.remove(); });
+    input.addEventListener("cancel", () => { resolve(multiple ? [] : null); input.remove(); });
+    document.body.appendChild(input);
+    input.click();
+  });
+}
+
+export function formatTime(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  return d.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" }) + " " + d.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
+
+export function formatBytes(bytes) {
+  if (!bytes && bytes !== 0) return "";
+  if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " КБ";
+  return (bytes / 1024 / 1024).toFixed(1).replace(".", ",") + " МБ";
+}
+
+export async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const area = h("textarea", { style: "position:fixed;left:-9999px" });
+    area.value = text; document.body.appendChild(area); area.select();
+    const ok = document.execCommand("copy"); area.remove(); return ok;
+  }
+}
+
+// Renders a page and shrinks it to a box of the given width (for thumbnails).
+export function scaledPage(pageNode, width, pageWidth = 1080, pageHeight = 1350) {
+  const scale = width / pageWidth;
+  const box = h("div", { class: "pc-thumb", style: `width:${width}px;height:${Math.round(pageHeight * scale)}px` });
+  pageNode.style.transform = `scale(${scale})`;
+  pageNode.style.transformOrigin = "0 0";
+  box.appendChild(pageNode);
+  return box;
+}

@@ -1,0 +1,195 @@
+// PORTAL CREATIVE data model: page size, themes, rubrics, issues and pages.
+import { uid } from "./store.js";
+
+export const PAGE_W = 1080;
+export const PAGE_H = 1350;
+export const SCHEMA = 1;
+export const HEADER_H = 112;
+export const FOOTER_H = 70;
+
+export const FONTS = [
+  { id: "Russo One", label: "Russo One (крупные заголовки)" },
+  { id: "Unbounded", label: "Unbounded (широкий)" },
+  { id: "Exo 2", label: "Exo 2 (как в студии)" },
+  { id: "Rubik", label: "Rubik (простой)" },
+  { id: "Montserrat", label: "Montserrat" },
+  { id: "Comfortaa", label: "Comfortaa (мягкий)" },
+  { id: "Press Start 2P", label: "Press Start 2P (пиксели)" },
+  { id: "Caveat", label: "Caveat (рукописный)" }
+];
+
+// Colour tokens. An element colour can be "@primary" etc.: it then follows the issue theme,
+// so changing the main colour of the issue repaints every page at once.
+export const TOKENS = [
+  { id: "@primary", label: "Основной" },
+  { id: "@secondary", label: "Второй" },
+  { id: "@accent", label: "Акцент" },
+  { id: "@text", label: "Текст" },
+  { id: "@muted", label: "Приглушённый" },
+  { id: "@surface", label: "Плашка" },
+  { id: "@bg", label: "Фон" }
+];
+
+export const THEMES = {
+  standard: {
+    id: "standard", name: "Стандартное", emoji: "🌀",
+    colors: { primary: "#ff4fd8", secondary: "#7c5cff", accent: "#5ff2ff", bg: "#120a2a", bg2: "#2a0f4a", surface: "#1d1240", text: "#ffffff", muted: "#c9bfff" },
+    fonts: { heading: "Russo One", body: "Rubik" }, decor: "portal"
+  },
+  newyear: {
+    id: "newyear", name: "Новогоднее", emoji: "🎄",
+    colors: { primary: "#ff3b5c", secondary: "#1fbf75", accent: "#ffe27a", bg: "#0b1d3a", bg2: "#123a6b", surface: "#10284d", text: "#ffffff", muted: "#bcd6ff" },
+    fonts: { heading: "Russo One", body: "Rubik" }, decor: "snow"
+  },
+  halloween: {
+    id: "halloween", name: "Хеллоуинское", emoji: "🎃",
+    colors: { primary: "#ff7a1a", secondary: "#9b4dff", accent: "#b6ff3b", bg: "#120814", bg2: "#2b0e2e", surface: "#22102a", text: "#fff4e8", muted: "#e1c3a8" },
+    fonts: { heading: "Russo One", body: "Rubik" }, decor: "halloween"
+  },
+  summer: {
+    id: "summer", name: "Летнее", emoji: "🌴",
+    colors: { primary: "#ff6f61", secondary: "#00b4d8", accent: "#ffd166", bg: "#0d4f6b", bg2: "#1aa6a6", surface: "#0e5c73", text: "#ffffff", muted: "#d9f6ff" },
+    fonts: { heading: "Unbounded", body: "Rubik" }, decor: "summer"
+  },
+  jubilee: {
+    id: "jubilee", name: "Юбилейное", emoji: "🎉",
+    colors: { primary: "#ffcf4a", secondary: "#ff4fa3", accent: "#7df9ff", bg: "#1a1030", bg2: "#3b1460", surface: "#2a1748", text: "#ffffff", muted: "#f3dcff" },
+    fonts: { heading: "Unbounded", body: "Rubik" }, decor: "confetti"
+  }
+};
+
+export const DECOR_SETS = [
+  { id: "none", label: "Без украшений" },
+  { id: "portal", label: "Порталы и звёзды" },
+  { id: "snow", label: "Снежинки" },
+  { id: "halloween", label: "Тыквы и летучие мыши" },
+  { id: "summer", label: "Солнце и волны" },
+  { id: "confetti", label: "Конфетти" }
+];
+
+export const DEFAULT_RUBRICS = [
+  { id: "concepts", emoji: "💡", name: "Концепты", color: "#ffd23f" },
+  { id: "edits", emoji: "🎬", name: "Эдиты", color: "#ff4f6d" },
+  { id: "arts", emoji: "🎨", name: "Арты", color: "#ff4fd8" },
+  { id: "wallpapers", emoji: "📱", name: "Обои", color: "#5ff2ff" },
+  { id: "packs", emoji: "🧩", name: "Эмодзи- и стикерпаки", color: "#9b7bff" },
+  { id: "builds", emoji: "🏗️", name: "Строительство", color: "#3ddc84" },
+  { id: "rofls", emoji: "😂", name: "Рофлы", color: "#ff9f1c" }
+];
+
+export const clone = value => JSON.parse(JSON.stringify(value));
+
+export function today() {
+  const d = new Date();
+  return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+}
+
+export function resolveColor(value, theme) {
+  if (typeof value !== "string" || !value) return "transparent";
+  if (value[0] === "@") return theme.colors[value.slice(1)] || "#ff00ff";
+  return value.replace(/["'<>;{}]/g, "");
+}
+export function resolveFont(value, theme) {
+  if (value === "heading") return theme.fonts.heading;
+  if (value === "body") return theme.fonts.body;
+  return value || theme.fonts.body;
+}
+
+export function newIssue({ number = 1, title = "Выпуск", themeId = "standard", rubrics = DEFAULT_RUBRICS } = {}) {
+  const theme = clone(THEMES[themeId] || THEMES.standard);
+  const issue = {
+    id: uid("issue_"), schema: SCHEMA, kind: "portal-creative-issue",
+    magazine: "PORTAL CREATIVE", subtitle: "Творческий Портал",
+    number, date: today(), title, status: "draft",
+    createdAt: Date.now(), updatedAt: Date.now(),
+    theme: { id: theme.id, colors: theme.colors, fonts: theme.fonts, decor: theme.decor },
+    rubrics: clone(rubrics),
+    pages: []
+  };
+  return issue;
+}
+
+export function newPage(template = "blank") {
+  return { id: uid("page_"), template, rubricId: null, title: "", showHeader: true, showFooter: true, background: { mode: "theme" }, elements: [] };
+}
+
+const BASE = { x: 0, y: 0, w: 200, h: 100, rot: 0, opacity: 1, locked: false, hidden: false };
+export function el(type, props) {
+  const defaults = {
+    text: { text: "Текст", font: "body", size: 40, weight: 600, color: "@text", align: "left", valign: "top", lineHeight: 1.2, letterSpacing: 0, uppercase: false, italic: false, bg: "", padding: 0, radius: 0, shadow: false, stroke: false },
+    image: { assetId: null, fit: "cover", posX: 50, posY: 50, zoom: 1, radius: 28, borderWidth: 0, borderColor: "@primary", shadow: true, placeholder: "Перетащи сюда картинку" },
+    shape: { shape: "rect", fill: "@surface", fill2: "", angle: 135, radius: 32, borderWidth: 0, borderColor: "@primary" },
+    decor: { decor: "star", color: "@accent" },
+    credit: { nick: "", gameId: "", link: "", color: "@text", bg: "@primary", textColor: "#ffffff", size: 30 },
+    link: { label: "Смотреть", url: "", color: "#ffffff", bg: "@secondary", size: 30 },
+    rubric: { size: 30 },
+    toc: { size: 34, color: "@text" }
+  }[type];
+  return { id: uid("el_"), type, name: "", ...BASE, ...defaults, ...props };
+}
+
+export function rubricOf(issue, page) {
+  return issue.rubrics.find(r => r.id === page.rubricId) || null;
+}
+
+// Upgrades older saved issues. Keep it additive so drafts never get lost.
+export function migrateIssue(issue) {
+  if (!issue || typeof issue !== "object") throw new Error("Файл не похож на выпуск PORTAL CREATIVE.");
+  issue.schema = issue.schema || 1;
+  issue.magazine = issue.magazine || "PORTAL CREATIVE";
+  issue.subtitle = issue.subtitle ?? "Творческий Портал";
+  issue.theme = issue.theme || clone(THEMES.standard);
+  issue.theme.colors = { ...THEMES.standard.colors, ...(issue.theme.colors || {}) };
+  issue.theme.fonts = { ...THEMES.standard.fonts, ...(issue.theme.fonts || {}) };
+  issue.rubrics = Array.isArray(issue.rubrics) ? issue.rubrics : clone(DEFAULT_RUBRICS);
+  issue.pages = Array.isArray(issue.pages) ? issue.pages : [];
+  for (const page of issue.pages) {
+    page.id = page.id || uid("page_");
+    page.elements = Array.isArray(page.elements) ? page.elements : [];
+    page.background = page.background || { mode: "theme" };
+    if (page.showHeader === undefined) page.showHeader = true;
+    if (page.showFooter === undefined) page.showFooter = true;
+  }
+  return issue;
+}
+
+// Collects every credited author and link of an issue (for the Telegram post).
+export function collectCredits(issue) {
+  const rows = [];
+  issue.pages.forEach((page, index) => {
+    const rubric = rubricOf(issue, page);
+    for (const item of page.elements) {
+      if (item.hidden) continue;
+      if (item.type === "credit" && (item.nick || item.gameId)) {
+        rows.push({ page: index + 1, rubric: rubric ? `${rubric.emoji} ${rubric.name}` : "", nick: item.nick || "", gameId: item.gameId || "", link: item.link || "" });
+      }
+      if (item.type === "link" && item.url) {
+        rows.push({ page: index + 1, rubric: rubric ? `${rubric.emoji} ${rubric.name}` : "", nick: "", gameId: "", link: item.url, label: item.label });
+      }
+    }
+  });
+  return rows;
+}
+
+export function creditsText(issue) {
+  const rows = collectCredits(issue);
+  const lines = [`${issue.magazine} № ${issue.number} · ${issue.date}`, issue.title ? `«${issue.title}»` : "", ""];
+  if (!rows.length) lines.push("Авторы пока не указаны.");
+  let lastPage = 0;
+  for (const row of rows) {
+    if (row.page !== lastPage) {
+      lines.push("", `Страница ${row.page}${row.rubric ? " · " + row.rubric : ""}`);
+      lastPage = row.page;
+    }
+    if (row.nick || row.gameId) {
+      const who = [row.nick ? (row.nick.startsWith("@") ? row.nick : row.nick) : "", row.gameId ? `ID ${row.gameId}` : ""].filter(Boolean).join(" · ");
+      lines.push(`➤ ${who}${row.link ? " — " + row.link : ""}`);
+    } else {
+      lines.push(`🔗 ${row.label || "Ссылка"}: ${row.link}`);
+    }
+  }
+  const authors = [...new Set(rows.filter(r => r.nick).map(r => r.nick))];
+  lines.push("", `Всего авторов: ${authors.length}`);
+  if (authors.length) lines.push("Спасибо: " + authors.join(", "));
+  return lines.filter((line, i, all) => !(line === "" && all[i - 1] === "")).join("\n").trim() + "\n";
+}
