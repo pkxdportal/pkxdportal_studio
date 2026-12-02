@@ -16,6 +16,7 @@
 - `src/index.js`, `wrangler.jsonc` — исходный Cloudflare Worker авторизации из второго сайта.
 - `rules-data.js` — единственное место с текстом правил чатов (RU и EN). Правила меняются только здесь, потом нужно поднять `REVISION` в этом файле и в `official-rules.js`.
 - `editors/` — редактор аватарок и его картинки (раньше были встроены в `studio-engine.html` и весили 14 МБ).
+- `creative.html` и `creative/` — PORTAL CREATIVE, конструктор выпусков журнала (подробно в `creative/README.md`).
 - `vendor/html2canvas.min.js` — библиотека для сохранения карточек в PNG, лежит в репозитории, чтобы не зависеть от чужого сайта.
 
 ## Публикация

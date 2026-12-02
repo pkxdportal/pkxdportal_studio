@@ -29,7 +29,7 @@
     <p><a href="index.html">Вернуться к публикациям</a></p>
   </main>
   <script>
-    function enter() { location.replace("studio-app.html" + location.hash); }
+    function enter() { location.replace(location.hash === "#creative" ? "creative.html" : "studio-app.html" + location.hash); }
     if (PKXDEditorAccess.isUnlocked()) enter();
     document.getElementById("editorForm").addEventListener("submit", async event => {
       event.preventDefault();
