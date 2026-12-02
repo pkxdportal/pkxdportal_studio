@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildPost, toHtml, toPlain, toMarkdownV2, splitDoc, LIMIT_CAPTION } from "../spoiler/js/telegram.js";
 import { findStyle, normalizeStyle, BUILT_IN_STYLES } from "../spoiler/js/templates.js";
-import { pagesFromSpoiler, spoilerFromIssue } from "../creative/js/spoiler-cards.js";
+import { pagesFromSpoiler, spoilerFromIssue, relayoutSpoilerPage, splitEmoji } from "../creative/js/spoiler-cards.js";
 import { TYPES } from "../bridge/registry.js";
 import { readPackage } from "../bridge/format.js";
 
@@ -124,7 +124,7 @@ test("AI file becomes cards: cover, one card per news with its photos, quote", (
   assert.equal(photosOn(pages[0])[0].assetId, "a_park", "the cover takes the first photo");
   const news = content.blocks.filter(b => b.kind === "news");
   for (const b of news) {
-    const page = pages.find(p => p.elements.some(e => e.role === "title" && e.text === b.title));
+    const page = pages.find(p => p.elements.some(e => e.role === "title" && e.text === [b.emoji, b.title].filter(Boolean).join(" ")));
     assert.ok(page, "card for " + b.title);
     const want = (b.media || []).slice(0, 2).map(m => photoIds[m.asset] || null);
     assert.deepEqual(photosOn(page).map(e => e.assetId), want, "photos inside the card of " + b.title);
@@ -167,4 +167,46 @@ test("text collected from cards is a valid AI Bridge spoiler file", async () => 
   const back = spoilerFromIssue({ title: content.title, pages: cardsOf(content), spoiler: { sources: content.sources } });
   const r = await readPackage(new TextEncoder().encode(JSON.stringify({ format: "pkxdp", formatVersion: 1, type: "spoiler", schemaVersion: 1, project: back })));
   assert.equal(r.ok, true, JSON.stringify(r.errors));
+});
+
+test("photo frames keep the proportions of their pictures, text starts right under the title", () => {
+  const sizes = { wide: { width: 1600, height: 900 }, tall: { width: 900, height: 1600 } };
+  const content = { title: "T", blocks: [{ kind: "news", emoji: "🚇", title: "Метро", text: "Текст новости", media: [{ asset: "a" }, { asset: "b" }] }, { kind: "news", title: "Остров", text: "x", media: [{ asset: "c" }] }] };
+  const pages = pagesFromSpoiler(content, SIZE, { photoOf: ref => ({ a: "wide", b: "tall", c: "wide" })[ref], sizeOf: id => sizes[id] });
+  for (const page of pages.slice(1, 3)) {
+    for (const p of photosOn(page)) {
+      const r = sizes[p.assetId].width / sizes[p.assetId].height;
+      assert.ok(Math.abs(p.w / p.h - r) < 0.02, `frame ${p.w}x${p.h} keeps ${r.toFixed(2)}`);
+      assert.ok(p.x >= 0 && p.x + p.w <= SIZE.w, "photo inside the card");
+    }
+    const title = page.elements.find(e => e.role === "title"), text = page.elements.find(e => e.role === "text");
+    assert.ok(text.y - (title.y + title.h) <= 20, "no gap between title and text");
+    assert.ok(title.y > Math.max(...photosOn(page).map(p => p.y + p.h)), "title under the photos");
+  }
+  assert.equal(pages[1].elements.find(e => e.role === "title").text, "🚇 Метро", "emoji is in the title");
+  assert.ok(!pages[1].elements.some(e => e.role === "emoji"), "no separate floating emoji");
+});
+
+test("two short news without photos share one card and both get into the post", () => {
+  const content = { title: "T", blocks: [{ kind: "news", emoji: "🎁", title: "Подарки", text: "Коротко" }, { kind: "news", title: "Скины", text: "Тоже коротко", status: "rumor" }, { kind: "news", title: "Третья", text: "Одна" }] };
+  const pages = pagesFromSpoiler(content, SIZE, {});
+  assert.deepEqual(pages.map(p => p.spoiler.kind), ["spoiler-cover", "spoiler-text2", "spoiler-text", "spoiler-final"]);
+  const back = spoilerFromIssue({ title: "T", pages });
+  assert.deepEqual(back.blocks.map(b => [b.emoji || "", b.title, b.status]), [["🎁", "Подарки", "confirmed"], ["", "Скины", "rumor"], ["", "Третья", "confirmed"]]);
+  const card = pages[1];
+  const t2 = card.elements.find(e => e.role === "title" && e.news === 2), x1 = card.elements.find(e => e.role === "text" && !e.news);
+  assert.ok(t2.y > x1.y + x1.h, "second news is under the first");
+});
+
+test("relayout after a photo is dropped resizes the frame", () => {
+  const page = cardsOf({ title: "T", blocks: [{ kind: "news", title: "N", text: "x", media: [{ asset: "img1" }] }] })[1];
+  const frame = photosOn(page)[0];
+  relayoutSpoilerPage(page, SIZE, () => ({ width: 1000, height: 1000 }));
+  assert.ok(Math.abs(frame.w - frame.h) <= 1, "square picture -> square frame");
+});
+
+test("emoji at the start of a title is split off for the post", () => {
+  assert.deepEqual(splitEmoji("🎄 Зимний парк"), { emoji: "🎄", title: "Зимний парк" });
+  assert.deepEqual(splitEmoji("❤️‍🔥 Любовь"), { emoji: "❤️‍🔥", title: "Любовь" });
+  assert.deepEqual(splitEmoji("Без эмодзи"), { emoji: "", title: "Без эмодзи" });
 });

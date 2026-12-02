@@ -22,11 +22,15 @@ export async function saveImported(report, files) {
 
 async function saveSpoiler(report, files) {
   const content = report.project;
-  const photos = new Map();
+  const photos = new Map(), sizes = new Map();
   let skipped = 0;
   for (const [ref, file] of files) {
     if (!file.mime.startsWith("image/")) { skipped++; continue; }
-    try { photos.set(ref, (await importImageFile(new File([file.bytes], file.name || ref, { type: file.mime }))).id); } catch { skipped++; }
+    try {
+      const asset = await importImageFile(new File([file.bytes], file.name || ref, { type: file.mime }));
+      photos.set(ref, asset.id);
+      sizes.set(asset.id, { width: asset.width, height: asset.height });
+    } catch { skipped++; }
   }
   const info = new Map(report.assets.map(a => [a.id, a]));
   const tool = TOOLS.spoiler;
@@ -35,6 +39,7 @@ async function saveSpoiler(report, files) {
   issue.subtitle = "";
   issue.pages = pagesFromSpoiler(content, issue.size, {
     photoOf: ref => photos.get(ref) || null,
+    sizeOf: id => sizes.get(id) || null,
     hintOf: ref => { const a = info.get(ref); return a ? [a.name, a.description].filter(Boolean).join(": ").slice(0, 80) : ""; }
   });
   issue.spoiler = {
