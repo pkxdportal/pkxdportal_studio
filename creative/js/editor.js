@@ -1094,6 +1094,39 @@ class Editor {
       h("small", { class: "pc-muted" }, this.selected.length > 1 ? "между собой" : "по странице"));
   }
 
+  // Visibility, darkening and fit for a background picture (page or whole project).
+  bgImageFields(target, redraw, page = false) {
+    if (target.opacity == null) target.opacity = page ? 1 : 0.5;
+    if (page && target.dim == null) target.dim = 0.35;
+    if (!target.fit) target.fit = "cover";
+    const pct = v => Math.round((v || 0) * 100) + "%";
+    return [
+      this.field(target, { key: "opacity", label: "Видимость фона", type: "range", min: 0, max: 1, step: 0.05, format: pct }, redraw),
+      page ? this.field(target, { key: "dim", label: "Затемнение", type: "range", min: 0, max: 0.9, step: 0.05, format: pct }, redraw) : null,
+      this.field(target, { key: "fit", label: "Как вписать", type: "select", full: true, options: [["cover", "Заполнить всю страницу"], ["contain", "Целиком, без обрезки"], ["stretch", "Растянуть"]] }, redraw)
+    ];
+  }
+
+  ownBackgroundSection() {
+    const theme = this.issue.theme;
+    const redraw = () => { this.renderCanvas(); this.renderPages(); };
+    const upload = async () => {
+      const file = await pickFile("image/*"); if (!file) return;
+      try {
+        const asset = await importImageFile(file); await prepareAsset(asset.id);
+        theme.bgImage = { opacity: 0.5, fit: "cover", ...(theme.bgImage || {}), assetId: asset.id };
+        this.commit({ pages: true });
+      } catch (err) { toast(err.message, "error"); }
+    };
+    const has = !!theme.bgImage?.assetId;
+    return this.section("Свой фон",
+      h("p", { class: "pc-muted small" }, "Картинка ляжет фоном на все страницы. Видимость можно поставить любую: 100% — картинка как есть, меньше — сквозь неё видно цвета оформления. На отдельной странице фон можно выключить в настройках страницы."),
+      h("div", { class: "pc-row wrap" },
+        h("button", { class: "pc-btn small primary", type: "button", onclick: upload }, has ? "Заменить картинку" : "Загрузить картинку фона"),
+        has ? h("button", { class: "pc-btn small danger", type: "button", onclick: () => { delete theme.bgImage; this.commit({ pages: true }); } }, "Убрать фон") : null),
+      ...(has ? this.bgImageFields(theme.bgImage, redraw) : []));
+  }
+
   panelPage() {
     const page = this.page;
     const tpl = templatesFor(this.issue).find(t => t.id === page.template);
@@ -1109,7 +1142,9 @@ class Editor {
         const file = await pickFile("image/*"); if (!file) return;
         try { const asset = await importImageFile(file); await prepareAsset(asset.id); bg.assetId = asset.id; this.commit(); } catch (err) { toast(err.message, "error"); }
       } }, bg.assetId ? "Заменить картинку фона" : "Загрузить картинку фона"),
-      this.field(bg, { key: "dim", label: "Затемнение", type: "range", min: 0, max: 0.9, step: 0.05, format: v => Math.round((v ?? 0.35) * 100) + "%" }, redraw));
+      ...this.bgImageFields(bg, redraw, true));
+    if (bg.mode !== "image" && this.issue.theme.bgImage?.assetId) bgFields.push(
+      this.field(page, { key: "hideBgImage", label: "Без общего фона на этой странице", type: "checkbox", full: true }, redraw));
     this.panel.append(
       h("div", { class: "pc-panel-title" }, `Страница ${this.pageIndex + 1}${tpl ? " · " + tpl.name : ""}`),
       h("p", { class: "pc-muted small" }, "Нажми на элемент на странице, чтобы настроить его. Пустое место — настройки страницы."),
@@ -1186,7 +1221,7 @@ class Editor {
     for (const t of Object.values(THEMES)) {
       themeGrid.append(h("button", { type: "button", class: "pc-theme-card" + (theme.id === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: async () => {
         if (!await confirmBox(`Применить оформление «${t.name}»? Цвета, шрифты и украшения выпуска поменяются на всех страницах. Свои цвета у отдельных элементов останутся.`, "Применить")) return;
-        issue.theme = themeData(t);
+        issue.theme = { ...themeData(t), ...(theme.bgImage ? { bgImage: theme.bgImage } : {}) };
         this.commit({ pages: true });
       } }, h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
     }
@@ -1202,17 +1237,17 @@ class Editor {
     const size = pageSize(issue);
     this.panel.append(
       h("div", { class: "pc-panel-title" }, mag ? "Оформление выпуска" : "Оформление"),
-      mag ? null : this.section("Проект",
+      mag ? "" : this.section("Проект",
         f(issue, { key: "title", label: "Название (для списка и имени файлов)" }),
-        h("p", { class: "pc-muted small" }, `Размер страниц: ${size.w} × ${size.h}.`),
+        this.tool.id === "rules" ? this.rulesSizeField() : h("p", { class: "pc-muted small" }, `Размер страниц: ${size.w} × ${size.h}.`),
         this.tool.id === "rules" ? this.rulesSection() : null),
-      !mag ? null : this.section("Выпуск",
+      !mag ? "" : this.section("Выпуск",
         f(issue, { key: "magazine", label: "Название журнала" }),
         f(issue, { key: "subtitle", label: "Подзаголовок" }),
         h("div", { class: "pc-grid2" }, f(issue, { key: "number", label: "Номер выпуска" }), f(issue, { key: "date", label: "Дата", placeholder: "02.12.2026" })),
-        f(issue, { key: "title", label: "Главный заголовок (тема выпуска)" }),
-        this.field(issue, { key: "status", label: "Статус", type: "select", options: [["draft", "Черновик"], ["published", "Опубликован"]] })),
+        f(issue, { key: "title", label: "Главный заголовок (тема выпуска)" })),
       this.section("Готовые оформления", themeGrid),
+      this.ownBackgroundSection(),
       this.section("Цвета выпуска", h("p", { class: "pc-muted small" }, "Меняются сразу на всех страницах, где элемент использует цвет выпуска."), colorInputs),
       this.section("Шрифты",
         this.field(theme.fonts, { key: "heading", label: "Заголовки", type: "select", options: fontOptions }, redrawAll),
@@ -1220,9 +1255,26 @@ class Editor {
       this.section("Украшения на фоне",
         this.field(theme, { key: "decor", label: "Набор", type: "select", options: DECOR_SETS.map(d => [d.id, d.label]) }, redrawAll),
         this.field(theme, { key: "watermark", label: "Водяной знак PK XD PORTAL", type: "checkbox" }, redrawAll)),
-      mag ? this.rubricsSection() : null
+      mag ? this.rubricsSection() : ""
     );
     this.panel.querySelectorAll("select").forEach(s => s.addEventListener("change", () => setTimeout(redrawAll, 0)));
+  }
+
+  // Rules cards are rebuilt from the official text, so their size can be switched.
+  rulesSizeField() {
+    const issue = this.issue, size = pageSize(issue);
+    const select = h("select", {}, this.tool.sizes.map(([w, hh, label]) => h("option", { value: `${w}x${hh}`, selected: w === size.w && hh === size.h }, label)));
+    select.addEventListener("change", async () => {
+      const [w, hh] = select.value.split("x").map(Number);
+      if (!await confirmBox(`Поменять размер карточек на ${w} × ${hh}? Карточки «Наказания», «Что скрывать» и «Важно» соберутся заново под новый размер, твои правки на них пропадут. Отменить можно кнопкой ↶.`, "Поменять")) { this.renderPanel(); return; }
+      issue.size = { w, h: hh };
+      issue.pages = issue.pages.map(p => /^rules-(penalties|filters|important)$/.test(p.template) ? buildPage(p.template, issue) : p);
+      this.selected = [];
+      this.commit({ pages: true });
+      this.fitZoom();
+      toast("Размер поменян");
+    });
+    return h("label", { class: "pc-field" }, h("span", {}, "Размер карточек"), select);
   }
 
   rulesSection() {

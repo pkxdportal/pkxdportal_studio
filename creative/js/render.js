@@ -33,6 +33,7 @@ function ringUrl(item, theme) {
 // Loads URLs and sizes of every picture an issue uses. Call before rendering.
 export async function prepareAssets(issue) {
   const ids = new Set(), statics = new Set();
+  if (issue.theme?.bgImage?.assetId) ids.add(issue.theme.bgImage.assetId);
   for (const page of issue.pages) {
     if (page.background?.assetId) ids.add(page.background.assetId);
     for (const item of page.elements) { if (item.assetId) ids.add(item.assetId); else if (item.src) statics.add(item.src); }
@@ -68,11 +69,22 @@ function backgroundCss(issue, page) {
   const t = issue.theme, c = t.colors, bg = page.background || { mode: "theme" };
   if (bg.mode === "color") return `background:${resolveColor(bg.color || "@bg", t)};`;
   if (bg.mode === "gradient") return `background:linear-gradient(${bg.angle ?? 160}deg, ${resolveColor(bg.color || "@bg", t)}, ${resolveColor(bg.color2 || "@bg2", t)});`;
-  if (bg.mode === "image" && bg.assetId && cachedAssetUrl(bg.assetId)) {
-    const dim = Math.max(0, Math.min(0.9, bg.dim ?? 0.35));
-    return `background:linear-gradient(rgba(0,0,0,${dim}),rgba(0,0,0,${dim})), url("${cachedAssetUrl(bg.assetId)}") center/cover no-repeat, ${c.bg};`;
-  }
   return `background:radial-gradient(circle at 85% 8%, ${hexA(c.primary, 0.38)}, transparent 42%), radial-gradient(circle at 8% 92%, ${hexA(c.secondary, 0.42)}, transparent 46%), linear-gradient(165deg, ${c.bg}, ${c.bg2});`;
+}
+
+// Own background picture: the page's picture (background "Картинка") or the project's
+// common picture (Оформление → Свой фон). Drawn as a layer so its visibility can be set.
+const FITS = { cover: "center/cover", contain: "center/contain", stretch: "center/100% 100%" };
+function bgImageLayer(issue, page) {
+  const bg = page.background || {}, common = issue.theme.bgImage;
+  let src = null;
+  if (bg.mode === "image" && bg.assetId && cachedAssetUrl(bg.assetId)) src = { url: cachedAssetUrl(bg.assetId), opacity: bg.opacity ?? 1, fit: bg.fit, dim: bg.dim ?? 0.35 };
+  else if (bg.mode !== "image" && common?.assetId && !page.hideBgImage && cachedAssetUrl(common.assetId)) src = { url: cachedAssetUrl(common.assetId), opacity: common.opacity ?? 0.5, fit: common.fit, dim: 0 };
+  if (!src) return "";
+  const opacity = Math.max(0, Math.min(1, Number(src.opacity)));
+  const dim = Math.max(0, Math.min(0.9, Number(src.dim) || 0));
+  return `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:url('${src.url}') ${FITS[src.fit] || FITS.cover} no-repeat;opacity:${opacity}"></div>`
+    + (dim ? `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:rgba(0,0,0,${dim})"></div>` : "");
 }
 
 export function hexA(hex, alpha) {
@@ -226,7 +238,7 @@ export function renderPage(issue, pageIndex, mode = "view") {
   root.dataset.pageId = page.id;
   const watermark = issue.theme.watermark && !page.hideDecor && page.background?.mode !== "image"
     ? `<div class="pc-watermark" style="background-image:url('${staticUrl("assets/portal-watermark.webp")}')"></div>` : "";
-  root.innerHTML = watermark + decorLayer(issue, pageIndex, page)
+  root.innerHTML = bgImageLayer(issue, page) + watermark + decorLayer(issue, pageIndex, page)
     + page.elements.map(item => elementHtml(item, issue, pageIndex, mode)).join("")
     + (page.showHeader ? headerHtml(issue, page, pageIndex) : "")
     + (page.showFooter ? footerHtml(issue, pageIndex) : "");

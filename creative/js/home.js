@@ -14,8 +14,7 @@ export async function renderHome(root, { openIssue }) {
   const all = (await store.listIssues()).map(migrateIssue);
   const issues = all.filter(i => i.tool === tool.id);
   document.title = `${tool.name} — PK XD PORTAL`;
-  const filter = sessionStorage.getItem("pc-home-filter") || "all";
-  const shown = issues.filter(i => filter === "all" || i.status === filter);
+  const shown = issues;
   const nextNumber = issues.reduce((max, i) => Math.max(max, parseInt(i.number, 10) || 0), 0) + 1;
   const refresh = () => renderHome(root, { openIssue });
 
@@ -44,9 +43,6 @@ export async function renderHome(root, { openIssue }) {
     } }, "⬆ Импорт проекта"),
     h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel));
 
-  const tab = (id, label, count) => h("button", { type: "button", class: filter === id ? "active" : "", onclick: () => { sessionStorage.setItem("pc-home-filter", id); refresh(); } }, `${label} · ${count}`);
-  const tabs = h("div", { class: "pc-subtabs" },
-    tab("all", "Все", issues.length), tab("draft", "Черновики", issues.filter(i => i.status !== "published").length), tab("published", "Опубликованные", issues.filter(i => i.status === "published").length));
 
   const grid = h("div", { class: "pc-issue-grid" });
   await Promise.all(shown.map(prepareAssets));
@@ -57,7 +53,7 @@ export async function renderHome(root, { openIssue }) {
       : [h("b", {}, issue.title || "Без названия"), h("span", {}, `${issue.size.w} × ${issue.size.h}${issue.tool === "rules" ? (issue.lang === "en" ? " · English" : " · русский") : ""}`)];
     const action = (label, fn, cls = "") => h("button", { class: "pc-btn small " + cls, type: "button", onclick: e => { e.stopPropagation(); fn(); } }, label);
     grid.append(h("article", { class: "pc-issue-card", tabindex: "0", onclick: () => openIssue(issue.id), onkeydown: e => { if (e.key === "Enter") openIssue(issue.id); } },
-      h("div", { class: "pc-issue-cover" }, cover, h("span", { class: "pc-status " + (issue.status === "published" ? "pub" : "draft") }, issue.status === "published" ? "Опубликован" : "Черновик")),
+      h("div", { class: "pc-issue-cover" }, cover),
       h("div", { class: "pc-issue-info" },
         ...info,
         h("small", { class: "pc-muted" }, `${issue.pages.length} стр. · ${(THEMES[issue.theme.id] || {}).name || "своё оформление"} · изменён ${formatTime(issue.updatedAt)}`)),
@@ -65,11 +61,10 @@ export async function renderHome(root, { openIssue }) {
         action("Открыть", () => openIssue(issue.id), "primary"),
         action("⧉ Дубль", async () => {
           const copy = clone(issue);
-          Object.assign(copy, { id: uid("issue_"), title: (issue.title || "Выпуск") + " (копия)", status: "draft", createdAt: Date.now(), updatedAt: Date.now() });
+          Object.assign(copy, { id: uid("issue_"), title: (issue.title || "Выпуск") + " (копия)", createdAt: Date.now(), updatedAt: Date.now() });
           await store.putIssue(copy); toast("Копия создана"); refresh();
         }),
         tool.id === "magazine" ? action("На основе →", () => create(issue)) : null,
-        action(issue.status === "published" ? "В черновики" : "✓ Опубликован", async () => { issue.status = issue.status === "published" ? "draft" : "published"; issue.updatedAt = Date.now(); await store.putIssue(issue); refresh(); }),
         action("🗑", async () => {
           const what = tool.id === "magazine" ? `выпуск № ${issue.number}${issue.title ? " «" + issue.title + "»" : ""}` : `«${issue.title || "Без названия"}»`;
           if (!await confirmBox(`Удалить ${what}? Это нельзя отменить. Если сомневаешься, сначала скачай файл проекта в редакторе.`, "Удалить навсегда", true)) return;
@@ -84,7 +79,6 @@ export async function renderHome(root, { openIssue }) {
     h("section", { class: "pc-home-intro" },
       h("h1", {}, tool.homeTitle),
       h("p", {}, tool.intro + " Всё сохраняется само в этом браузере. Для надёжности и чтобы работать с другого компьютера, скачивай «Файл проекта» в меню «Экспорт».")),
-    tabs,
     shown.length ? grid : h("div", { class: "pc-empty" }, h("p", {}, issues.length ? "Здесь пока пусто." : tool.empty), h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel)),
     h("footer", { class: "pc-home-foot pc-muted" }, usage ? `Занято в браузере: ${formatBytes(usage.usage)} из ${formatBytes(usage.quota)}` : ""));
   store.persist();
