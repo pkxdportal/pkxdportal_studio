@@ -247,7 +247,7 @@ export function renderPage(issue, pageIndex, mode = "view") {
   root.style.cssText = `width:${size.w}px;height:${size.h}px;${backgroundCss(issue, page)}`;
   root.dataset.pageId = page.id;
   const watermark = issue.theme.watermark && !page.hideDecor && page.background?.mode !== "image"
-    ? `<div class="pc-watermark" style="background-image:url('${staticUrl("assets/portal-watermark.webp")}')"></div>` : "";
+    ? `<div class="pc-watermark" style="background-image:url('${staticUrl("assets/portal-watermark.webp?v=2")}')"></div>` : "";
   root.innerHTML = bgImageLayer(issue, page) + watermark + decorLayer(issue, pageIndex, page)
     + page.elements.map(item => elementHtml(item, issue, pageIndex, mode)).join("")
     + (page.showHeader ? headerHtml(issue, page, pageIndex) : "")
