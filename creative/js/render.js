@@ -246,7 +246,8 @@ export function renderPage(issue, pageIndex, mode = "view") {
   const size = pageSize(issue);
   root.style.cssText = `width:${size.w}px;height:${size.h}px;${backgroundCss(issue, page)}`;
   root.dataset.pageId = page.id;
-  const watermark = issue.theme.watermark && !page.hideDecor && page.background?.mode !== "image"
+  // spoiler cards keep the watermark on an own background picture too
+  const watermark = issue.theme.watermark && !page.hideDecor && (page.background?.mode !== "image" || issue.tool === "spoiler")
     ? `<div class="pc-watermark" style="background-image:url('${staticUrl("assets/portal-watermark.webp?v=2")}')"></div>` : "";
   root.innerHTML = bgImageLayer(issue, page) + watermark + decorLayer(issue, pageIndex, page)
     + page.elements.map(item => elementHtml(item, issue, pageIndex, mode)).join("")
