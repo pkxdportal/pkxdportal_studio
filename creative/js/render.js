@@ -238,6 +238,8 @@ function firstHeading(page, issue, index) {
   return text.length > 48 ? text.slice(0, 46) + "…" : text;
 }
 
+const WATERMARK_ON_IMAGE = new Set(["spoiler", "rules", "chests"]);
+
 // mode: "edit" (editor canvas), "view" (thumbnails / preview), "export" (PNG)
 export function renderPage(issue, pageIndex, mode = "view") {
   const page = issue.pages[pageIndex];
@@ -246,8 +248,8 @@ export function renderPage(issue, pageIndex, mode = "view") {
   const size = pageSize(issue);
   root.style.cssText = `width:${size.w}px;height:${size.h}px;${backgroundCss(issue, page)}`;
   root.dataset.pageId = page.id;
-  // spoiler cards keep the watermark on an own background picture too
-  const watermark = issue.theme.watermark && !page.hideDecor && (page.background?.mode !== "image" || issue.tool === "spoiler")
+  // spoiler, rules and chest cards keep the watermark on an own background picture too
+  const watermark = issue.theme.watermark && !page.hideDecor && (page.background?.mode !== "image" || WATERMARK_ON_IMAGE.has(issue.tool))
     ? `<div class="pc-watermark" style="background-image:url('${staticUrl("assets/portal-watermark.webp?v=2")}')"></div>` : "";
   root.innerHTML = bgImageLayer(issue, page) + watermark + decorLayer(issue, pageIndex, page)
     + page.elements.map(item => elementHtml(item, issue, pageIndex, mode)).join("")
