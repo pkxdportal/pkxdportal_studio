@@ -116,7 +116,7 @@ export function resolveFont(value, theme) {
   return value || theme.fonts.body;
 }
 
-export const themeData = t => ({ id: t.id, colors: clone(t.colors), fonts: clone(t.fonts), decor: t.decor, watermark: !!t.watermark });
+export const themeData = t => ({ id: t.id, colors: clone(t.colors), fonts: clone(t.fonts), decor: t.decor, watermark: !!t.watermark, watermarkChecked: true });
 
 export function newIssue({ number = 1, title = "Выпуск", themeId = "standard", rubrics = DEFAULT_RUBRICS, tool = "magazine", size = null } = {}) {
   const theme = clone(THEMES[themeId] || THEMES.standard);
@@ -156,6 +156,8 @@ export function rubricOf(issue, page) {
   return issue.rubrics.find(r => r.id === page.rubricId) || null;
 }
 
+const WATERMARK_TOOLS = new Set(["rules", "chests", "spoiler"]);
+
 // Upgrades older saved issues. Keep it additive so drafts never get lost.
 export function migrateIssue(issue) {
   if (!issue || typeof issue !== "object") throw new Error("Файл не похож на выпуск PORTAL CREATIVE.");
@@ -167,6 +169,12 @@ export function migrateIssue(issue) {
   issue.theme = issue.theme || clone(THEMES.standard);
   issue.theme.colors = { ...THEMES.standard.colors, ...(issue.theme.colors || {}) };
   issue.theme.fonts = { ...THEMES.standard.fonts, ...(issue.theme.fonts || {}) };
+  // Rules, chest and spoiler cards always had the PK XD PORTAL pattern in mind: switch it on once for
+  // older projects (the flag remembers it, so turning it off in «Оформление» later stays off).
+  if (WATERMARK_TOOLS.has(issue.tool) && !issue.theme.watermarkChecked) {
+    issue.theme.watermark = true;
+    issue.theme.watermarkChecked = true;
+  }
   issue.rubrics = Array.isArray(issue.rubrics) ? issue.rubrics : clone(DEFAULT_RUBRICS);
   issue.pages = Array.isArray(issue.pages) ? issue.pages : [];
   for (const page of issue.pages) {

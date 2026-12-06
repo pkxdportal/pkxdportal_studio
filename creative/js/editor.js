@@ -1,5 +1,5 @@
 // PORTAL CREATIVE issue editor: page list (left), canvas (centre), settings (right).
-import { THEMES, FONTS, TOKENS, DECOR_SETS, DEFAULT_RUBRICS, clone, el, rubricOf, creditsText, resolveColor, pageSize, themeData } from "./model.js";
+import { THEMES, FONTS, TOKENS, DECOR_SETS, DEFAULT_RUBRICS, clone, el, rubricOf, creditsText, resolveColor, pageSize, themeData, migrateIssue } from "./model.js";
 import { TEMPLATES, templatesFor, buildPage } from "./templates.js";
 import { toolOf } from "./tools.js";
 import { chromaKey } from "./imagefx.js";
@@ -20,7 +20,7 @@ const SNAP = 8;
 export async function openEditor(root, issueId, { onExit }) {
   const loaded = await store.getIssue(issueId);
   if (!loaded) { toast("Выпуск не найден", "error"); onExit(); return; }
-  const ed = new Editor(root, loaded, onExit);
+  const ed = new Editor(root, migrateIssue(loaded), onExit);
   await ed.start();
   return ed;
 }
