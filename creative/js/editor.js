@@ -122,7 +122,7 @@ class Editor {
       addBtn("T Текст", "Добавить текст", () => this.addElement("text")),
       addBtn("🖼 Картинка", "Загрузить картинку", () => this.addImage()),
       this.hasTool("shape") ? addBtn("▭ Фигура", "Плашка, круг или полоса", () => this.addElement("shape")) : null,
-      addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()),
+      this.hasTool("decor") ? addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()) : null,
       this.hasTool("ring") ? addBtn("◯ Рамка", "Круглая рамка с градиентом и свечением", () => this.addElement("ring")) : null,
       addBtn("😀 Эмодзи", "Свои эмодзи из ZIP или папки", () => this.addEmoji()),
       this.tool.id === "spoiler" ? addBtn("🔀 Порядок фото", "Поменять фото местами перетаскиванием", () => this.photoOrderDialog()) : null,
@@ -242,7 +242,13 @@ class Editor {
     this.commit({ pages: true });
   }
 
-  hasTool(id) { return !(this.tool.noTools || []).includes(id); }
+  // Shapes and decorations are not offered any more; the round frame only for avatars.
+  // Elements already on pages stay and can still be edited.
+  hasTool(id) {
+    if (id === "shape" || id === "decor") return false;
+    if (id === "ring") return this.tool.id === "avatar";
+    return !(this.tool.noTools || []).includes(id);
+  }
 
   // Spoilers: a Telegram carousel holds 10 cards.
   roomForPage() {
@@ -661,7 +667,7 @@ class Editor {
         "-",
         { icon: "T", label: "Добавить текст", action: () => this.addElement("text", { x: Math.round(at.x), y: Math.round(at.y) }) },
         { icon: "🖼", label: "Добавить картинку", action: () => this.addImage() },
-        { icon: "✦", label: "Добавить украшение", action: () => this.addDecorDialog() },
+        this.hasTool("decor") ? { icon: "✦", label: "Добавить украшение", action: () => this.addDecorDialog() } : null,
         { icon: "😀", label: "Вставить эмодзи", action: () => this.addEmoji({ x: Math.round(at.x), y: Math.round(at.y) }) },
         { icon: "🌄", label: this.page.background?.mode === "image" ? "Заменить фон страницы" : "Свой фон страницы", action: () => this.pickPageBackground() },
         this.page.background?.mode === "image" ? { icon: "⌫", label: "Убрать фон страницы", action: () => { this.page.background = { mode: "theme" }; this.commit(); this.renderPanel(); } } : null,
