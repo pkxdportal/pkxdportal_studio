@@ -90,33 +90,35 @@ class Editor {
     this.saveState = h("span", { class: "pc-save-state" }, "Сохранено");
     this.zoomLabel = h("button", { class: "pc-btn ghost small", type: "button", title: "Вместить страницу (Ctrl+0)", onclick: () => this.fitZoom() }, "100%");
     const top = h("header", { class: "pc-topbar" },
-      h("button", { class: "pc-btn ghost", type: "button", onclick: () => this.exit() }, this.tool.back),
+      h("button", { class: "pc-btn ghost pc-back", type: "button", title: this.tool.back, onclick: () => this.exit() }, h("span", { class: "pc-m-only" }, "←"), h("span", { class: "pc-m-hide" }, this.tool.back)),
       h("div", { class: "pc-top-title" }, h("strong", {}, this.tool.id === "magazine" ? this.issue.magazine : `${this.tool.icon} ${this.tool.name}`), h("span", { id: "pcTopIssue" })),
       this.saveState,
       h("span", { class: "pc-fill" }),
       h("button", { class: "pc-btn ghost", type: "button", title: "Отменить (Ctrl+Z)", onclick: () => this.undo(), id: "pcUndo" }, "↶"),
       h("button", { class: "pc-btn ghost", type: "button", title: "Повторить (Ctrl+Shift+Z)", onclick: () => this.redo(), id: "pcRedo" }, "↷"),
       h("span", { class: "pc-sep" }),
-      h("button", { class: "pc-btn ghost small", type: "button", title: "Уменьшить (Ctrl+−)", onclick: () => this.setZoom(this.zoom / 1.15) }, "−"),
+      h("button", { class: "pc-btn ghost small pc-m-hide", type: "button", title: "Уменьшить (Ctrl+−)", onclick: () => this.setZoom(this.zoom / 1.15) }, "−"),
       this.zoomLabel,
-      h("button", { class: "pc-btn ghost small", type: "button", title: "Увеличить (Ctrl++)", onclick: () => this.setZoom(this.zoom * 1.15) }, "+"),
+      h("button", { class: "pc-btn ghost small pc-m-hide", type: "button", title: "Увеличить (Ctrl++)", onclick: () => this.setZoom(this.zoom * 1.15) }, "+"),
       h("span", { class: "pc-sep" }),
-      h("button", { class: "pc-btn ghost", type: "button", title: "Горячие клавиши", onclick: () => this.showHotkeys() }, "⌨"),
+      h("button", { class: "pc-btn ghost pc-m-hide", type: "button", title: "Горячие клавиши", onclick: () => this.showHotkeys() }, "⌨"),
       this.tool.aiType ? bridgeMenu({ typeId: this.tool.aiType }) : null,
-      h("button", { class: "pc-btn", type: "button", onclick: () => this.preview() }, "👁 Просмотр"),
-      h("div", { class: "pc-dropdown" }, h("button", { class: "pc-btn primary", type: "button", onclick: e => e.currentTarget.parentElement.classList.toggle("open") }, "⬇ Экспорт"), exportMenu)
+      h("button", { class: "pc-btn", type: "button", title: "Просмотр", onclick: () => this.preview() }, "👁", h("span", { class: "pc-m-hide" }, " Просмотр")),
+      h("div", { class: "pc-dropdown" }, h("button", { class: "pc-btn primary", type: "button", onclick: e => e.currentTarget.parentElement.classList.toggle("open") }, "⬇", h("span", { class: "pc-m-hide" }, " Экспорт")), exportMenu)
     );
     document.addEventListener("click", e => { if (!e.target.closest(".pc-dropdown")) $$(".pc-dropdown.open").forEach(d => d.classList.remove("open")); });
 
     this.pagesList = h("div", { class: "pc-pages-list" });
+    const sheetClose = () => h("button", { class: "pc-sheet-close pc-m-only", type: "button", title: "Закрыть", onclick: () => this.openSheet(null) }, "✕");
     const left = h("aside", { class: "pc-left" },
-      h("div", { class: "pc-panel-head" }, h("strong", {}, "Страницы"), h("span", { class: "pc-muted", id: "pcPageCount" })),
+      h("div", { class: "pc-panel-head" }, h("strong", {}, "Страницы"), h("span", { class: "pc-muted", id: "pcPageCount" }), sheetClose()),
       this.pagesList,
       h("button", { class: "pc-btn primary wide", type: "button", onclick: () => this.addPageDialog() }, "＋ Добавить страницу")
     );
 
     const addBtn = (label, title, fn) => h("button", { class: "pc-tool", type: "button", title, onclick: fn }, label);
     const tools = h("div", { class: "pc-tools" },
+      h("div", { class: "pc-panel-head pc-m-only" }, h("strong", {}, "Добавить на страницу"), sheetClose()),
       addBtn("T Текст", "Добавить текст", () => this.addElement("text")),
       addBtn("🖼 Картинка", "Загрузить картинку", () => this.addImage()),
       this.hasTool("shape") ? addBtn("▭ Фигура", "Плашка, круг или полоса", () => this.addElement("shape")) : null,
@@ -135,13 +137,30 @@ class Editor {
     this.overlay = h("div", { class: "pc-overlay", style: `width:${this.W}px;height:${this.H}px` });
     this.zoomBox = h("div", { class: "pc-zoombox" }, this.pageHost, this.overlay);
     this.stage = h("div", { class: "pc-stage" }, h("div", { class: "pc-stage-inner" }, this.zoomBox));
+    tools.addEventListener("click", e => {
+      if (!this.isPhone() || !e.target.closest(".pc-tool")) return;
+      setTimeout(() => this.openSheet(this.selected.length ? "props" : null), 0);
+    });
     const center = h("main", { class: "pc-center" }, tools, this.stage);
 
     this.tabs = h("div", { class: "pc-tabs" });
     this.panel = h("div", { class: "pc-panel" });
-    const right = h("aside", { class: "pc-right" }, this.tabs, this.panel);
+    const right = h("aside", { class: "pc-right" }, h("div", { class: "pc-right-head" }, this.tabs, sheetClose()), this.panel);
 
-    this.root.append(top, h("div", { class: "pc-workspace" }, left, center, right));
+    // phone: a bar at the bottom opens the panels as sheets under the page (see creative.css «phone»)
+    this.pageLabel = h("span", { class: "pc-nav-page" });
+    const navBtn = (sheet, icon, label) => h("button", { type: "button", dataset: { sheet }, onclick: () => this.openSheet(this.sheet === sheet ? null : sheet) }, h("b", {}, icon), h("span", {}, label));
+    this.mobNav = h("nav", { class: "pc-mobnav" },
+      h("button", { type: "button", class: "pc-nav-arrow", title: "Предыдущая страница", onclick: () => this.pageIndex > 0 && this.goPage(this.pageIndex - 1) }, "‹"),
+      navBtn("pages", "📄", "Страницы"),
+      navBtn("tools", "＋", "Добавить"),
+      navBtn("props", "⚙️", "Свойства"),
+      navBtn("layers", "🗂", "Слои"),
+      navBtn("issue", "🎨", "Стиль"),
+      h("button", { type: "button", class: "pc-nav-arrow", title: "Следующая страница", onclick: () => this.pageIndex < this.issue.pages.length - 1 && this.goPage(this.pageIndex + 1) }, "›"));
+    this.mobNav.prepend(this.pageLabel);
+
+    this.root.append(top, h("div", { class: "pc-workspace" }, left, center, right), this.mobNav);
     this.bindStage();
   }
 
@@ -156,6 +175,7 @@ class Editor {
   renderTop() {
     $("#pcTopIssue", this.root).textContent = this.tool.id === "magazine" ? ` № ${this.issue.number} · ${this.issue.date}${this.issue.title ? " · " + this.issue.title : ""}` : ` ${this.issue.title || ""}`;
     $("#pcUndo", this.root).disabled = this.history.length < 2;
+    if (this.pageLabel) this.pageLabel.textContent = `${this.pageIndex + 1} / ${this.issue.pages.length}`;
     $("#pcRedo", this.root).disabled = !this.future.length;
   }
 
@@ -211,6 +231,7 @@ class Editor {
     this.renderPages();
     this.renderCanvas();
     this.renderPanel();
+    this.renderTop();
   }
 
   movePage(from, to) {
@@ -312,7 +333,8 @@ class Editor {
 
   fitZoom() {
     const box = this.stage.getBoundingClientRect();
-    const z = Math.min((box.width - 48) / this.W, (box.height - 48) / this.H);
+    const pad = this.isPhone() ? 24 : 48;
+    const z = Math.min((box.width - pad) / this.W, (box.height - pad) / this.H);
     this.setZoom(z > 0 ? z : 0.4, true);
   }
 
@@ -332,7 +354,7 @@ class Editor {
     for (const item of items) {
       const box = h("div", { class: "pc-selection" + (item.locked ? " locked" : ""), style: `left:${item.x}px;top:${item.y}px;width:${item.w}px;height:${item.h}px;border-width:${2 / z}px;${item.rot ? `transform:rotate(${item.rot}deg);` : ""}` });
       if (items.length === 1 && !item.locked) {
-        const size = 14 / z;
+        const size = (this.touchUI ? 22 : 14) / z;
         for (const dir of ["nw", "n", "ne", "e", "se", "s", "sw", "w"]) {
           box.append(h("div", { class: "pc-handle " + dir, dataset: { dir }, style: `width:${size}px;height:${size}px;margin:${-size / 2}px;border-width:${2 / z}px` }));
         }
@@ -356,8 +378,13 @@ class Editor {
   }
 
   bindStage() {
-    this.stage.addEventListener("pointerdown", e => this.onPointerDown(e));
-    this.stage.addEventListener("contextmenu", e => this.onContextMenu(e));
+    this.bindTouch();
+    this.stage.addEventListener("pointerdown", e => { if (!this.pinch) this.onPointerDown(e); });
+    this.stage.addEventListener("contextmenu", e => {
+      // phones: our own long press opens the menu, the browser's one would open it twice
+      if (performance.now() - (this.lastTouch || 0) < 1500) { e.preventDefault(); return; }
+      this.onContextMenu(e);
+    });
     this.stage.addEventListener("wheel", e => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
@@ -366,6 +393,82 @@ class Editor {
     this.stage.addEventListener("dragover", e => { if ([...e.dataTransfer.types].includes("Files")) { e.preventDefault(); this.stage.classList.add("drop"); } });
     this.stage.addEventListener("dragleave", () => this.stage.classList.remove("drop"));
     this.stage.addEventListener("drop", e => this.onDropFiles(e));
+  }
+
+  /* ------------------------------------------------------------------ phone */
+  isPhone() { return matchMedia("(max-width: 820px)").matches; }
+
+  // Phone: one panel at a time opens as a sheet under the page («Страницы», «Добавить», «Свойства»…).
+  openSheet(name) {
+    this.sheet = name;
+    if (name) this.root.dataset.sheet = name; else delete this.root.dataset.sheet;
+    if (name && name !== "pages" && name !== "tools" && this.rightTab !== name) { this.rightTab = name; this.renderTabs(); this.renderPanel(); }
+    this.syncNav();
+    requestAnimationFrame(() => { if (this.fit) this.fitZoom(); });
+  }
+  syncNav() {
+    if (!this.mobNav) return;
+    for (const b of this.mobNav.querySelectorAll("[data-sheet]")) {
+      const id = b.dataset.sheet;
+      b.classList.toggle("active", this.sheet === id || (id === "issue" && this.sheet === "works"));
+    }
+    if (this.sheet && this.root.dataset.sheet !== this.sheet) this.root.dataset.sheet = this.sheet;
+  }
+
+  // Fingers: two fingers zoom and move the page, one finger on an empty place moves the page,
+  // a long press opens the same menu as the right mouse button.
+  bindTouch() {
+    this.touchUI = matchMedia("(pointer: coarse)").matches;
+    const stage = this.stage, pts = new Map();
+    let longTimer = null, pan = null;
+    const mid = () => { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; };
+    stage.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "touch") return;
+      this.touchUI = true;
+      this.lastTouch = performance.now();
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      clearTimeout(longTimer);
+      if (pts.size === 2) {
+        const m = mid(), rect = this.zoomBox.getBoundingClientRect();
+        this.pinch = { d0: m.d, z0: this.zoom, px: (m.x - rect.left) / this.zoom, py: (m.y - rect.top) / this.zoom };
+        pan = null;
+        return;
+      }
+      if (pts.size !== 1) return;
+      if (!e.target.closest(".pc-el, .pc-selection, .pc-handle, [contenteditable]")) pan = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop };
+      const x = e.clientX, y = e.clientY, target = e.target, id = e.pointerId;
+      longTimer = setTimeout(() => {
+        const p = pts.get(id);
+        if (!p || this.pinch || Math.hypot(p.x - x, p.y - y) > 10 || this.editingId) return;
+        pan = null;
+        // the finger lifts over the menu: that click must not press a menu item
+        const swallow = ev => { ev.preventDefault(); ev.stopPropagation(); };
+        window.addEventListener("click", swallow, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", swallow, true), 1200);
+        this.onContextMenu({ clientX: x, clientY: y + 8, target, preventDefault() {} });
+      }, 550);
+    }, true);
+    window.addEventListener("pointermove", e => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pinch && pts.size >= 2) {
+        const m = mid();
+        this.setZoom(this.pinch.z0 * m.d / this.pinch.d0);
+        const rect = this.zoomBox.getBoundingClientRect();
+        stage.scrollLeft += rect.left + this.pinch.px * this.zoom - m.x;
+        stage.scrollTop += rect.top + this.pinch.py * this.zoom - m.y;
+      } else if (pan && !this.pinch) {
+        stage.scrollLeft = pan.sl - (e.clientX - pan.x);
+        stage.scrollTop = pan.st - (e.clientY - pan.y);
+      }
+    });
+    const end = e => {
+      if (!pts.delete(e.pointerId)) return;
+      clearTimeout(longTimer);
+      if (!pts.size) { this.pinch = null; pan = null; }
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
   }
 
   hitTest(event) {
@@ -395,7 +498,7 @@ class Editor {
     // Our own double-click detection: the selection frame is redrawn on every press,
     // so the browser's dblclick event does not fire reliably.
     const now = performance.now();
-    if (!e.shiftKey && this.lastDown && this.lastDown.id === item.id && now - this.lastDown.t < 450 && Math.hypot(e.clientX - this.lastDown.x, e.clientY - this.lastDown.y) < 6) {
+    if (!e.shiftKey && this.lastDown && this.lastDown.id === item.id && now - this.lastDown.t < 450 && Math.hypot(e.clientX - this.lastDown.x, e.clientY - this.lastDown.y) < (e.pointerType === "touch" ? 24 : 6)) {
       this.lastDown = null;
       e.preventDefault();
       this.onDoubleClick(e);
@@ -422,9 +525,11 @@ class Editor {
       return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
     };
     const move = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (this.pinch) { origin.forEach(o => { o.i.x = o.x; o.i.y = o.y; this.paintGeometry(o.i); }); moved = false; return; }
       const p = this.toPage(ev);
       let dx = p.x - start.x, dy = p.y - start.y;
-      if (!moved && Math.hypot(dx, dy) * this.zoom < 3) return;
+      if (!moved && Math.hypot(dx, dy) * this.zoom < (e.pointerType === "touch" ? 8 : 3)) return;
       moved = true;
       if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
       origin.forEach(o => { o.i.x = o.x + dx; o.i.y = o.y + dy; });
@@ -438,12 +543,15 @@ class Editor {
       origin.forEach(o => { o.i.x = Math.round(o.i.x); o.i.y = Math.round(o.i.y); this.paintGeometry(o.i); });
       this.renderOverlay(guides);
     };
-    const up = () => {
+    const up = ev => {
+      if (ev.pointerId !== e.pointerId) return;
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       this.renderOverlay();
       if (moved) { this.commit({ canvas: false }); this.renderPanel(); }
     };
+    window.addEventListener("pointercancel", up);
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   }
@@ -481,6 +589,7 @@ class Editor {
     const o = { x: item.x, y: item.y, w: item.w, h: item.h, rot: item.rot || 0 };
     const ratio = o.w / o.h;
     const move = ev => {
+      if (ev.pointerId !== e.pointerId || this.pinch) return;
       const p = this.toPage(ev);
       if (dir === "rot") {
         const cx = o.x + o.w / 2, cy = o.y + o.h / 2;
@@ -522,13 +631,16 @@ class Editor {
       else this.paintGeometry(item);
       this.renderOverlay(guides);
     };
-    const up = () => {
+    const up = ev => {
+      if (ev.pointerId !== e.pointerId) return;
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       this.commit();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   }
 
   /* ------------------------------------------------------------------ right-click menus */
@@ -1021,10 +1133,12 @@ class Editor {
   renderTabs() {
     const tabs = [["props", "Свойства"], ["layers", "Слои"], ["issue", "Оформление"], this.tool.features.works ? ["works", "Работы"] : null].filter(Boolean);
     this.tabs.innerHTML = "";
-    for (const [id, label] of tabs) this.tabs.append(h("button", { type: "button", class: this.rightTab === id ? "active" : "", onclick: () => { this.rightTab = id; this.renderTabs(); this.renderPanel(); } }, label));
+    for (const [id, label] of tabs) this.tabs.append(h("button", { type: "button", class: this.rightTab === id ? "active" : "", onclick: () => { this.rightTab = id; if (this.sheet) this.sheet = id; this.renderTabs(); this.renderPanel(); } }, label));
+    this.syncNav();
   }
 
   renderPanel() {
+    this.mobNav?.classList.toggle("has-sel", this.selected.length > 0);
     if (this.editingId && this.rightTab === "props" && this.panel.childElementCount) return;
     const scroll = this.panel.scrollTop;
     this.panel.innerHTML = "";

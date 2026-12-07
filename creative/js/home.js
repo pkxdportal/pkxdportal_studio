@@ -153,7 +153,7 @@ function newToolDialog(tool) {
         h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
     };
     drawThemes();
-    body.append(
+    body.append(...[
       row("Название", title),
       size ? row("Размер карточек", size) : null,
       lang ? row("Язык правил", lang) : null,
@@ -161,7 +161,7 @@ function newToolDialog(tool) {
       h("div", { class: "pc-row end" }, h("button", { class: "pc-btn primary", type: "button", onclick: () => {
         const [w, hh] = size ? size.value.split("x").map(Number) : [tool.size.w, tool.size.h];
         close({ title: title.value.trim(), themeId, size: { w, h: hh }, lang: lang ? lang.value : "ru" });
-      } }, "Создать")));
+      } }, "Создать"))].filter(Boolean));
   }, { wide: true });
 }
 
