@@ -296,12 +296,62 @@ kbd { background: var(--panel-2); border: 1px solid var(--line-2); border-radius
   .pc-workspace { grid-template-columns: 150px minmax(0, 1fr) 290px; }
   .pc-page-card .pc-thumb { transform: scale(.85); transform-origin: top center; }
 }
+.pc-right-head { display: flex; align-items: center; gap: 6px; }
+.pc-right-head .pc-tabs { flex: 1; min-width: 0; }
+.pc-m-only, .pc-mobnav { display: none; }
+
+/* ---------------- phone: page on the whole screen, panels open from the bar at the bottom ---------------- */
 @media (max-width: 820px) {
-  .pc-editor { height: auto; min-height: 100vh; overflow: visible; }
-  .pc-workspace { grid-template-columns: 1fr; }
-  .pc-left { order: 2; } .pc-center { order: 1; height: 72vh; } .pc-right { order: 3; }
-  .pc-pages-list { flex-direction: row; overflow-x: auto; }
+  .pc-m-only { display: inline-flex; }
+  .pc-m-hide { display: none !important; }
+  .pc-editor { height: 100vh; height: 100dvh; overflow: hidden; touch-action: manipulation; }
+  .pc-topbar { gap: 4px; padding: 6px 8px; overflow-x: auto; }
+  .pc-top-title, .pc-save-state, .pc-topbar .pc-sep { display: none; }
+  .pc-topbar .pc-btn { min-height: 40px; padding: 8px 12px; flex: none; }
+  .pc-topbar .pc-back { font-size: 20px; padding: 6px 12px; }
+  .pc-menu { position: fixed; left: 8px; right: 8px; top: 54px; min-width: 0; max-height: 70dvh; overflow-y: auto; }
+  .pc-menu button { padding: 13px 12px; font-size: 15px; }
+
+  .pc-workspace { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .pc-center { order: 1; flex: 1; min-height: 0; }
+  .pc-stage { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .pc-stage-inner { padding: 12px; }
+
+  /* sheets */
+  .pc-left, .pc-right, .pc-tools { order: 2; display: none; flex: none; border: 0; border-top: 1px solid var(--line-2); border-radius: 18px 18px 0 0; background: var(--panel); box-shadow: 0 -14px 40px rgba(0,0,0,.5); padding: 8px 12px 10px; }
+  .pc-right { height: 42dvh; }
+  .pc-editor[data-sheet="pages"] .pc-left,
+  .pc-editor[data-sheet="props"] .pc-right, .pc-editor[data-sheet="layers"] .pc-right,
+  .pc-editor[data-sheet="issue"] .pc-right, .pc-editor[data-sheet="works"] .pc-right { display: flex; }
+  .pc-editor[data-sheet="tools"] .pc-tools { display: grid; }
+  .pc-sheet-close { margin-left: auto; flex: none; width: 38px; height: 38px; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); font-size: 16px; cursor: pointer; }
+  .pc-panel-head { gap: 8px; }
+
+  .pc-tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: 42dvh; overflow-y: auto; }
+  .pc-tools .pc-panel-head { display: flex; grid-column: 1 / -1; }
+  .pc-tools .pc-fill { display: none; }
+  .pc-tool { white-space: normal; text-align: center; padding: 14px 6px; min-height: 58px; font-size: 14px; border-radius: 14px; }
+  .pc-tools .pc-check { justify-content: center; padding: 10px 4px; }
+
+  .pc-pages-list { flex-direction: row; overflow-x: auto; overflow-y: hidden; flex: none; padding-bottom: 6px; }
   .pc-page-card { flex: none; }
-  .pc-topbar { flex-wrap: wrap; }
+  .pc-page-actions button { width: 34px; height: 34px; font-size: 15px; }
+
+  .pc-tabs button { padding: 10px 4px; font-size: 14px; }
+  .pc-panel input, .pc-panel select, .pc-panel textarea { font-size: 16px; } /* no auto-zoom on iPhone */
+
+  /* bottom bar */
+  .pc-mobnav { display: flex; order: 3; flex: none; align-items: stretch; gap: 2px; background: #0e0b1c; border-top: 1px solid var(--line); padding: 4px 4px max(4px, env(safe-area-inset-bottom)); }
+  .pc-mobnav button { position: relative; flex: 1; min-width: 0; border: 0; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 0; font-size: 10.5px; border-radius: 12px; cursor: pointer; }
+  .pc-mobnav button b { font-size: 21px; line-height: 1; font-weight: 400; }
+  .pc-mobnav button.active { color: var(--text); background: var(--panel-2); }
+  .pc-mobnav.has-sel button[data-sheet="props"]::after { content: ""; position: absolute; top: 5px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .pc-mobnav .pc-nav-arrow { flex: 0 0 30px; font-size: 26px; color: var(--text); }
+  .pc-nav-page { flex: 0 0 38px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+
+  .pc-ctx { min-width: 250px; max-height: 80dvh; overflow-y: auto; }
+  .pc-ctx button { padding: 12px; font-size: 15px; }
+  .pc-ctx kbd { display: none; }
   .pc-work-form, .pc-grid3 { grid-template-columns: 1fr; }
+}
 }
