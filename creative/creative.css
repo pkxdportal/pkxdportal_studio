@@ -355,3 +355,12 @@ kbd { background: var(--panel-2); border: 1px solid var(--line-2); border-radius
   .pc-work-form, .pc-grid3 { grid-template-columns: 1fr; }
 }
 }
+
+/* «Посты»: what to create */
+.pc-kind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pc-kind-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 18px; border-radius: 16px; border: 2px solid var(--line-2); background: var(--panel-2); color: var(--text); cursor: pointer; font: inherit; }
+.pc-kind-card:hover { border-color: var(--accent); }
+.pc-kind-card span { font-size: 34px; }
+.pc-kind-card b { font-size: 18px; }
+.pc-kind-card small { color: var(--muted); line-height: 1.35; }
+@media (max-width: 560px) { .pc-kind-grid { grid-template-columns: 1fr; } }

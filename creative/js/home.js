@@ -12,24 +12,35 @@ export async function renderHome(root, { openIssue }) {
   root.innerHTML = "";
   const tool = currentTool();
   const all = (await store.listIssues()).map(migrateIssue);
-  const issues = all.filter(i => i.tool === tool.id);
+  const issues = all.filter(i => i.tool === tool.id || TOOLS[i.tool]?.home === tool.id);
+  const magazineIssues = issues.filter(i => i.tool === "magazine");
   document.title = `${tool.name} — PK XD PORTAL`;
   const shown = issues;
-  const nextNumber = issues.reduce((max, i) => Math.max(max, parseInt(i.number, 10) || 0), 0) + 1;
+  const nextNumber = magazineIssues.reduce((max, i) => Math.max(max, parseInt(i.number, 10) || 0), 0) + 1;
   const refresh = () => renderHome(root, { openIssue });
 
   const create = async (base = null) => {
-    const data = tool.id === "magazine" ? await newIssueDialog(issues, nextNumber, base) : await newToolDialog(tool, base);
+    if (tool.id === "magazine" && !base) {
+      const kind = await kindDialog();
+      if (!kind) return;
+      if (kind === "post") {
+        const data = await newToolDialog(TOOLS.post);
+        if (!data) return;
+        openIssue((await createToolIssue(TOOLS.post, data)).id);
+        return;
+      }
+    }
+    const data = tool.id === "magazine" ? await newIssueDialog(magazineIssues, nextNumber, base) : await newToolDialog(tool, base);
     if (!data) return;
-    const issue = tool.id === "magazine" ? await createIssue(data, issues) : await createToolIssue(tool, data, base);
+    const issue = tool.id === "magazine" ? await createIssue(data, magazineIssues) : await createToolIssue(tool, data, base);
     openIssue(issue.id);
   };
 
   const header = h("header", { class: "pc-home-head" },
     h("a", { class: "pc-btn ghost", href: "index.html" }, "← Все инструменты"),
     h("img", { class: "pc-home-badge", src: "assets/portal-badge.png", alt: "" }),
-    h("div", { class: "pc-home-brand" }, tool.id === "magazine" ? h("span", { class: "pc-logo" }, "PORTAL ", h("b", {}, "CREATIVE")) : h("span", { class: "pc-logo" }, tool.name.toUpperCase()), h("small", {}, tool.subtitle)),
-    h("nav", { class: "pc-tool-switch" }, Object.values(TOOLS).map(t => h("a", { href: t.id === "magazine" ? "creative.html" : `creative.html?tool=${t.id}`, class: t.id === tool.id ? "active" : "" }, `${t.icon} ${t.name === "PORTAL CREATIVE" ? "Журнал" : t.name}`))),
+    h("div", { class: "pc-home-brand" }, h("span", { class: "pc-logo" }, (tool.id === "magazine" ? "Посты" : tool.name).toUpperCase()), h("small", {}, tool.subtitle)),
+    h("nav", { class: "pc-tool-switch" }, Object.values(TOOLS).filter(t => !t.hidden).map(t => h("a", { href: t.id === "magazine" ? "creative.html" : `creative.html?tool=${t.id}`, class: t.id === tool.id ? "active" : "" }, `${t.id === "magazine" ? "📝" : t.icon} ${t.id === "magazine" ? "Посты" : t.name}`))),
     h("span", { class: "pc-fill" }),
     tool.aiType ? bridgeMenu({ typeId: tool.aiType }) : null,
     h("button", { class: "pc-btn", type: "button", title: "Файл проекта .pkxdp (или старый .zip), файл от ИИ .json", onclick: () => pickAndImport() }, "⬆ Импорт проекта"),
@@ -40,8 +51,10 @@ export async function renderHome(root, { openIssue }) {
   await Promise.all(shown.map(prepareAssets));
   for (const issue of shown) {
     const cover = issue.pages.length ? scaledPage(renderPage(issue, 0, "view"), 216) : h("div", { class: "pc-thumb empty" }, "Нет страниц");
-    const info = tool.id === "magazine"
-      ? [h("b", {}, `№ ${issue.number} · ${issue.date}`), h("span", {}, issue.title || "Без заголовка")]
+    const info = issue.tool === "magazine"
+      ? [h("b", {}, `📖 Creative Portal № ${issue.number} · ${issue.date}`), h("span", {}, issue.title || "Без заголовка")]
+      : issue.tool === "post"
+      ? [h("b", {}, `📝 ${issue.title || "Пост"}`), h("span", {}, `${issue.size.w} × ${issue.size.h} · ${issue.date || ""}`)]
       : [h("b", {}, issue.title || "Без названия"), h("span", {}, `${issue.size.w} × ${issue.size.h}${issue.tool === "rules" ? (issue.lang === "en" ? " · English" : " · русский") : ""}`)];
     const action = (label, fn, cls = "") => h("button", { class: "pc-btn small " + cls, type: "button", onclick: e => { e.stopPropagation(); fn(); } }, label);
     grid.append(h("article", { class: "pc-issue-card", tabindex: "0", onclick: () => openIssue(issue.id), onkeydown: e => { if (e.key === "Enter") openIssue(issue.id); } },
@@ -56,13 +69,13 @@ export async function renderHome(root, { openIssue }) {
           Object.assign(copy, { id: uid("issue_"), title: (issue.title || "Выпуск") + " (копия)", createdAt: Date.now(), updatedAt: Date.now() });
           await store.putIssue(copy); toast("Копия создана"); refresh();
         }),
-        tool.id === "magazine" ? action("На основе →", () => create(issue)) : null,
+        issue.tool === "magazine" ? action("На основе →", () => create(issue)) : null,
         action("🗑", async () => {
-          const what = tool.id === "magazine" ? `выпуск № ${issue.number}${issue.title ? " «" + issue.title + "»" : ""}` : `«${issue.title || "Без названия"}»`;
+          const what = issue.tool === "magazine" ? `выпуск № ${issue.number}${issue.title ? " «" + issue.title + "»" : ""}` : `«${issue.title || "Без названия"}»`;
           if (!await confirmBox(`Удалить ${what}? Это нельзя отменить. Если сомневаешься, сначала скачай файл проекта в редакторе.`, "Удалить навсегда", true)) return;
           await store.deleteIssue(issue.id);
           await store.collectGarbage();
-          toast("Выпуск удалён"); refresh();
+          toast("Удалено"); refresh();
         }, "danger"))));
   }
 
@@ -74,6 +87,16 @@ export async function renderHome(root, { openIssue }) {
     shown.length ? grid : h("div", { class: "pc-empty" }, h("p", {}, issues.length ? "Здесь пока пусто." : tool.empty), h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel)),
     h("footer", { class: "pc-home-foot pc-muted" }, usage ? `Занято в браузере: ${formatBytes(usage.usage)} из ${formatBytes(usage.quota)}` : ""));
   store.persist();
+}
+
+// «Посты»: an ordinary post or a Creative Portal issue.
+function kindDialog() {
+  return modal("Что создаём?", (body, close) => {
+    const card = (kind, icon, title, text) => h("button", { type: "button", class: "pc-kind-card", onclick: () => close(kind) }, h("span", {}, icon), h("b", {}, title), h("small", {}, text));
+    body.append(h("div", { class: "pc-kind-grid" },
+      card("post", "📝", "Обычный пост", "Одна или несколько картинок для канала: анонс, новость, объявление."),
+      card("issue", "📖", "Выпуск Creative Portal", "Журнал из работ участников: обложка, содержание, рубрики, галереи.")));
+  });
 }
 
 function newIssueDialog(issues, nextNumber, base) {
@@ -142,7 +165,7 @@ async function createIssue(data, issues) {
 function newToolDialog(tool) {
   return modal(tool.newLabel, (body, close) => {
     let themeId = tool.theme;
-    const title = h("input", { type: "text", value: tool.id === "rules" ? "Правила чатов" : tool.id === "chests" ? "Сундуки" : tool.id === "spoiler" ? "Спойлеры" : "Аватарка", maxlength: 60 });
+    const title = h("input", { type: "text", value: { rules: "Правила чатов", chests: "Сундуки", spoiler: "Спойлеры", post: "Пост" }[tool.id] || "Аватарка", maxlength: 60 });
     const size = tool.sizes ? h("select", {}, tool.sizes.map(([w, hh, label]) => h("option", { value: `${w}x${hh}` }, label))) : null;
     const lang = tool.features.language ? h("select", {}, h("option", { value: "ru" }, "Русский"), h("option", { value: "en" }, "English")) : null;
     const row = (label, input) => h("label", { class: "pc-field" }, h("span", {}, label), input);

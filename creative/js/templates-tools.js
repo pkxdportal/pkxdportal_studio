@@ -192,7 +192,31 @@ function avatarFinish(page, size, text = "PK XD\nPORTAL") {
   );
 }
 
+// Ordinary posts: picture with a title and text, text only, or a clean page.
+function postPhoto(page, size) {
+  const W = size.w, H = size.h, sq = isSquare(size);
+  const photoH = Math.round(H * (sq ? 0.5 : 0.56));
+  page.elements.push(
+    el("image", { name: "Картинка поста", x: 60, y: 150, w: W - 120, h: photoH, radius: 32, placeholder: "Перетащи сюда картинку" }),
+    txt("Заголовок поста", 60, 150 + photoH + 36, W - 120, sq ? 90 : 120, { name: "Заголовок", font: "heading", size: sq ? 64 : 76, weight: 400, lineHeight: 1.05 }),
+    txt("Пара строк о главном.", 60, 150 + photoH + (sq ? 136 : 170), W - 120, H - photoH - (sq ? 390 : 430), { name: "Текст", size: sq ? 30 : 34, weight: 500, color: "@muted", lineHeight: 1.35 }));
+}
+function postText(page, size) {
+  const W = size.w, H = size.h;
+  page.elements.push(
+    txt("ВАЖНОЕ", 60, 170, W - 120, 40, { name: "Надзаголовок", size: 28, weight: 800, color: "@primary", letterSpacing: 5 }),
+    txt("Заголовок поста", 60, 220, W - 120, 220, { name: "Заголовок", font: "heading", size: 88, weight: 400, lineHeight: 1.05 }),
+    txt("Текст поста. Пиши коротко и по делу: что случилось, что делать и где узнать больше.", 60, 470, W - 120, H - 620, { name: "Текст", size: 38, weight: 500, color: "@muted", lineHeight: 1.4 }));
+}
+const withFrame = build => (page, size) => { page.elements.push(...brandFrame(size).filter(e => e.name !== "Номер карточки" && e.name !== "Подпись снизу")); build(page, size); };
+
 export const TOOL_TEMPLATES = {
+  post: [
+    { id: "post-photo", name: "Картинка и текст", icon: "🖼️", hint: "Большая картинка, заголовок и пара строк", build: withFrame(postPhoto) },
+    { id: "post-text", name: "Только текст", icon: "📝", hint: "Крупный заголовок и текст", build: withFrame(postText) },
+    { id: "post-brand", name: "Шапка и низ", icon: "🔮", hint: "Только значок Портала и ссылка на канал", build: (p, s) => p.elements.push(...brandFrame(s).filter(e => e.name !== "Номер карточки" && e.name !== "Подпись снизу")) },
+    { id: "blank", name: "Пустая", icon: "⬜", hint: "Чистая страница, всё собираешь сам", build: () => {} }
+  ],
   spoiler: SPOILER_TEMPLATES,
   rules: [
     { id: "rules-penalties", name: "Наказания", icon: "⚖️", hint: "Мут, варн и бан из официальных правил", build: (p, s, o) => rulesPenalties(p, s, o.lang) },

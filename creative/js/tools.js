@@ -3,11 +3,20 @@
 export const TOOLS = {
   magazine: {
     id: "magazine", name: "PORTAL CREATIVE", icon: "📖", accent: "#ffb35c",
-    homeTitle: "Выпуски журнала", aiType: "creative", subtitle: "Творческий Портал · конструктор выпусков",
-    intro: "Собирай выпуски PORTAL CREATIVE из работ участников: обложка, рубрики, галереи, эдиты, стройки и рофлы.",
-    one: "выпуск", newLabel: "Новый выпуск", back: "← Выпуски", empty: "Ещё нет ни одного выпуска.",
+    homeTitle: "Посты", aiType: "creative", subtitle: "Обычные посты и выпуски Creative Portal",
+    intro: "Обычные посты для канала и выпуски Creative Portal из работ участников. При создании выбери, что нужно.",
+    one: "выпуск", newLabel: "Новый пост", back: "← Посты", empty: "Ещё нет ни одного выпуска.",
     size: { w: 1080, h: 1350 }, sizes: null, theme: "standard",
     features: { rubrics: true, works: true, credits: true, issueMeta: true, header: true }
+  },
+  // Ordinary channel post. Lives in the «Посты» section next to Creative Portal issues.
+  post: {
+    id: "post", name: "Пост", icon: "📝", accent: "#ffb35c", hidden: true, home: "magazine",
+    homeTitle: "Посты", subtitle: "Пост для канала",
+    intro: "", one: "пост", newLabel: "Новый пост", back: "← Посты", empty: "",
+    size: { w: 1080, h: 1350 }, sizes: [[1080, 1350, "1080 × 1350 (как пост)"], [1080, 1080, "1080 × 1080 (квадрат)"], [1080, 1920, "1080 × 1920 (история)"]], theme: "portal",
+    features: {},
+    firstPages: ["post-photo"]
   },
   rules: {
     id: "rules", name: "Правила", icon: "🛡️", accent: "#ff6fd2",
@@ -49,6 +58,7 @@ export const TOOLS = {
 
 export function currentTool() {
   const id = new URLSearchParams(location.search).get("tool");
-  return TOOLS[id] || TOOLS.magazine;
+  const tool = TOOLS[id] || TOOLS.magazine;
+  return tool.home ? TOOLS[tool.home] : tool;
 }
 export const toolOf = issue => TOOLS[issue?.tool] || TOOLS.magazine;
