@@ -238,7 +238,7 @@ function firstHeading(page, issue, index) {
   return text.length > 48 ? text.slice(0, 46) + "…" : text;
 }
 
-const WATERMARK_ON_IMAGE = new Set(["spoiler", "rules", "chests"]);
+const WATERMARK_ON_IMAGE = new Set(["spoiler", "rules", "chests", "post"]);
 
 // mode: "edit" (editor canvas), "view" (thumbnails / preview), "export" (PNG)
 export function renderPage(issue, pageIndex, mode = "view") {
