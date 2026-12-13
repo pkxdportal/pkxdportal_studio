@@ -148,6 +148,7 @@ export function el(type, props) {
     link: { label: "Смотреть", url: "", color: "#ffffff", bg: "@secondary", size: 30 },
     rubric: { size: 30 },
     toc: { size: 34, color: "@text" },
+    video: { videoId: null, assetId: null, fit: "cover", posX: 50, posY: 50, zoom: 1, radius: 28, borderWidth: 0, borderColor: "@primary", shadow: true, sound: true, placeholder: "Перетащи сюда видео" },
     table: { rows: [["Что", "Сколько"], ["Пример", "1"]], header: true, stripe: true, size: 30, align: "left", color: "@text", headBg: "@primary", headColor: "#ffffff", cellBg: "@surface", radius: 20 },
     chart: { chart: "bar", data: [{ label: "Пример 1", value: 3 }, { label: "Пример 2", value: 5 }], unit: "", showValues: true, size: 26, color: "@text" }
   }[type];

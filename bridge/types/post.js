@@ -5,7 +5,7 @@ import { TABLE_FIELDS, CHART_FIELDS, DATA_RULES } from "./blocks.js";
 const emoji = { type: "string", max: 16, desc: "один эмодзи, например `🔥`" };
 const media = {
   type: "object", desc: "картинка",
-  fields: { asset: { type: "asset", required: true, desc: "id картинки из списка `assets` манифеста" } }
+  fields: { asset: { type: "asset", required: true, desc: "id картинки или видео из списка `assets` манифеста" } }
 };
 
 export const BLOCK = {
@@ -17,7 +17,7 @@ export const BLOCK = {
     text: { desc: "абзац текста", fields: { text: { type: "text", required: true, max: 1200, desc: "текст. Абзацы через `\\n`" } } },
     list: { desc: "список пунктов", fields: { items: { type: "array", required: true, min: 1, max: 12, of: { type: "string", max: 200 }, desc: "пункты списка" } } },
     photos: {
-      desc: "одна или несколько картинок в ряд (до 4)",
+      desc: "одна или несколько картинок или видео в ряд (до 4). Видео встаёт на страницу как рамка, страницу с ним Studio скачает видеофайлом",
       fields: { media: { type: "array", of: media, min: 1, max: 4, required: true, desc: "картинки" }, caption: { type: "string", max: 200, desc: "подпись под картинками" } }
     },
     quote: { desc: "цитата", fields: { text: { type: "text", required: true, max: 600, desc: "текст цитаты" }, author: { type: "string", max: 80, desc: "кто сказал" } } },
@@ -100,8 +100,8 @@ export const postType = {
     ],
     templateHints: () => [],
     assets: [
-      "Каждой картинке дай id `img1`, `img2`… и перечисли их в `assets` манифеста: `name` — имя файла, как его прислали, `description` — что на картинке.",
-      "В блоке `photos` укажи эти id в `media`: `{\"asset\": \"img1\"}`."
+      "Каждой картинке дай id `img1`, `img2`…, каждому видео — `video1`, `video2`… и перечисли их в `assets` манифеста: `name` — имя файла, как его прислали, `kind` — `image` или `video`, `description` — что на картинке или в видео.",
+      "В блоке `photos` укажи эти id в `media`: `{\"asset\": \"img1\"}` или `{\"asset\": \"video1\"}`. Видео лучше ставить одно на страницу, с заголовком и коротким текстом."
     ]
   }
 };

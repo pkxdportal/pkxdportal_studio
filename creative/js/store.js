@@ -78,6 +78,7 @@ export const store = {
       if (!value || typeof value !== "object") return;
       if (typeof value.assetId === "string") used.add(value.assetId);
       if (typeof value.originalAssetId === "string") used.add(value.originalAssetId);
+      if (typeof value.videoId === "string") used.add(value.videoId);
       for (const child of Object.values(value)) visit(child);
     };
     issues.forEach(visit);

@@ -36,7 +36,7 @@ function tableHeight(rows, w, size) {
 }
 
 // One block -> { items, need, flex, min }. "flex" blocks (photos, charts) take the free space.
-function measure(block, w, scale, photoOf, sizeOf, hintOf) {
+function measure(block, w, scale, photoOf, sizeOf, hintOf, videoOf) {
   const s = v => Math.round(v * scale);
   switch (block.kind) {
     case "heading": {
@@ -79,6 +79,11 @@ function measure(block, w, scale, photoOf, sizeOf, hintOf) {
       const refs = (block.media || []).map(m => m.asset).slice(0, 4);
       if (!refs.length) return null;
       const photos = refs.map(ref => {
+        const vid = videoOf(ref);
+        if (vid) {
+          const sz = sizeOf(vid.posterId);
+          return { item: el("video", { name: "Видео", role: "photo", x: M, y: 0, w: 100, h: 100, radius: 28, videoId: vid.videoId, assetId: vid.posterId }), ratio: sz && sz.width > 0 ? sz.width / sz.height : 16 / 9 };
+        }
         const id = photoOf(ref), sz = id ? sizeOf(id) : null;
         return { item: el("image", { name: "Фото", role: "photo", x: M, y: 0, w: 100, h: 100, radius: 28, assetId: id, placeholder: hintOf(ref) || "Перетащи сюда фото" }), ratio: sz && sz.width > 0 ? sz.width / sz.height : RATIO };
       });
@@ -93,11 +98,11 @@ function measure(block, w, scale, photoOf, sizeOf, hintOf) {
 }
 
 // Places the blocks between top and bottom. Text shrinks a little when it does not fit.
-export function stackBlocks(page, blocks, size, top, bottom, { photoOf = () => null, sizeOf = () => null, hintOf = () => "" } = {}) {
+export function stackBlocks(page, blocks, size, top, bottom, { photoOf = () => null, sizeOf = () => null, hintOf = () => "", videoOf = () => null } = {}) {
   const w = size.w - 2 * M, avail = bottom - top;
   let parts = [], scale = 1;
   for (let round = 0; round < 6; round++) {
-    parts = blocks.map(b => measure(b, w, scale, photoOf, sizeOf, hintOf)).filter(Boolean);
+    parts = blocks.map(b => measure(b, w, scale, photoOf, sizeOf, hintOf, videoOf)).filter(Boolean);
     const fixed = parts.reduce((a, p) => a + (p.flex ? p.min : p.need), 0) + GAP * Math.max(0, parts.length - 1);
     if (fixed <= avail || scale < 0.5) break;
     scale *= 0.9;

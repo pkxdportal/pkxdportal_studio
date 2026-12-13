@@ -14,6 +14,7 @@ import { postTextDialog } from "./spoiler-post.js";
 import { $, $$, h, toast, modal, confirmBox, pickFile, copyText, scaledPage, contextMenu } from "./ui.js";
 import { worksPanel, placeWork } from "./works.js";
 import { CHART_TYPES, tableFromText, tableToText, chartFromText, chartToText } from "./datavis.js";
+import { importVideoFile, posterFrom, recordPageVideo, recordFormat, hasVideo } from "./video.js";
 
 const HISTORY_LIMIT = 80;
 const SNAP = 8;
@@ -81,6 +82,7 @@ class Editor {
     const mag = this.tool.features.credits;
     const exportMenu = h("div", { class: "pc-menu" },
       h("button", { type: "button", onclick: () => this.exportCurrent() }, "🖼️ Эта страница (PNG)"),
+      this.hasTool("video") ? h("button", { type: "button", title: "Страница целиком, а видео играет внутри своей рамки", onclick: () => this.exportPageVideo() }, "🎬 Эта страница — видео") : null,
       h("button", { type: "button", onclick: () => this.exportZip() }, mag ? "📦 Весь выпуск (ZIP: PNG + авторы)" : this.tool.features.postText ? "📦 Все карточки + текст поста (ZIP)" : "📦 Все страницы (ZIP с PNG)"),
       mag ? h("button", { type: "button", onclick: () => this.showCredits() }, "👥 Список авторов и ссылок") : null,
       this.tool.id === "rules" ? h("button", { type: "button", onclick: () => this.showRulesText() }, "📋 Текст правил для Telegram") : null,
@@ -123,6 +125,7 @@ class Editor {
       h("div", { class: "pc-panel-head pc-m-only" }, h("strong", {}, "Добавить на страницу"), sheetClose()),
       addBtn("T Текст", "Добавить текст", () => this.addElement("text")),
       addBtn("🖼 Картинка", "Загрузить картинку", () => this.addImage()),
+      this.hasTool("video") ? addBtn("🎬 Видео", "Видео прямо на странице (MP4, MOV, WebM)", () => this.addVideo()) : null,
       this.hasTool("shape") ? addBtn("▭ Фигура", "Плашка, круг или полоса", () => this.addElement("shape")) : null,
       this.hasTool("decor") ? addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()) : null,
       this.hasTool("ring") ? addBtn("◯ Рамка", "Круглая рамка с градиентом и свечением", () => this.addElement("ring")) : null,
@@ -251,6 +254,7 @@ class Editor {
   hasTool(id) {
     if (id === "shape" || id === "decor") return false;
     if (id === "ring") return this.tool.id === "avatar";
+    if (id === "video") return this.tool.id === "magazine" || this.tool.id === "post";
     return !(this.tool.noTools || []).includes(id);
   }
 
@@ -650,7 +654,7 @@ class Editor {
         if (dir.includes("n")) { const s = snapTo(y, ys); if (s !== undefined) { hgt += y - s; y = s; guides.push({ axis: "h", pos: s }); } }
       }
       Object.assign(item, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(hgt) });
-      if (["image", "credit", "link", "rubric", "toc", "chart"].includes(item.type)) this.repaintItem(item);
+      if (["image", "video", "credit", "link", "rubric", "toc", "chart"].includes(item.type)) this.repaintItem(item);
       else this.paintGeometry(item);
       this.renderOverlay(guides);
     };
@@ -684,6 +688,7 @@ class Editor {
         "-",
         { icon: "T", label: "Добавить текст", action: () => this.addElement("text", { x: Math.round(at.x), y: Math.round(at.y) }) },
         { icon: "🖼", label: "Добавить картинку", action: () => this.addImage() },
+        this.hasTool("video") ? { icon: "🎬", label: "Добавить видео", action: () => this.addVideo() } : null,
         this.hasTool("decor") ? { icon: "✦", label: "Добавить украшение", action: () => this.addDecorDialog() } : null,
         { icon: "😀", label: "Вставить эмодзи", action: () => this.addEmoji({ x: Math.round(at.x), y: Math.round(at.y) }) },
         { icon: "▦", label: "Добавить таблицу", action: () => this.addElement("table") },
@@ -705,6 +710,7 @@ class Editor {
     contextMenu(e.clientX, e.clientY, [
       single?.type === "text" ? { icon: "✎", label: "Изменить текст", hint: "2× клик", action: () => this.startTextEdit(single) } : null,
       single?.type === "image" ? { icon: "🖼", label: single.assetId ? "Заменить картинку" : "Загрузить картинку", hint: "2× клик", action: () => this.replaceImage(single) } : null,
+      single?.type === "video" ? { icon: "🎬", label: single.videoId ? "Заменить видео" : "Загрузить видео", hint: "2× клик", action: () => this.replaceVideo(single) } : null,
       single?.type === "image" && single.assetId ? { icon: "⌫", label: "Убрать картинку из рамки", action: () => { single.assetId = null; this.commit(); } } : null,
       single?.type === "image" && single.assetId ? { icon: "🌄", label: "Сделать фоном страницы", action: () => { this.page.background = { ...this.page.background, mode: "image", assetId: single.assetId, opacity: 1, dim: 0 }; this.commit(); this.renderPanel(); toast("Картинка стала фоном страницы. Саму картинку можно удалить."); } } : null,
       this.tool.id === "spoiler" && single?.type === "image" && single.role === "photo" ? { icon: "🔀", label: "Порядок фото", action: () => this.photoOrderDialog() } : null,
@@ -749,6 +755,7 @@ class Editor {
     if (!item || item.locked) return;
     if (item.type === "text") this.startTextEdit(item, true);
     if (item.type === "image") this.replaceImage(item);
+    if (item.type === "video") this.replaceVideo(item);
   }
 
   startTextEdit(item, fromPointer = false) {
@@ -789,10 +796,17 @@ class Editor {
   async onDropFiles(e) {
     e.preventDefault();
     this.stage.classList.remove("drop");
-    const files = [...e.dataTransfer.files].filter(f => f.type.startsWith("image/"));
-    if (!files.length) return;
+    const all = [...e.dataTransfer.files];
+    const videos = this.hasTool("video") ? all.filter(f => f.type.startsWith("video/")) : [];
+    const files = all.filter(f => f.type.startsWith("image/"));
+    if (!files.length && !videos.length) return;
     const target = this.hitTest(e);
     const point = this.toPage(e);
+    if (videos.length) {
+      if (target?.type === "video" && videos.length === 1 && !files.length) { await this.setVideo(target, videos[0]); return; }
+      for (const file of videos) await this.addVideo(file, point);
+      if (!files.length) return;
+    }
     try {
       if (target && target.type === "image" && files.length === 1) {
         await this.setImage(target, files[0]);
@@ -869,6 +883,87 @@ class Editor {
   async replaceImage(item) {
     const file = await pickFile("image/*");
     if (file) try { await this.setImage(item, file); } catch (err) { toast(err.message, "error"); }
+  }
+
+  /* video: the frame shows a still picture (poster); «Экспорт → 🎬» records the page with the video playing */
+  async addVideo(file = null, at = null) {
+    file = file || await pickFile("video/*");
+    if (!file) return;
+    await this.busy("Загружаю видео…", async () => {
+      const { video, poster } = await importVideoFile(file);
+      await prepareAsset(poster.id);
+      const W = this.W, H = this.H;
+      const ratio = video.width && video.height ? video.width / video.height : 16 / 9;
+      let w = Math.round(W * 0.84), hgt = Math.round(w / ratio);
+      if (hgt > H * 0.7) { hgt = Math.round(H * 0.7); w = Math.round(hgt * ratio); }
+      const x = at ? Math.round(Math.min(W - w, Math.max(0, at.x - w / 2))) : Math.round((W - w) / 2);
+      const y = at ? Math.round(Math.min(H - hgt, Math.max(0, at.y - hgt / 2))) : Math.round((H - hgt) / 2);
+      const item = el("video", { videoId: video.id, assetId: poster.id, x, y, w, h: hgt, name: (file.name || "Видео").slice(0, 30) });
+      // an empty picture frame of the template takes the video instead
+      const frameIndex = at ? -1 : this.page.elements.findIndex(e => e.type === "image" && !e.assetId && !e.src && !e.hidden && !e.locked);
+      if (frameIndex >= 0) {
+        const frame = this.page.elements[frameIndex];
+        Object.assign(item, { x: frame.x, y: frame.y, w: frame.w, h: frame.h, rot: frame.rot || 0, radius: frame.radius ?? item.radius, shadow: frame.shadow ?? item.shadow, role: frame.role });
+        this.page.elements.splice(frameIndex, 1, item);
+      } else this.page.elements.push(item);
+      this.selected = [item.id];
+      this.rightTab = "props";
+      this.commit();
+      toast("Видео добавлено. Скачать страницу с видео: Экспорт → 🎬");
+    });
+  }
+
+  async setVideo(item, file) {
+    await this.busy("Загружаю видео…", async () => {
+      const { video, poster } = await importVideoFile(file);
+      await prepareAsset(poster.id);
+      Object.assign(item, { videoId: video.id, assetId: poster.id, posterTime: null, posX: 50, posY: 50, zoom: 1 });
+      this.commit();
+      this.renderPanel();
+      toast("Видео загружено");
+    });
+  }
+
+  async replaceVideo(item) {
+    const file = await pickFile("video/*");
+    if (file) await this.setVideo(item, file);
+  }
+
+  async setPosterTime(item, time) {
+    const url = await assetUrl(item.videoId);
+    if (!url) return;
+    try {
+      const poster = await posterFrom(url, time, item.name || "video");
+      await prepareAsset(poster.id);
+      item.assetId = poster.id;
+      item.posterTime = time;
+      this.commit();
+    } catch (err) { toast(err.message, "error"); }
+  }
+
+  async exportPageVideo() {
+    $$(".pc-dropdown.open").forEach(d => d.classList.remove("open"));
+    this.finishTextEdit();
+    if (!hasVideo(this.page)) { toast("На этой странице нет видео. Добавь его кнопкой «🎬 Видео».", "error"); return; }
+    if (!recordFormat()) { toast("Этот браузер не умеет записывать видео. Открой сайт в Chrome, Edge или Яндекс Браузере на компьютере.", "error"); return; }
+    const stop = new AbortController();
+    const label = h("p", {}, "Готовлю страницу…");
+    const bar = h("progress", { max: 100, value: 0, style: "width:100%" });
+    const box = h("div", { class: "pc-busy" }, h("div", {},
+      h("div", { class: "pc-spinner" }), label, bar,
+      h("small", { class: "pc-muted" }, "Видео записывается в реальном времени, поэтому это занимает столько же, сколько длится ролик. Не закрывай вкладку."),
+      h("div", { class: "pc-row end" }, h("button", { class: "pc-btn small", type: "button", onclick: () => stop.abort() }, "Остановить"))));
+    document.body.append(box);
+    try {
+      const { blob, ext } = await recordPageVideo(this.issue, this.pageIndex, {
+        signal: stop.signal,
+        onProgress: (t, total) => { label.textContent = `Записываю видео: ${Math.floor(t)} из ${Math.ceil(total)} сек…`; bar.value = Math.round(100 * t / total); }
+      });
+      download(blob, pageFileName(this.issue, this.pageIndex).replace(/\.png$/i, "") + "." + ext);
+      toast(ext === "mp4" ? "Страница сохранена видео (MP4)" : "Страница сохранена видео (WebM). Telegram его принимает.");
+    } catch (err) {
+      if (!stop.signal.aborted) { console.error(err); toast(err.message || String(err), "error"); }
+    } finally { box.remove(); }
   }
 
   // Spoiler cards: photo frames take the proportions of their pictures, text moves under them.
@@ -1245,7 +1340,7 @@ class Editor {
         h("button", { class: "pc-btn small danger", type: "button", onclick: () => this.deleteSelected() }, "🗑 Удалить"))));
       return;
     }
-    const names = { text: "Текст", image: "Картинка", shape: "Фигура", decor: "Украшение", credit: "Автор", link: "Ссылка", rubric: "Рубрика", toc: "Содержание", ring: "Рамка", table: "Таблица", chart: "Диаграмма" };
+    const names = { text: "Текст", image: "Картинка", shape: "Фигура", decor: "Украшение", credit: "Автор", link: "Ссылка", rubric: "Рубрика", toc: "Содержание", ring: "Рамка", table: "Таблица", chart: "Диаграмма", video: "Видео" };
     const f = (spec) => this.field(item, spec, repaint);
     const blocks = [];
     if (item.type === "text") {
@@ -1294,6 +1389,33 @@ class Editor {
           f({ key: "glow", label: "Свечение по контуру", type: "color", allowEmpty: true }),
           item.glow ? f({ key: "glowSize", label: "Сила свечения", type: "range", min: 4, max: 120, format: v => v + " px" }) : null,
           h("button", { class: "pc-btn small ghost", type: "button", onclick: () => { Object.assign(item, { brightness: 100, contrast: 100, saturate: 100, hue: 0, blur: 0, glow: "" }); this.commit(); } }, "Сбросить эффекты")));
+    }
+    if (item.type === "video") {
+      const pct = v => v + "%";
+      const timeField = h("input", { type: "range", min: 0, max: 100, step: 1, value: 0 });
+      const timeLabel = h("span", { class: "pc-muted" }, "");
+      if (item.videoId) store.getAsset(item.videoId).then(a => {
+        const dur = a?.duration || 0;
+        timeField.max = Math.max(0, Math.floor(dur * 10)) / 10 || 0;
+        timeField.step = 0.1;
+        timeField.value = item.posterTime ?? Math.min(1, dur * 0.1);
+        timeLabel.textContent = `${(+timeField.value).toFixed(1)} сек · длина ${dur.toFixed(1)} сек`;
+      });
+      timeField.oninput = () => { timeLabel.textContent = `${(+timeField.value).toFixed(1)} сек`; };
+      timeField.onchange = () => this.setPosterTime(item, +timeField.value);
+      blocks.push(this.section("Видео",
+        h("div", { class: "pc-row" },
+          h("button", { class: "pc-btn small primary", type: "button", onclick: () => this.replaceVideo(item) }, item.videoId ? "Заменить видео" : "Загрузить видео")),
+        item.videoId ? h("label", { class: "pc-field full" }, h("span", {}, "Кадр, который видно на странице"), timeField, timeLabel) : null,
+        f({ key: "sound", label: "Со звуком", type: "checkbox" }),
+        f({ key: "fit", label: "Как вписать", type: "select", options: [["cover", "Заполнить рамку (обрезать края)"], ["contain", "Целиком (без обрезки)"]] }),
+        f({ key: "zoom", label: "Приближение", type: "range", min: 1, max: 4, step: 0.05, format: v => Math.round(v * 100) + "%" }),
+        f({ key: "posX", label: "Сдвиг по горизонтали", type: "range", min: 0, max: 100, format: pct }),
+        f({ key: "posY", label: "Сдвиг по вертикали", type: "range", min: 0, max: 100, format: pct }),
+        h("div", { class: "pc-grid2" }, f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 600 }), f({ key: "borderWidth", label: "Рамка", type: "number", min: 0, max: 60 })),
+        f({ key: "borderColor", label: "Цвет рамки", type: "color" }),
+        h("div", { class: "pc-row wrap" }, f({ key: "shadow", label: "Тень", type: "checkbox" })),
+        h("small", { class: "pc-muted" }, "На странице видно один кадр. Чтобы получить страницу с играющим видео: Экспорт → «🎬 Эта страница — видео». В ZIP всего выпуска видео тоже попадёт отдельным файлом.")));
     }
     if (item.type === "shape") {
       blocks.push(this.section("Фигура",
@@ -1492,7 +1614,7 @@ class Editor {
 
   panelLayers() {
     const list = h("div", { class: "pc-layers" });
-    const names = { text: "T", image: "🖼", shape: "▭", decor: "✦", credit: "👤", link: "🔗", rubric: "🏷", toc: "📑", ring: "◯" };
+    const names = { text: "T", image: "🖼", shape: "▭", decor: "✦", credit: "👤", link: "🔗", rubric: "🏷", toc: "📑", ring: "◯", video: "🎬", table: "▦", chart: "📊" };
     [...this.page.elements].reverse().forEach(item => {
       const label = item.name || (item.type === "text" ? String(item.text).slice(0, 28) : item.type === "credit" ? item.nick : item.type === "link" ? item.label : item.type);
       const row = h("div", { class: "pc-layer" + (this.selected.includes(item.id) ? " on" : "") + (item.hidden ? " hidden" : ""), draggable: "true", dataset: { id: item.id } },

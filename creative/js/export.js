@@ -6,6 +6,7 @@ import { store, cachedAssetUrl } from "./store.js";
 import { writePackage } from "../../bridge/format.js";
 import { fileSlug } from "../../bridge/names.js";
 import { spoilerPost } from "./spoiler-post.js";
+import { videoFilesOf } from "./video.js";
 
 /* ---------- tiny ZIP (no compression: PNG/WebP are already compressed) ---------- */
 const CRC_TABLE = (() => {
@@ -67,7 +68,7 @@ export function download(blob, filename) {
 export function safeName(text) {
   return fileSlug(text, "vypusk");
 }
-const FILE_PREFIX = { magazine: "portal-creative", rules: "pkxd-pravila", chests: "pkxd-sunduki", avatar: "pkxd-avatarka", spoiler: "pkxd-spoilery" };
+const FILE_PREFIX = { magazine: "portal-creative", rules: "pkxd-pravila", chests: "pkxd-sunduki", avatar: "pkxd-avatarka", spoiler: "pkxd-spoilery", post: "pkxd-post" };
 export function issueBaseName(issue) {
   const tool = toolOf(issue).id;
   const tail = tool === "magazine" ? String(issue.number) : issue.title || issue.date || "";
@@ -246,6 +247,8 @@ export async function exportIssueZip(issue, onProgress) {
     const post = spoilerPost(issue);
     files.push({ name: "tekst-posta.txt", data: post.plain }, { name: "tekst-posta-telegram-html.txt", data: post.html });
   }
+  // videos go next to the pictures as they are (the page PNG shows their still frame)
+  files.push(...await videoFilesOf(issue, issueBaseName(issue)));
   return makeZip(files);
 }
 
@@ -254,6 +257,7 @@ function assetIdsOf(value, ids = new Set()) {
   if (!value || typeof value !== "object") return ids;
   if (typeof value.assetId === "string") ids.add(value.assetId);
   if (typeof value.originalAssetId === "string") ids.add(value.originalAssetId);
+  if (typeof value.videoId === "string") ids.add(value.videoId);
   for (const child of Object.values(value)) assetIdsOf(child, ids);
   return ids;
 }

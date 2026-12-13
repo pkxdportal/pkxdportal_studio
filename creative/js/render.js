@@ -217,6 +217,12 @@ function elementHtml(item, issue, pageIndex, mode) {
       const page = issue.pages[pageIndex], rubric = page && rubricOf(issue, page);
       return `<div ${attrs} style="${base}"><div class="pc-pill" style="background:${rubric ? rubric.color : theme.colors.surface};color:#111;font-family:'${theme.fonts.body}';font-size:${item.size}px;height:100%;border-radius:${item.h / 2}px;justify-content:center"><b>${rubric ? esc(rubric.emoji + " " + rubric.name) : "Рубрика не выбрана"}</b></div></div>`;
     }
+    case "video": {
+      const empty = !item.videoId;
+      const hint = empty && mode !== "export" ? `<div class="pc-img-hint" style="color:${theme.colors.muted};border-color:${hexA(theme.colors.muted, 0.45)}"><span>🎬</span>${esc(item.placeholder || "Перетащи сюда видео")}</div>` : "";
+      const badge = !empty && mode !== "export" ? `<div class="pc-video-badge">▶</div>` : "";
+      return `<div ${attrs} style="${base}${imageCss(item, theme)}">${hint}${badge}</div>`;
+    }
     case "table": {
       const surface = resolveColor(item.cellBg || "@surface", theme);
       const colors = { text: resolveColor(item.color, theme), muted: theme.colors.muted, head: resolveColor(item.headBg || "@primary", theme), headText: resolveColor(item.headColor || "#ffffff", theme), cell: hexA(surface, 0.92), cellAlt: hexA(surface, 0.62), line: hexA(theme.colors.muted, 0.18) };

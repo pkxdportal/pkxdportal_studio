@@ -369,3 +369,4 @@ kbd { background: var(--panel-2); border: 1px solid var(--line-2); border-radius
 .pc-el.pc-table { overflow: hidden; }
 .pc-el.pc-table .pc-table-grid { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; line-height: 1.2; }
 .pc-el.pc-chart { overflow: visible; }
+.pc-video-badge { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: 54px; display: flex; align-items: center; justify-content: center; padding-left: 10px; pointer-events: none; }
