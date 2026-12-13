@@ -67,6 +67,9 @@ export function recordFormat() {
   return mime ? { mime, ext: mime.startsWith("video/mp4") ? "mp4" : "webm" } : null;
 }
 
+// Can this browser make a video of a page at all?
+export const canRecordVideo = () => typeof VideoEncoder !== "undefined" || !!recordFormat();
+
 const clone = v => JSON.parse(JSON.stringify(v));
 
 // Page layers: everything under the first video, the videos, everything above them.
@@ -107,26 +110,26 @@ function drawVideo(ctx, video, item) {
   ctx.restore();
 }
 
-const bitmapOf = async blob => createImageBitmap(blob);
-
 // Records the page into a video file. onProgress(seconds, total). Returns { blob, ext }.
+// Best way: WebCodecs + mp4-muxer -> an ordinary MP4 (H.264 + AAC, index at the start), which Windows,
+// phones and Telegram open everywhere. Old browsers: MediaRecorder (its MP4 is "fragmented", some apps refuse it).
 export async function recordPageVideo(issue, pageIndex, { onProgress = () => {}, signal = null } = {}) {
-  const format = recordFormat();
-  if (!format) throw new Error("Этот браузер не умеет записывать видео. Открой сайт в Chrome, Edge или Яндекс Браузере на компьютере.");
   const { w: W, h: H } = pageSize(issue);
   const { under, over, videos } = layers(issue, pageIndex);
   if (!videos.length) throw new Error("На странице нет видео.");
-  const underImg = await bitmapOf(await renderPagePng(under, pageIndex));
-  const overImg = over ? await bitmapOf(await renderPagePng(over, pageIndex)) : null;
+  const loud = videos.filter(v => v.sound !== false);
+  const plan = await webCodecsPlan(W, H, loud.length > 0);
+  if (!plan && !recordFormat()) throw new Error("Этот браузер не умеет записывать видео. Открой сайт в Chrome, Edge или Яндекс Браузере на компьютере.");
 
+  const underImg = await createImageBitmap(await renderPagePng(under, pageIndex));
+  const overImg = over ? await createImageBitmap(await renderPagePng(over, pageIndex)) : null;
   const players = [];
   for (const item of videos) {
     const url = await assetUrl(item.videoId);
     if (!url) throw new Error("Видео не найдено в браузере. Загрузи его в рамку заново.");
-    players.push({ item, video: await loadVideo(url, { muted: false }) });
+    players.push({ item, video: await loadVideo(url, { muted: !!plan }) });
   }
   const duration = Math.min(MAX_RECORD_SECONDS, Math.max(...players.map(p => p.video.duration || 0)) || 5);
-
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
@@ -138,11 +141,128 @@ export async function recordPageVideo(issue, pageIndex, { onProgress = () => {},
   };
   for (const p of players) await seek(p.video, 0);
   draw();
+  const job = { W, H, canvas, draw, players, duration, onProgress, signal };
+  try {
+    return plan ? await encodeMp4(job, plan) : await mediaRecord(job);
+  } finally {
+    players.forEach(p => { p.video.pause(); p.video.removeAttribute("src"); p.video.load(); });
+    underImg.close?.(); overImg?.close?.();
+  }
+}
 
-  const stream = canvas.captureStream(30);
-  // sound of the videos that keep their sound
-  let audio = null;
+// Plays the videos in real time and calls frame() as they play; stops at the end or on «Остановить».
+async function playThrough({ players, duration, draw, onProgress, signal }, frame) {
+  await Promise.all(players.map(p => p.video.play().catch(() => { p.video.muted = true; return p.video.play(); })));
+  const started = performance.now();
+  await new Promise(resolve => {
+    let done = false;
+    const step = () => {
+      if (done) return;
+      const t = (performance.now() - started) / 1000;
+      draw();
+      frame(Math.min(t, duration));
+      onProgress(Math.min(t, duration), duration);
+      if (t >= duration || signal?.aborted) { done = true; clearInterval(timer); resolve(); }
+    };
+    const raf = () => { step(); if (!done) requestAnimationFrame(raf); };
+    requestAnimationFrame(raf);
+    // background tabs pause requestAnimationFrame: keep going with a timer too
+    const timer = setInterval(step, 100);
+  });
+  players.forEach(p => p.video.pause());
+  if (signal?.aborted) throw new Error("Запись остановлена.");
+}
+
+/* ---------- ordinary MP4 through WebCodecs ---------- */
+const RATE = 48000, FPS = 30;
+async function webCodecsPlan(W, H, withSound) {
+  if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return null;
+  let video = null;
+  for (const codec of ["avc1.640033", "avc1.4d0033", "avc1.420033", "avc1.640028", "avc1.42001f"]) {
+    const config = { codec, width: W, height: H, bitrate: 8e6, framerate: FPS, avc: { format: "avc" } };
+    try { if ((await VideoEncoder.isConfigSupported(config)).supported) { video = config; break; } } catch { /* next */ }
+  }
+  if (!video) return null;
+  if (!withSound) return { video, audio: null };
+  if (typeof AudioEncoder === "undefined") return null;
+  for (const [codec, mux] of [["mp4a.40.2", "aac"], ["opus", "opus"]]) {
+    const config = { codec, sampleRate: RATE, numberOfChannels: 2, bitrate: 160000 };
+    try { if ((await AudioEncoder.isConfigSupported(config)).supported) return { video, audio: { config, mux } }; } catch { /* next */ }
+  }
+  return null;
+}
+
+// The sound of all videos that keep their sound, mixed into one track.
+async function mixSound(players, duration) {
   const loud = players.filter(p => p.item.sound !== false);
+  if (!loud.length) return null;
+  const length = Math.ceil(duration * RATE);
+  const offline = new OfflineAudioContext(2, length, RATE);
+  const decoder = new AudioContext({ sampleRate: RATE });
+  let any = false;
+  for (const p of loud) {
+    const asset = await store.getAsset(p.item.videoId);
+    try {
+      const buffer = await decoder.decodeAudioData(await asset.blob.arrayBuffer());
+      const source = offline.createBufferSource();
+      source.buffer = buffer;
+      source.connect(offline.destination);
+      source.start(0);
+      any = true;
+    } catch { /* a video without sound */ }
+  }
+  decoder.close?.();
+  return any ? offline.startRendering() : null;
+}
+
+async function encodeMp4(job, plan) {
+  const { Muxer, ArrayBufferTarget } = await import("../../vendor/mp4-muxer/mp4-muxer.mjs");
+  const sound = plan.audio ? await mixSound(job.players, job.duration) : null;
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: "avc", width: job.W, height: job.H, frameRate: FPS },
+    audio: sound ? { codec: plan.audio.mux, numberOfChannels: 2, sampleRate: RATE } : undefined,
+    fastStart: "in-memory",
+    firstTimestampBehavior: "offset"
+  });
+  let failure = null;
+  const videoEncoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failure = e; } });
+  videoEncoder.configure(plan.video);
+  let made = 0;
+  const frame = t => {
+    const want = Math.floor(t * FPS);
+    while (made <= want && made < Math.ceil(job.duration * FPS)) {
+      const vf = new VideoFrame(job.canvas, { timestamp: Math.round(made * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      videoEncoder.encode(vf, { keyFrame: made % (FPS * 2) === 0 });
+      vf.close();
+      made++;
+    }
+  };
+  await playThrough(job, frame);
+  if (sound) {
+    const audioEncoder = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: e => { failure = e; } });
+    audioEncoder.configure(plan.audio.config);
+    const left = sound.getChannelData(0), right = sound.getChannelData(1), total = Math.min(sound.length, Math.ceil(made / FPS * RATE));
+    for (let i = 0; i < total; i += 1024) {
+      const n = Math.min(1024, total - i), data = new Float32Array(n * 2);
+      data.set(left.subarray(i, i + n), 0); data.set(right.subarray(i, i + n), n);
+      const ad = new AudioData({ format: "f32-planar", sampleRate: RATE, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / RATE), data });
+      audioEncoder.encode(ad); ad.close();
+    }
+    await audioEncoder.flush(); audioEncoder.close();
+  }
+  await videoEncoder.flush(); videoEncoder.close();
+  if (failure) throw new Error("Не получилось записать видео: " + (failure.message || failure));
+  muxer.finalize();
+  return { blob: new Blob([muxer.target.buffer], { type: "video/mp4" }), ext: "mp4" };
+}
+
+/* ---------- old way: MediaRecorder ---------- */
+async function mediaRecord(job) {
+  const format = recordFormat();
+  const stream = job.canvas.captureStream(FPS);
+  let audio = null;
+  const loud = job.players.filter(p => p.item.sound !== false);
   if (loud.length && typeof AudioContext !== "undefined") {
     try {
       audio = new AudioContext();
@@ -151,34 +271,19 @@ export async function recordPageVideo(issue, pageIndex, { onProgress = () => {},
       dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     } catch { audio = null; }
   }
-  players.forEach(p => { if (p.item.sound === false) p.video.muted = true; });
-
+  job.players.forEach(p => { if (p.item.sound === false) p.video.muted = true; });
   const chunks = [];
   const recorder = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: 8e6 });
   recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   const stopped = new Promise(r => { recorder.onstop = r; });
   recorder.start(500);
-  await Promise.all(players.map(p => p.video.play().catch(() => { p.video.muted = true; return p.video.play(); })));
-  const started = performance.now();
-  await new Promise(resolve => {
-    const tick = () => {
-      const t = (performance.now() - started) / 1000;
-      draw();
-      onProgress(Math.min(t, duration), duration);
-      if (t >= duration || signal?.aborted) { resolve(); return; }
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-    // background tabs pause requestAnimationFrame: keep drawing with a timer too
-    const timer = setInterval(() => { if ((performance.now() - started) / 1000 >= duration || signal?.aborted) { clearInterval(timer); resolve(); } else draw(); }, 200);
-  });
-  recorder.stop();
-  await stopped;
-  players.forEach(p => { p.video.pause(); p.video.removeAttribute("src"); p.video.load(); });
-  stream.getTracks().forEach(t => t.stop());
-  audio?.close?.();
-  underImg.close?.(); overImg?.close?.();
-  if (signal?.aborted) throw new Error("Запись остановлена.");
+  try { await playThrough(job, () => {}); }
+  finally {
+    recorder.stop();
+    await stopped;
+    stream.getTracks().forEach(t => t.stop());
+    audio?.close?.();
+  }
   return { blob: new Blob(chunks, { type: format.mime.split(";")[0] }), ext: format.ext };
 }
 
