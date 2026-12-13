@@ -364,3 +364,8 @@ kbd { background: var(--panel-2); border: 1px solid var(--line-2); border-radius
 .pc-kind-card b { font-size: 18px; }
 .pc-kind-card small { color: var(--muted); line-height: 1.35; }
 @media (max-width: 560px) { .pc-kind-grid { grid-template-columns: 1fr; } }
+
+/* tables and charts */
+.pc-el.pc-table { overflow: hidden; }
+.pc-el.pc-table .pc-table-grid { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; line-height: 1.2; }
+.pc-el.pc-chart { overflow: visible; }

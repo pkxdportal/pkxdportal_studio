@@ -3,6 +3,9 @@
 //  "creative-issue"  — a whole issue/cards project made by Studio itself (pages, elements). For backups
 //                      and moving between computers; AI does not write it.
 
+import { BLOCK as POST_BLOCK } from "./post.js";
+import { DATA_RULES } from "./blocks.js";
+
 const DEFAULT_RUBRIC_IDS = ["concepts", "edits", "arts", "wallpapers", "packs", "builds", "rofls"];
 
 export const WORK = {
@@ -27,7 +30,8 @@ export const SCHEMA = {
       title: { type: "string", max: 120, desc: "тема выпуска, например «Зимние постройки»" }
     }
   },
-  works: { type: "array", of: WORK, min: 1, max: 200, required: true, desc: "работы участников" },
+  works: { type: "array", of: WORK, min: 0, max: 200, default: [], desc: "работы участников" },
+  blocks: { type: "array", of: POST_BLOCK, max: 120, default: [], desc: "дополнительные страницы выпуска (не обязательно): таблицы, диаграммы, итоги конкурса, статистика. `page` начинает новую страницу. Встанут после содержания" },
   notes: { type: "text", max: 3000, desc: "заметки для редакции. В журнал не попадают" }
 };
 
@@ -79,7 +83,12 @@ export const creativeType = {
         "Не оценивай работы и не пиши «лучшая», «худшая».",
         "Описание — по-русски, доброжелательно и коротко.",
         "Одну работу не повторяй дважды, даже если её прислали несколько раз."
-      ]]
+      ]],
+      ["Дополнительные страницы", [
+        "Если пользователь прислал текст для выпуска (итоги конкурса, статистику, объявление), разложи его в `blocks` — это отдельные страницы выпуска. Обложку, содержание и финал Studio сделает сама: такие страницы не пиши.",
+        "Сколько страниц нужно, реши сам: одна тема — одна страница; новая страница начинается блоком `{\"kind\": \"page\"}`."
+      ]],
+      DATA_RULES
     ],
     templateHints: () => [],
     assets: [
