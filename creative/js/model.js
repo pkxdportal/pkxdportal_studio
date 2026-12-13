@@ -147,7 +147,9 @@ export function el(type, props) {
     credit: { nick: "", gameId: "", link: "", color: "@text", bg: "@primary", textColor: "#ffffff", size: 30 },
     link: { label: "Смотреть", url: "", color: "#ffffff", bg: "@secondary", size: 30 },
     rubric: { size: 30 },
-    toc: { size: 34, color: "@text" }
+    toc: { size: 34, color: "@text" },
+    table: { rows: [["Что", "Сколько"], ["Пример", "1"]], header: true, stripe: true, size: 30, align: "left", color: "@text", headBg: "@primary", headColor: "#ffffff", cellBg: "@surface", radius: 20 },
+    chart: { chart: "bar", data: [{ label: "Пример 1", value: 3 }, { label: "Пример 2", value: 5 }], unit: "", showValues: true, size: 26, color: "@text" }
   }[type];
   return { id: uid("el_"), type, name: "", ...BASE, ...defaults, ...props };
 }

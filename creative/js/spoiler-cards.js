@@ -6,6 +6,7 @@
 // Photos keep their own proportions: relayoutSpoilerPage() sizes every photo frame to its picture and puts
 // the title and the text right under the photos.
 import { el, newPage } from "./model.js";
+import { stackBlocks, dataBlocksFor } from "./post-cards.js";
 
 const BADGE = "assets/portal-badge.png";
 const M = 60;
@@ -22,7 +23,7 @@ const photo = (x, y, w, h, extra = {}) => el("image", { name: "Фото", role: 
 /* ---------- text size estimates ---------- */
 const CHAR = { body: 0.53, heading: 0.62, upper: 0.74 };
 // Greedy word wrap with an average letter width: close enough to place the next element.
-function linesOf(text, w, size, font = "body") {
+export function linesOf(text, w, size, font = "body") {
   const perLine = Math.max(6, Math.floor(w / (size * (CHAR[font] || CHAR.body))));
   let lines = 0;
   for (const part of String(text || "").split("\n")) {
@@ -37,7 +38,7 @@ function linesOf(text, w, size, font = "body") {
   }
   return Math.max(1, lines);
 }
-const textHeight = (text, w, size, lineHeight, font) => Math.ceil(linesOf(text, w, size, font) * size * lineHeight) + 6;
+export const textHeight = (text, w, size, lineHeight, font) => Math.ceil(linesOf(text, w, size, font) * size * lineHeight) + 6;
 
 // Font size so that the text fits its box (rough estimate, the editor can always change it).
 export function fitSize(text, w, h, max, min = 22, lineHeight = 1.3, font = "body") {
@@ -332,6 +333,7 @@ export function pagesFromSpoiler(content, size, { photoOf = () => null, hintOf =
     if (b.kind === "news") plan.push({ id: "news", data: withPhotos({ eyebrow, emoji: b.emoji || "", title: b.title, text: b.text || "" }, media) });
     else if (b.kind === "text") plan.push({ id: "news", data: { eyebrow, emoji: "", title: "", text: b.text, refs: [] } });
     else if (b.kind === "quote") plan.push({ id: "spoiler-quote", data: { eyebrow, text: b.text, author: b.author || "" } });
+    else if (b.kind === "table" || b.kind === "chart") plan.push({ id: "spoiler-data", data: { eyebrow, block: b, title: b.title || "" } });
     else if (b.kind === "media" && media.length) {
       // photos without their own news join the news before them (a photo card apart from its topic looks odd)
       const last = plan[plan.length - 1];
@@ -355,11 +357,24 @@ export function pagesFromSpoiler(content, size, { photoOf = () => null, hintOf =
   if (plan.length > MAX_CARDS) pairUp(Infinity);
   if (plan.length < MAX_CARDS && plan[plan.length - 1].id !== "spoiler-final") plan.push({ id: "spoiler-final", data: null });
   const pages = plan.map(({ id, data }) => {
+    if (id === "spoiler-data") return dataCard(size, data);
     if (data?.refs) { data.photos = data.refs.map(r => photoOf(r)); data.photoHints = data.refs.map(r => hintOf(r) || "Перетащи сюда фото"); }
     return buildSpoilerPage(id, size, data, sizeOf);
   });
   pages.droppedPhotos = droppedPhotos;
   return pages;
+}
+
+// A table or a chart on its own card: eyebrow frame, title, a line of text and the data.
+function dataCard(size, d) {
+  const page = newPage("spoiler-data");
+  page.showHeader = false;
+  page.showFooter = false;
+  page.elements.push(...frame(size, d.eyebrow));
+  stackBlocks(page, dataBlocksFor(d.block), size, TOP + 10, size.h - 110);
+  page.spoiler = { kind: "spoiler-data" };
+  page.title = String(d.title || (d.block.kind === "table" ? "Таблица" : "Диаграмма")).slice(0, 40);
+  return page;
 }
 
 /* ---------- cards -> post text ---------- */
@@ -400,6 +415,22 @@ export function spoilerFromIssue(issue) {
     if (kind === "spoiler-quote") { if (text) content.blocks.push({ kind: "quote", text, author: roleText(page, "author").replace(/^—\s*/, "") }); return; }
     if (kind === "spoiler-gallery") { if (text) content.blocks.push({ kind: "text", text }); return; }
     if (kind === "spoiler-final") return;
+    if (kind === "spoiler-data") {
+      // heading and text as a news, the table or chart as lines under it
+      const texts = page.elements.filter(e => e.type === "text" && !e.hidden && !e.role && !/\{page\}|t\.me\/pkxdportal/.test(e.text || ""));
+      const heading = texts.find(e => e.font === "heading");
+      const lines = [];
+      for (const e of page.elements) {
+        if (e.hidden) continue;
+        if (e.type === "text" && e !== heading && texts.includes(e)) lines.push(String(e.text || "").trim());
+        if (e.type === "table") lines.push(...(e.rows || []).slice(e.header ? 1 : 0).map(r => "• " + r.filter(Boolean).join(" — ")));
+        if (e.type === "chart") lines.push(...(e.data || []).map(d => `• ${d.label} — ${d.value}${e.unit ? (e.unit === "%" ? "%" : " " + e.unit) : ""}`));
+      }
+      const split = splitEmoji(heading ? String(heading.text || "").trim() : "");
+      if (split.title) content.blocks.push({ kind: "news", emoji: split.emoji, title: split.title, text: lines.filter(Boolean).join("\n") });
+      else if (lines.length) content.blocks.push({ kind: "text", text: lines.filter(Boolean).join("\n") });
+      return;
+    }
     const found = [newsFromPage(page, 1), newsFromPage(page, 2)].filter(Boolean);
     if (found.length) { content.blocks.push(...found); return; }
     // own cards: every visible text without a role, in order

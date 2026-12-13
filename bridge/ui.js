@@ -209,22 +209,30 @@ async function assignFiles(picked, missing, files, exact = false) {
 /* ---------- the dropdown ---------- */
 
 // opts: { typeId, getStyle?: () => style, extra?: [buttons] }
+// typeId may be a list: then instructions are offered for every type (for example «Посты»: post or issue).
 export function bridgeMenu({ typeId, getStyle = null, label = "🤖 ИИ" }) {
-  const type = getType(typeId);
+  const ids = Array.isArray(typeId) ? typeId : [typeId];
+  const type = getType(ids[0]);
   const close = () => document.querySelectorAll(".pc-dropdown.open").forEach(d => d.classList.remove("open"));
   const item = (text, fn) => h("button", { type: "button", onclick: () => { close(); fn(); } }, text);
   const style = () => getStyle ? getStyle() : null;
+  const perType = id => {
+    const t = getType(id);
+    return [
+      ids.length > 1 ? h("div", { class: "br-menu-head" }, `${t.icon} ${t.name}`) : null,
+      item("⬇ Скачать инструкции для ИИ", () => downloadInstructions(id, { style: style() })),
+      item("📋 Скопировать инструкции", () => copyInstructions(id, { style: style() })),
+      item("👀 Пример правильного файла", () => showExample(id)),
+      h("hr")];
+  };
   const menu = h("div", { class: "pc-menu" },
-    item("⬇ Скачать инструкции для ИИ", () => downloadInstructions(typeId, { style: style() })),
-    item("📋 Скопировать инструкции", () => copyInstructions(typeId, { style: style() })),
-    item("👀 Пример правильного файла", () => showExample(typeId)),
-    h("hr"),
+    ...ids.flatMap(perType),
     item("⬆ Импорт файла от ИИ (.json, .pkxdp)", () => pickAndImport()),
     item("📥 Вставить ответ ИИ (текст)", () => pasteDialog()),
     h("hr"),
     item("❔ Как это работает", () => howItWorks()),
     h("a", { href: "ai-bridge.html", class: "br-menu-link" }, "Все инструкции и словарь →"));
-  const box = h("div", { class: "pc-dropdown" }, h("button", { class: "pc-btn", type: "button", title: `AI Bridge: ${type.name}`, onclick: e => { e.stopPropagation(); const open = box.classList.contains("open"); close(); box.classList.toggle("open", !open); } }, label), menu);
+  const box = h("div", { class: "pc-dropdown" }, h("button", { class: "pc-btn", type: "button", title: `AI Bridge: ${ids.map(id => getType(id).name).join(", ")}`, onclick: e => { e.stopPropagation(); const open = box.classList.contains("open"); close(); box.classList.toggle("open", !open); } }, label), menu);
   return box;
 }
 

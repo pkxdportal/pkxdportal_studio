@@ -5,9 +5,11 @@
 // Import, checks, ZIP, instructions and the AI Bridge page then work for it without changes.
 import { spoilerType } from "./types/spoiler.js";
 import { creativeType, creativeIssueType } from "./types/creative.js";
+import { postType } from "./types/post.js";
 
 export const TYPES = {
   [spoilerType.id]: spoilerType,
+  [postType.id]: postType,
   [creativeType.id]: creativeType,
   [creativeIssueType.id]: creativeIssueType
 };

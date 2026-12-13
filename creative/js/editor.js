@@ -13,6 +13,7 @@ import { bridgeMenu } from "../../bridge/ui.js";
 import { postTextDialog } from "./spoiler-post.js";
 import { $, $$, h, toast, modal, confirmBox, pickFile, copyText, scaledPage, contextMenu } from "./ui.js";
 import { worksPanel, placeWork } from "./works.js";
+import { CHART_TYPES, tableFromText, tableToText, chartFromText, chartToText } from "./datavis.js";
 
 const HISTORY_LIMIT = 80;
 const SNAP = 8;
@@ -83,6 +84,7 @@ class Editor {
       h("button", { type: "button", onclick: () => this.exportZip() }, mag ? "📦 Весь выпуск (ZIP: PNG + авторы)" : this.tool.features.postText ? "📦 Все карточки + текст поста (ZIP)" : "📦 Все страницы (ZIP с PNG)"),
       mag ? h("button", { type: "button", onclick: () => this.showCredits() }, "👥 Список авторов и ссылок") : null,
       this.tool.id === "rules" ? h("button", { type: "button", onclick: () => this.showRulesText() }, "📋 Текст правил для Telegram") : null,
+      this.tool.id === "post" ? h("button", { type: "button", onclick: () => this.showPostCaption() }, "📝 Текст поста") : null,
       this.tool.features.postText ? h("button", { type: "button", onclick: () => { $$(".pc-dropdown.open").forEach(d => d.classList.remove("open")); postTextDialog(this); } }, "📝 Текст поста для Telegram") : null,
       h("hr"),
       h("button", { type: "button", onclick: () => this.exportProjectFile() }, "💾 Файл проекта .pkxdp (для редактирования)")
@@ -125,6 +127,8 @@ class Editor {
       this.hasTool("decor") ? addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()) : null,
       this.hasTool("ring") ? addBtn("◯ Рамка", "Круглая рамка с градиентом и свечением", () => this.addElement("ring")) : null,
       addBtn("😀 Эмодзи", "Свои эмодзи из ZIP или папки", () => this.addEmoji()),
+      addBtn("▦ Таблица", "Таблица: строки и столбцы", () => this.addElement("table")),
+      addBtn("📊 Диаграмма", "Столбики, круг, линия", () => this.addElement("chart")),
       this.tool.id === "spoiler" ? addBtn("🔀 Порядок фото", "Поменять фото местами перетаскиванием", () => this.photoOrderDialog()) : null,
       addBtn("🌄 Фон страницы", "Своя картинка фоном этой страницы", () => this.pickPageBackground()),
       this.tool.id === "magazine" ? addBtn("👤 Автор", "Ник и игровой ID автора", () => this.addElement("credit")) : null,
@@ -401,6 +405,19 @@ class Editor {
     this.stage.addEventListener("drop", e => this.onDropFiles(e));
   }
 
+  // Text under the pictures in Telegram: written by the AI or by hand, kept with the post.
+  showPostCaption() {
+    $$(".pc-dropdown.open").forEach(d => d.classList.remove("open"));
+    return modal("Текст поста", body => {
+      const area = h("textarea", { class: "pc-credits", rows: 14, placeholder: "Текст, который пойдёт под картинками в Telegram" });
+      area.value = this.issue.postCaption || "";
+      area.addEventListener("input", () => { this.issue.postCaption = area.value; clearTimeout(this.fieldTimer); this.fieldTimer = setTimeout(() => this.commit({ canvas: false }), 500); });
+      body.append(h("p", { class: "pc-muted" }, "Под картинками в Telegram помещается до 1024 символов."), area,
+        this.issue.notes ? h("p", { class: "pc-muted" }, "Заметки ИИ: " + this.issue.notes) : "",
+        h("div", { class: "pc-row end" }, h("button", { class: "pc-btn primary", type: "button", onclick: async () => toast(await copyText(area.value) ? "Скопировано" : "Не получилось скопировать") }, "📋 Копировать")));
+    }, { wide: true });
+  }
+
   /* ------------------------------------------------------------------ phone */
   isPhone() { return matchMedia("(max-width: 820px)").matches; }
 
@@ -633,7 +650,7 @@ class Editor {
         if (dir.includes("n")) { const s = snapTo(y, ys); if (s !== undefined) { hgt += y - s; y = s; guides.push({ axis: "h", pos: s }); } }
       }
       Object.assign(item, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(hgt) });
-      if (item.type === "image" || item.type === "credit" || item.type === "link" || item.type === "rubric" || item.type === "toc") this.repaintItem(item);
+      if (["image", "credit", "link", "rubric", "toc", "chart"].includes(item.type)) this.repaintItem(item);
       else this.paintGeometry(item);
       this.renderOverlay(guides);
     };
@@ -669,6 +686,8 @@ class Editor {
         { icon: "🖼", label: "Добавить картинку", action: () => this.addImage() },
         this.hasTool("decor") ? { icon: "✦", label: "Добавить украшение", action: () => this.addDecorDialog() } : null,
         { icon: "😀", label: "Вставить эмодзи", action: () => this.addEmoji({ x: Math.round(at.x), y: Math.round(at.y) }) },
+        { icon: "▦", label: "Добавить таблицу", action: () => this.addElement("table") },
+        { icon: "📊", label: "Добавить диаграмму", action: () => this.addElement("chart") },
         { icon: "🌄", label: this.page.background?.mode === "image" ? "Заменить фон страницы" : "Свой фон страницы", action: () => this.pickPageBackground() },
         this.page.background?.mode === "image" ? { icon: "⌫", label: "Убрать фон страницы", action: () => { this.page.background = { mode: "theme" }; this.commit(); this.renderPanel(); } } : null,
         this.tool.id === "spoiler" ? { icon: "🔀", label: "Порядок фото", action: () => this.photoOrderDialog() } : null,
@@ -802,7 +821,9 @@ class Editor {
       link: { label: "▶ Смотреть", url: "https://t.me/", x: 60, y: 1100 },
       rubric: { x: 60, y: 140, w: 380, h: 60 },
       decor: { x: 440, y: 575, w: 200, h: 200 },
-      ring: { x: 40, y: 40, w: Math.min(this.W, this.H) - 80, h: Math.min(this.W, this.H) - 80 }
+      ring: { x: 40, y: 40, w: Math.min(this.W, this.H) - 80, h: Math.min(this.W, this.H) - 80 },
+      table: { x: 60, y: Math.round(this.H * 0.3), w: this.W - 120, h: 260 },
+      chart: { x: 90, y: Math.round(this.H * 0.3), w: this.W - 180, h: Math.round(Math.min(this.H * 0.45, 620)) }
     }[type] || {};
     const item = el(type, { ...defaults, ...props });
     if (type === "credit") Object.assign(item, { w: 520, h: 64 });
@@ -1224,7 +1245,7 @@ class Editor {
         h("button", { class: "pc-btn small danger", type: "button", onclick: () => this.deleteSelected() }, "🗑 Удалить"))));
       return;
     }
-    const names = { text: "Текст", image: "Картинка", shape: "Фигура", decor: "Украшение", credit: "Автор", link: "Ссылка", rubric: "Рубрика", toc: "Содержание", ring: "Рамка" };
+    const names = { text: "Текст", image: "Картинка", shape: "Фигура", decor: "Украшение", credit: "Автор", link: "Ссылка", rubric: "Рубрика", toc: "Содержание", ring: "Рамка", table: "Таблица", chart: "Диаграмма" };
     const f = (spec) => this.field(item, spec, repaint);
     const blocks = [];
     if (item.type === "text") {
@@ -1312,6 +1333,37 @@ class Editor {
         f({ key: "size", label: "Размер текста", type: "number", min: 12, max: 80 }),
         f({ key: "bg", label: "Фон кнопки", type: "color" }),
         f({ key: "color", label: "Цвет текста", type: "color" })));
+    }
+    if (item.type === "table") {
+      const area = h("textarea", { rows: 7 });
+      area.value = tableToText(item.rows);
+      area.addEventListener("input", () => { item.rows = tableFromText(area.value); repaint(); clearTimeout(this.fieldTimer); this.fieldTimer = setTimeout(() => this.commit({ canvas: false }), 500); });
+      blocks.push(this.section("Таблица",
+        h("label", { class: "pc-field" }, h("span", {}, "Строки таблицы: одна строка — одна строчка, ячейки через «|»"), area),
+        h("div", { class: "pc-row wrap" }, f({ key: "header", label: "Первая строка — шапка", type: "checkbox" }), f({ key: "stripe", label: "Полоски", type: "checkbox" })),
+        h("div", { class: "pc-grid2" },
+          f({ key: "size", label: "Размер текста", type: "number", min: 12, max: 80 }),
+          f({ key: "align", label: "Числа и текст", type: "select", options: [["left", "Слева"], ["center", "По центру"], ["right", "Справа"]] }),
+          f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 60 })),
+        f({ key: "headBg", label: "Цвет шапки", type: "color" }),
+        f({ key: "headColor", label: "Текст шапки", type: "color" }),
+        f({ key: "cellBg", label: "Фон ячеек", type: "color" }),
+        f({ key: "color", label: "Текст ячеек", type: "color" }),
+        h("small", { class: "pc-muted" }, "Если таблица не влезает, потяни рамку вниз или уменьши размер текста.")));
+    }
+    if (item.type === "chart") {
+      const area = h("textarea", { rows: 7 });
+      area.value = chartToText(item.data);
+      area.addEventListener("input", () => { item.data = chartFromText(area.value); repaint(); clearTimeout(this.fieldTimer); this.fieldTimer = setTimeout(() => this.commit({ canvas: false }), 500); });
+      blocks.push(this.section("Диаграмма",
+        f({ key: "chart", label: "Вид", type: "select", options: CHART_TYPES }),
+        h("label", { class: "pc-field" }, h("span", {}, "Данные: одна строка — «Название: число»"), area),
+        h("div", { class: "pc-grid2" },
+          f({ key: "unit", label: "Единица (%, шт., монет)", placeholder: "%" }),
+          f({ key: "size", label: "Размер текста", type: "number", min: 12, max: 80 })),
+        f({ key: "showValues", label: "Показывать числа", type: "checkbox" }),
+        f({ key: "color", label: "Цвет подписей", type: "color" }),
+        h("small", { class: "pc-muted" }, "Цвета столбиков и долей берутся из оформления (вкладка «Оформление»).")));
     }
     if (item.type === "rubric") blocks.push(this.section("Рубрика", h("p", { class: "pc-muted" }, "Показывает рубрику этой страницы. Сменить рубрику: сними выделение и выбери её в настройках страницы."), f({ key: "size", label: "Размер текста", type: "number", min: 12, max: 80 })));
     if (item.type === "toc") blocks.push(this.section("Содержание", h("p", { class: "pc-muted" }, "Собирается само из страниц выпуска. Название строки берётся из «Названия для содержания» в настройках страницы или из её заголовка."), f({ key: "size", label: "Размер текста", type: "number", min: 14, max: 60 }), f({ key: "color", label: "Цвет", type: "color" })));

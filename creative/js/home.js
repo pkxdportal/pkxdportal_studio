@@ -42,7 +42,7 @@ export async function renderHome(root, { openIssue }) {
     h("div", { class: "pc-home-brand" }, h("span", { class: "pc-logo" }, (tool.id === "magazine" ? "Посты" : tool.name).toUpperCase()), h("small", {}, tool.subtitle)),
     h("nav", { class: "pc-tool-switch" }, Object.values(TOOLS).filter(t => !t.hidden).map(t => h("a", { href: t.id === "magazine" ? "creative.html" : `creative.html?tool=${t.id}`, class: t.id === tool.id ? "active" : "" }, `${t.id === "magazine" ? "📝" : t.icon} ${t.id === "magazine" ? "Посты" : t.name}`))),
     h("span", { class: "pc-fill" }),
-    tool.aiType ? bridgeMenu({ typeId: tool.aiType }) : null,
+    tool.aiType ? bridgeMenu({ typeId: tool.id === "magazine" ? ["post", tool.aiType] : tool.aiType }) : null,
     h("button", { class: "pc-btn", type: "button", title: "Файл проекта .pkxdp (или старый .zip), файл от ИИ .json", onclick: () => pickAndImport() }, "⬆ Импорт проекта"),
     h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel));
 

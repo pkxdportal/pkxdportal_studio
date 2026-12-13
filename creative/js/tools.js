@@ -11,7 +11,7 @@ export const TOOLS = {
   },
   // Ordinary channel post. Lives in the «Посты» section next to Creative Portal issues.
   post: {
-    id: "post", name: "Пост", icon: "📝", accent: "#ffb35c", hidden: true, home: "magazine",
+    id: "post", name: "Пост", icon: "📝", accent: "#ffb35c", hidden: true, home: "magazine", aiType: "post",
     homeTitle: "Посты", subtitle: "Пост для канала",
     intro: "", one: "пост", newLabel: "Новый пост", back: "← Посты", empty: "",
     size: { w: 1080, h: 1350 }, sizes: [[1080, 1350, "1080 × 1350 (как пост)"], [1080, 1080, "1080 × 1080 (квадрат)"], [1080, 1920, "1080 × 1920 (история)"]], theme: "portal",

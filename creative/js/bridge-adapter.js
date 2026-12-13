@@ -2,11 +2,47 @@
 //   "creative"       - works from an AI: added to "Работы участников"; with issue data a new issue is created
 //   "creative-issue" - a whole project made by Studio (.pkxdp or the old project ZIP): a NEW copy is created
 //   "spoiler"        - spoiler from an AI: cards are built (cover, one card per news with its photos, quotes)
+//   "post"           - ordinary post from an AI: the AI chose the pages, blocks are stacked on each page
 import { store, uid, importImageFile } from "./store.js";
 import { newIssue, migrateIssue, DEFAULT_RUBRICS, today } from "./model.js";
 import { buildPage } from "./templates.js";
 import { TOOLS } from "./tools.js";
 import { pagesFromSpoiler } from "./spoiler-cards.js";
+import { pagesFromPost } from "./post-cards.js";
+
+// Pictures of an AI file -> creative assets. Videos and other files are skipped.
+async function importPictures(files) {
+  const photos = new Map(), sizes = new Map();
+  let skipped = 0;
+  for (const [ref, file] of files) {
+    if (!file.mime.startsWith("image/")) { skipped++; continue; }
+    try {
+      const asset = await importImageFile(new File([file.bytes], file.name || ref, { type: file.mime }));
+      photos.set(ref, asset.id);
+      sizes.set(asset.id, { width: asset.width, height: asset.height });
+    } catch { skipped++; }
+  }
+  return { photos, sizes, skipped };
+}
+const layoutOptions = (report, { photos, sizes }) => {
+  const info = new Map(report.assets.map(a => [a.id, a]));
+  return {
+    photoOf: ref => photos.get(ref) || null,
+    sizeOf: id => sizes.get(id) || null,
+    hintOf: ref => { const a = info.get(ref); return a ? [a.name, a.description].filter(Boolean).join(": ").slice(0, 80) : ""; }
+  };
+};
+// Blocks with {"kind": "page"} separators -> [{ title, blocks }]
+export function splitPages(blocks) {
+  const pages = [];
+  let current = null;
+  for (const block of blocks || []) {
+    if (block.kind === "page") { current = { title: block.title || "", blocks: [] }; pages.push(current); continue; }
+    if (!current) { current = { title: "", blocks: [] }; pages.push(current); }
+    current.blocks.push(block);
+  }
+  return pages.filter(p => p.blocks.length);
+}
 
 async function imageSize(blob) {
   try { const bmp = await createImageBitmap(blob); const size = { width: bmp.width, height: bmp.height }; bmp.close?.(); return size; }
@@ -17,6 +53,7 @@ const toolUrl = (tool, id) => (tool && tool !== "magazine" ? `creative.html?tool
 
 export async function saveImported(report, files) {
   if (report.type === "spoiler") return saveSpoiler(report, files);
+  if (report.type === "post") return savePost(report, files);
   return report.type === "creative-issue" ? saveIssue(report, files) : saveWorks(report, files);
 }
 
@@ -57,6 +94,28 @@ async function saveSpoiler(report, files) {
   return { url: toolUrl("spoiler", issue.id), id: issue.id, message: parts.join(". ") + "." };
 }
 
+async function savePost(report, files) {
+  const content = report.project;
+  const pics = await importPictures(files);
+  const [w, hh] = String(content.size || "1080x1350").split("x").map(Number);
+  const tool = TOOLS.post;
+  const issue = newIssue({ title: content.title, themeId: tool.theme, tool: "post", size: { w: w || 1080, h: hh || 1350 }, rubrics: [] });
+  issue.magazine = "PK XD PORTAL";
+  issue.subtitle = "";
+  issue.pages = pagesFromPost({ pages: splitPages(content.blocks) }, issue.size, layoutOptions(report, pics));
+  if (!issue.pages.length) issue.pages = [buildPage("post-photo", issue)];
+  const links = content.blocks.filter(b => b.kind === "link" && b.url).map(b => `${b.title || b.url}: ${b.url}`);
+  issue.postCaption = [content.caption || "", ...links].filter(Boolean).join("\n");
+  issue.notes = content.notes || "";
+  await store.putIssue(issue);
+  const empty = issue.pages.flatMap(p => p.elements).filter(e => e.type === "image" && e.role === "photo" && !e.assetId).length;
+  const parts = [`Готово: ${issue.pages.length} стр.`];
+  if (empty) parts.push(`пустых рамок для фото: ${empty} — перетащи в них фото`);
+  if (pics.skipped) parts.push(`видео и файлы на картинки не ставятся (${pics.skipped})`);
+  if (issue.postCaption) parts.push("текст поста — в «Экспорт → 📝 Текст поста»");
+  return { url: toolUrl("post", issue.id), id: issue.id, message: parts.join(". ") + "." };
+}
+
 async function saveIssue(report, files) {
   const map = new Map();
   for (const [oldId, file] of files) {
@@ -81,7 +140,8 @@ async function saveIssue(report, files) {
 }
 
 async function saveWorks(report, files) {
-  const { works, issue: meta } = report.project;
+  const { works = [], issue: meta, blocks = [] } = report.project;
+  const extraPages = splitPages(blocks);
   const sourceOf = new Map(report.assets.map(a => [a.id, a.sourceUrl]));
   let withImage = 0;
   for (const raw of works) {
@@ -103,14 +163,18 @@ async function saveWorks(report, files) {
     await store.putWork(work);
   }
   let issueId = null;
-  if (meta && (meta.number || meta.title)) {
+  if ((meta && (meta.number || meta.title)) || extraPages.length) {
     const rubrics = await store.getMeta("rubrics", DEFAULT_RUBRICS);
-    const issue = newIssue({ number: meta.number || "1", title: meta.title || "", rubrics });
-    issue.date = meta.date || today();
-    issue.pages = [buildPage("cover"), buildPage("toc"), buildPage("final")];
+    const issue = newIssue({ number: meta?.number || "1", title: meta?.title || "", rubrics });
+    issue.date = meta?.date || today();
+    // own pages of the issue (tables, charts, results) stand after the contents
+    const pics = extraPages.length ? await importPictures(new Map([...files].filter(([ref]) => !works.some(w => w.image === ref)))) : null;
+    const extra = extraPages.length ? pagesFromPost({ pages: extraPages }, issue.size, layoutOptions(report, pics)) : [];
+    extra.forEach(page => { page.elements = page.elements.filter(e => e.name !== "Значок Портала" && e.name !== "Название канала" && e.name !== "Канал" && e.name !== "Номер страницы"); page.showHeader = true; page.showFooter = true; });
+    issue.pages = [buildPage("cover"), buildPage("toc"), ...extra, buildPage("final")];
     await store.putIssue(issue);
     issueId = issue.id;
   }
-  const text = `Работ добавлено: ${works.length}${withImage < works.length ? ` (с картинкой: ${withImage})` : ""}. Они во вкладке «Работы» редактора`;
+  const text = (extraPages.length ? `Своих страниц в выпуске: ${extraPages.length}. ` : "") + `Работ добавлено: ${works.length}${withImage < works.length ? ` (с картинкой: ${withImage})` : ""}. Они во вкладке «Работы» редактора`;
   return { url: issueId ? toolUrl("magazine", issueId) : null, id: issueId, reload: !issueId, message: issueId ? text + ", выпуск создан." : text + "." };
 }

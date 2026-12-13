@@ -40,3 +40,4 @@ details > summary { cursor: pointer; color: var(--muted); margin: 8px 0; }
 .sp-style-label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .sp-style-select { padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel-2); max-width: 230px; }
 .sp-search { min-width: 0; flex: 1; }
+.br-menu-head { padding: 8px 12px 2px; font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--muted, #b9aed6); text-transform: uppercase; }

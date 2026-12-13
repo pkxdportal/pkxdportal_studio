@@ -1,5 +1,6 @@
 // Project type "spoiler": the PK XD spoiler builder.
 // This one file is the source for: checking imported files, the AI instructions and the example.
+import { TABLE_FIELDS, CHART_FIELDS, DATA_RULES } from "./blocks.js";
 
 const emoji = { type: "string", max: 16, desc: "один эмодзи, например `🔥`" };
 const media = {
@@ -56,6 +57,8 @@ export const BLOCK = {
         url: { type: "url", required: true, desc: "адрес https://..." }
       }
     },
+    table: { desc: "таблица на отдельной карточке (например, награды события или цены). Делай сам, если в спойлере есть что сравнить", fields: TABLE_FIELDS },
+    chart: { desc: "диаграмма на отдельной карточке. Только если в материалах есть числа", fields: CHART_FIELDS },
     divider: { desc: "разделитель между частями поста", fields: {} }
   }
 };
@@ -180,7 +183,8 @@ export const spoilerType = {
         "Без восклицательных знаков подряд и без КАПСА в тексте (капс делает шаблон, если нужно).",
         "Обращайся к читателям на «вы» или безлично, без панибратства.",
         "Эмодзи — только в поле `emoji`, не вставляй их в заголовки и тексты."
-      ]]
+      ]],
+      DATA_RULES
     ],
     templateHints(style) {
       if (!style) return [];
