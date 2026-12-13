@@ -947,13 +947,7 @@ class Editor {
     if (!hasVideo(this.page)) { toast("На этой странице нет видео. Добавь его кнопкой «🎬 Видео».", "error"); return; }
     if (!recordFormat()) { toast("Этот браузер не умеет записывать видео. Открой сайт в Chrome, Edge или Яндекс Браузере на компьютере.", "error"); return; }
     const stop = new AbortController();
-    const label = h("p", {}, "Готовлю страницу…");
-    const bar = h("progress", { max: 100, value: 0, style: "width:100%" });
-    const box = h("div", { class: "pc-busy" }, h("div", {},
-      h("div", { class: "pc-spinner" }), label, bar,
-      h("small", { class: "pc-muted" }, "Видео записывается в реальном времени, поэтому это занимает столько же, сколько длится ролик. Не закрывай вкладку."),
-      h("div", { class: "pc-row end" }, h("button", { class: "pc-btn small", type: "button", onclick: () => stop.abort() }, "Остановить"))));
-    document.body.append(box);
+    const { label, bar, close } = this.recordBox(stop);
     try {
       const { blob, ext } = await recordPageVideo(this.issue, this.pageIndex, {
         signal: stop.signal,
@@ -963,7 +957,7 @@ class Editor {
       toast(ext === "mp4" ? "Страница сохранена видео (MP4)" : "Страница сохранена видео (WebM). Telegram его принимает.");
     } catch (err) {
       if (!stop.signal.aborted) { console.error(err); toast(err.message || String(err), "error"); }
-    } finally { box.remove(); }
+    } finally { close(); }
   }
 
   // Spoiler cards: photo frames take the proportions of their pictures, text moves under them.
@@ -1872,6 +1866,8 @@ class Editor {
   async exportCurrent() {
     $$(".pc-dropdown.open").forEach(d => d.classList.remove("open"));
     this.finishTextEdit();
+    // a page with a video is saved as a video card
+    if (hasVideo(this.page) && recordFormat()) return this.exportPageVideo();
     await this.busy("Готовлю PNG 1080 × 1350…", async () => {
       const blob = await renderPagePng(this.issue, this.pageIndex);
       download(blob, pageFileName(this.issue, this.pageIndex));
@@ -1882,11 +1878,39 @@ class Editor {
   async exportZip() {
     $$(".pc-dropdown.open").forEach(d => d.classList.remove("open"));
     this.finishTextEdit();
-    await this.busy("Готовлю страницы…", async progress => {
-      const zip = await exportIssueZip(this.issue, (i, n) => progress(i < n ? `Страница ${i + 1} из ${n}…` : "Собираю архив…"));
+    const videos = this.issue.pages.filter(hasVideo).length;
+    if (!videos) {
+      await this.busy("Готовлю страницы…", async progress => {
+        const zip = await exportIssueZip(this.issue, (i, n) => progress(i < n ? `Страница ${i + 1} из ${n}…` : "Собираю архив…"));
+        download(zip, issueBaseName(this.issue) + ".zip");
+        toast(`Готово: ${this.issue.pages.length} PNG и список авторов`);
+      });
+      return;
+    }
+    if (!recordFormat()) toast("Этот браузер не умеет записывать видео: в ZIP попадут картинки и видео отдельно. Для готовых карточек с видео открой сайт в Chrome или Edge.", "error");
+    const stop = new AbortController();
+    const { label, bar, close } = this.recordBox(stop);
+    try {
+      const zip = await exportIssueZip(this.issue, (i, n) => { label.textContent = i < n ? `Страница ${i + 1} из ${n}…` : "Записываю страницы с видео…"; }, {
+        signal: stop.signal,
+        onRecord: (i, t, total) => { label.textContent = `Страница ${i + 1}: записываю видео ${Math.floor(t)} из ${Math.ceil(total)} сек…`; bar.value = Math.round(100 * t / total); }
+      });
       download(zip, issueBaseName(this.issue) + ".zip");
-      toast(`Готово: ${this.issue.pages.length} PNG и список авторов`);
-    });
+      toast(`Готово: страницы с видео сохранены как видео (${videos}), остальные — PNG`);
+    } catch (err) {
+      if (!stop.signal.aborted) { console.error(err); toast(err.message || String(err), "error"); }
+    } finally { close(); }
+  }
+
+  recordBox(stop) {
+    const label = h("p", {}, "Готовлю страницу…");
+    const bar = h("progress", { max: 100, value: 0, style: "width:100%" });
+    const box = h("div", { class: "pc-busy" }, h("div", {},
+      h("div", { class: "pc-spinner" }), label, bar,
+      h("small", { class: "pc-muted" }, "Видео записывается в реальном времени, поэтому это занимает столько же, сколько длится ролик. Не закрывай и не сворачивай вкладку."),
+      h("div", { class: "pc-row end" }, h("button", { class: "pc-btn small", type: "button", onclick: () => stop.abort() }, "Остановить"))));
+    document.body.append(box);
+    return { label, bar, close: () => box.remove() };
   }
 
   showCredits() {
