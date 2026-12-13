@@ -248,7 +248,7 @@ export async function exportIssueZip(issue, onProgress, { onRecord = () => {}, s
   let recorded = 0;
   if (canRecord) for (let i = 0; i < issue.pages.length; i++) {
     if (!hasVideo(issue.pages[i])) continue;
-    const { blob, ext } = await recordPageVideo(issue, i, { signal, onProgress: (t, total) => onRecord(i, t, total) });
+    const { blob, ext } = await recordPageVideo(issue, i, { signal, onProgress: (t, total, note) => onRecord(i, t, total, note) });
     const name = pageFileName(issue, i);
     const at = files.findIndex(f => f.name === name);
     files.splice(at, 1, { name: name.replace(/\.png$/i, "." + ext), data: blob });

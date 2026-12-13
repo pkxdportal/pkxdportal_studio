@@ -951,7 +951,7 @@ class Editor {
     try {
       const { blob, ext } = await recordPageVideo(this.issue, this.pageIndex, {
         signal: stop.signal,
-        onProgress: (t, total) => { label.textContent = `Записываю видео: ${Math.floor(t)} из ${Math.ceil(total)} сек…`; bar.value = Math.round(100 * t / total); }
+        onProgress: (t, total, note) => { label.textContent = note || `Записываю видео: ${Math.floor(t)} из ${Math.ceil(total)} сек…`; bar.value = Math.round(100 * t / total); }
       });
       download(blob, pageFileName(this.issue, this.pageIndex).replace(/\.png$/i, "") + "." + ext);
       toast(ext === "mp4" ? "Страница сохранена видео (MP4)" : "Страница сохранена видео (WebM). Telegram его принимает.");
@@ -1893,7 +1893,7 @@ class Editor {
     try {
       const zip = await exportIssueZip(this.issue, (i, n) => { label.textContent = i < n ? `Страница ${i + 1} из ${n}…` : "Записываю страницы с видео…"; }, {
         signal: stop.signal,
-        onRecord: (i, t, total) => { label.textContent = `Страница ${i + 1}: записываю видео ${Math.floor(t)} из ${Math.ceil(total)} сек…`; bar.value = Math.round(100 * t / total); }
+        onRecord: (i, t, total, note) => { label.textContent = `Страница ${i + 1}: ` + (note || `записываю видео ${Math.floor(t)} из ${Math.ceil(total)} сек…`); bar.value = Math.round(100 * t / total); }
       });
       download(zip, issueBaseName(this.issue) + ".zip");
       toast(`Готово: страницы с видео сохранены как видео (${videos}), остальные — PNG`);
