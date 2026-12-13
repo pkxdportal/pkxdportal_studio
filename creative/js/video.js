@@ -22,6 +22,20 @@ function loadVideo(url, { muted = true } = {}) {
     video.src = url;
   });
 }
+// Videos recorded by phones and browsers often do not say how long they are (duration = Infinity).
+// Jumping far past the end makes the browser find the real length.
+async function knownDuration(video) {
+  if (Number.isFinite(video.duration) && video.duration > 0) return video.duration;
+  await new Promise(resolve => {
+    const done = () => { if (Number.isFinite(video.duration)) { video.removeEventListener("durationchange", done); video.removeEventListener("timeupdate", done); clearTimeout(timer); resolve(); } };
+    const timer = setTimeout(() => { video.removeEventListener("durationchange", done); video.removeEventListener("timeupdate", done); resolve(); }, 5000);
+    video.addEventListener("durationchange", done);
+    video.addEventListener("timeupdate", done);
+    video.currentTime = 1e7;
+  });
+  video.currentTime = 0;
+  return Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+}
 const seek = (video, t) => new Promise(resolve => {
   if (Math.abs(video.currentTime - t) < 0.01 && video.readyState >= 2) { resolve(); return; }
   video.onseeked = () => resolve();
@@ -31,7 +45,8 @@ const seek = (video, t) => new Promise(resolve => {
 // A still frame of the video as a JPEG picture asset.
 export async function posterFrom(videoUrl, time = null, name = "video") {
   const video = await loadVideo(videoUrl);
-  const t = Math.min(Math.max(0, time ?? Math.min(1, (video.duration || 0) * 0.1)), Math.max(0, (video.duration || 0) - 0.05));
+  const length = await knownDuration(video);
+  const t = Math.min(Math.max(0, time ?? Math.min(1, length * 0.1)), Math.max(0, length - 0.05));
   await seek(video, t);
   await new Promise(r => (video.readyState >= 2 ? r() : (video.onloadeddata = r)));
   const canvas = document.createElement("canvas");
@@ -49,7 +64,7 @@ export async function importVideoFile(file) {
   const url = URL.createObjectURL(file);
   try {
     const probe = await loadVideo(url);
-    const meta = { width: probe.videoWidth, height: probe.videoHeight, duration: probe.duration };
+    const meta = { width: probe.videoWidth, height: probe.videoHeight, duration: await knownDuration(probe) };
     probe.removeAttribute("src"); probe.load();
     const poster = await posterFrom(url, null, file.name || "video");
     const video = { id: uid("vid_"), blob: file, type: file.type, kind: "video", ...meta, name: file.name || "video", createdAt: Date.now() };
@@ -129,7 +144,8 @@ export async function recordPageVideo(issue, pageIndex, { onProgress = () => {},
     if (!url) throw new Error("Видео не найдено в браузере. Загрузи его в рамку заново.");
     players.push({ item, video: await loadVideo(url, { muted: !!plan }) });
   }
-  const duration = Math.min(MAX_RECORD_SECONDS, Math.max(...players.map(p => p.video.duration || 0)) || 5);
+  for (const p of players) p.length = await knownDuration(p.video);
+  const duration = Math.min(MAX_RECORD_SECONDS, Math.max(...players.map(p => p.length)) || 10);
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
@@ -162,7 +178,8 @@ async function playThrough({ players, duration, draw, onProgress, signal }, fram
       draw();
       frame(Math.min(t, duration));
       onProgress(Math.min(t, duration), duration);
-      if (t >= duration || signal?.aborted) { done = true; clearInterval(timer); resolve(); }
+      const allEnded = t > 0.3 && players.every(p => p.video.ended);
+      if (t >= duration || allEnded || signal?.aborted) { done = true; clearInterval(timer); resolve(); }
     };
     const raf = () => { step(); if (!done) requestAnimationFrame(raf); };
     requestAnimationFrame(raf);
@@ -231,14 +248,19 @@ async function encodeMp4(job, plan) {
   let made = 0;
   const frame = t => {
     const want = Math.floor(t * FPS);
+    // a slow computer: when the encoder falls behind, skip a frame instead of piling them up
+    if (made < want - 1 || videoEncoder.encodeQueueSize > 4) made = Math.max(made, want - 1);
     while (made <= want && made < Math.ceil(job.duration * FPS)) {
-      const vf = new VideoFrame(job.canvas, { timestamp: Math.round(made * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
-      videoEncoder.encode(vf, { keyFrame: made % (FPS * 2) === 0 });
-      vf.close();
+      if (videoEncoder.encodeQueueSize <= 4 || made === 0) {
+        const vf = new VideoFrame(job.canvas, { timestamp: Math.round(made * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+        videoEncoder.encode(vf, { keyFrame: made === 0 || made % (FPS * 2) === 0 });
+        vf.close();
+      }
       made++;
     }
   };
   await playThrough(job, frame);
+  job.onProgress(job.duration, job.duration, "Сохраняю файл…");
   if (sound) {
     const audioEncoder = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: e => { failure = e; } });
     audioEncoder.configure(plan.audio.config);
