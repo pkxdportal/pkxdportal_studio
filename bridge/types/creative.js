@@ -116,7 +116,7 @@ export const creativeIssueType = {
   check(project, ctx) {
     const visit = value => {
       if (!value || typeof value !== "object") return;
-      for (const key of ["assetId", "originalAssetId"]) if (typeof value[key] === "string" && value[key]) ctx.assetRefs.add(value[key]);
+      for (const key of ["assetId", "originalAssetId", "videoId"]) if (typeof value[key] === "string" && value[key]) ctx.assetRefs.add(value[key]);
       Object.values(value).forEach(visit);
     };
     visit(project);

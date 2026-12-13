@@ -9,25 +9,33 @@ import { buildPage } from "./templates.js";
 import { TOOLS } from "./tools.js";
 import { pagesFromSpoiler } from "./spoiler-cards.js";
 import { pagesFromPost } from "./post-cards.js";
+import { importVideoFile } from "./video.js";
 
 // Pictures of an AI file -> creative assets. Videos and other files are skipped.
 async function importPictures(files) {
-  const photos = new Map(), sizes = new Map();
+  const photos = new Map(), sizes = new Map(), videos = new Map();
   let skipped = 0;
   for (const [ref, file] of files) {
-    if (!file.mime.startsWith("image/")) { skipped++; continue; }
     try {
+      if (file.mime.startsWith("video/")) {
+        const { video, poster } = await importVideoFile(new File([file.bytes], file.name || ref, { type: file.mime }));
+        videos.set(ref, { videoId: video.id, posterId: poster.id });
+        sizes.set(poster.id, { width: poster.width, height: poster.height });
+        continue;
+      }
+      if (!file.mime.startsWith("image/")) { skipped++; continue; }
       const asset = await importImageFile(new File([file.bytes], file.name || ref, { type: file.mime }));
       photos.set(ref, asset.id);
       sizes.set(asset.id, { width: asset.width, height: asset.height });
     } catch { skipped++; }
   }
-  return { photos, sizes, skipped };
+  return { photos, sizes, videos, skipped };
 }
-const layoutOptions = (report, { photos, sizes }) => {
+const layoutOptions = (report, { photos, sizes, videos = new Map() }) => {
   const info = new Map(report.assets.map(a => [a.id, a]));
   return {
     photoOf: ref => photos.get(ref) || null,
+    videoOf: ref => videos.get(ref) || null,
     sizeOf: id => sizes.get(id) || null,
     hintOf: ref => { const a = info.get(ref); return a ? [a.name, a.description].filter(Boolean).join(": ").slice(0, 80) : ""; }
   };
@@ -111,7 +119,8 @@ async function savePost(report, files) {
   const empty = issue.pages.flatMap(p => p.elements).filter(e => e.type === "image" && e.role === "photo" && !e.assetId).length;
   const parts = [`Готово: ${issue.pages.length} стр.`];
   if (empty) parts.push(`пустых рамок для фото: ${empty} — перетащи в них фото`);
-  if (pics.skipped) parts.push(`видео и файлы на картинки не ставятся (${pics.skipped})`);
+  if (pics.skipped) parts.push(`не открылись файлы: ${pics.skipped}`);
+  if (pics.videos.size) parts.push(`видео: ${pics.videos.size} — страницу с видео скачай через «Экспорт → 🎬 Эта страница — видео»`);
   if (issue.postCaption) parts.push("текст поста — в «Экспорт → 📝 Текст поста»");
   return { url: toolUrl("post", issue.id), id: issue.id, message: parts.join(". ") + "." };
 }
@@ -119,10 +128,11 @@ async function savePost(report, files) {
 async function saveIssue(report, files) {
   const map = new Map();
   for (const [oldId, file] of files) {
-    if (!file.mime.startsWith("image/")) continue;
+    const isVideo = file.mime.startsWith("video/");
+    if (!file.mime.startsWith("image/") && !isVideo) continue;
     const blob = new Blob([file.bytes], { type: file.mime });
-    const id = uid("img_");
-    await store.putAsset({ id, blob, type: file.mime, ...(await imageSize(blob)), name: file.name || oldId, createdAt: Date.now() });
+    const id = uid(isVideo ? "vid_" : "img_");
+    await store.putAsset({ id, blob, type: file.mime, ...(isVideo ? { kind: "video" } : await imageSize(blob)), name: file.name || oldId, createdAt: Date.now() });
     map.set(oldId, id);
   }
   const issue = migrateIssue(report.project);
@@ -130,6 +140,7 @@ async function saveIssue(report, files) {
     if (!value || typeof value !== "object") return;
     if (typeof value.assetId === "string") value.assetId = map.get(value.assetId) || null;
     if (typeof value.originalAssetId === "string") value.originalAssetId = map.get(value.originalAssetId) || undefined;
+    if (typeof value.videoId === "string") value.videoId = map.get(value.videoId) || null;
     Object.values(value).forEach(remap);
   };
   remap(issue);
