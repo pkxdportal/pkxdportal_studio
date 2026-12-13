@@ -6,7 +6,7 @@ import { store, cachedAssetUrl } from "./store.js";
 import { writePackage } from "../../bridge/format.js";
 import { fileSlug } from "../../bridge/names.js";
 import { spoilerPost } from "./spoiler-post.js";
-import { videoFilesOf } from "./video.js";
+import { videoFilesOf, hasVideo, recordFormat, recordPageVideo } from "./video.js";
 
 /* ---------- tiny ZIP (no compression: PNG/WebP are already compressed) ---------- */
 const CRC_TABLE = (() => {
@@ -240,15 +240,27 @@ export async function exportAllPages(issue, onProgress = () => {}) {
 }
 
 // Whole issue for publishing: all PNG pages + text with authors and links.
-export async function exportIssueZip(issue, onProgress) {
+// Pages with a video become ready video cards (the clip plays inside its frame) instead of PNG.
+// onRecord(pageIndex, seconds, total) shows the recording; signal stops it.
+export async function exportIssueZip(issue, onProgress, { onRecord = () => {}, signal = null } = {}) {
   const files = await exportAllPages(issue, onProgress);
+  const canRecord = !!recordFormat();
+  let recorded = 0;
+  if (canRecord) for (let i = 0; i < issue.pages.length; i++) {
+    if (!hasVideo(issue.pages[i])) continue;
+    const { blob, ext } = await recordPageVideo(issue, i, { signal, onProgress: (t, total) => onRecord(i, t, total) });
+    const name = pageFileName(issue, i);
+    const at = files.findIndex(f => f.name === name);
+    files.splice(at, 1, { name: name.replace(/\.png$/i, "." + ext), data: blob });
+    recorded++;
+  }
   if (toolOf(issue).features.credits) files.push({ name: "avtory-i-ssylki.txt", data: creditsText(issue) });
   if (toolOf(issue).features.postText) {
     const post = spoilerPost(issue);
     files.push({ name: "tekst-posta.txt", data: post.plain }, { name: "tekst-posta-telegram-html.txt", data: post.html });
   }
-  // videos go next to the pictures as they are (the page PNG shows their still frame)
-  files.push(...await videoFilesOf(issue, issueBaseName(issue)));
+  // a browser that cannot record: the original videos go next to the pictures
+  if (!canRecord) files.push(...await videoFilesOf(issue, issueBaseName(issue)));
   return makeZip(files);
 }
 
