@@ -14,7 +14,7 @@ import { postTextDialog } from "./spoiler-post.js";
 import { $, $$, h, toast, modal, confirmBox, pickFile, copyText, scaledPage, contextMenu } from "./ui.js";
 import { worksPanel, placeWork } from "./works.js";
 import { CHART_TYPES, tableFromText, tableToText, chartFromText, chartToText } from "./datavis.js";
-import { importVideoFile, posterFrom, recordPageVideo, recordFormat, hasVideo } from "./video.js";
+import { importVideoFile, posterFrom, recordPageVideo, canRecordVideo, hasVideo } from "./video.js";
 
 const HISTORY_LIMIT = 80;
 const SNAP = 8;
@@ -945,7 +945,7 @@ class Editor {
     $$(".pc-dropdown.open").forEach(d => d.classList.remove("open"));
     this.finishTextEdit();
     if (!hasVideo(this.page)) { toast("На этой странице нет видео. Добавь его кнопкой «🎬 Видео».", "error"); return; }
-    if (!recordFormat()) { toast("Этот браузер не умеет записывать видео. Открой сайт в Chrome, Edge или Яндекс Браузере на компьютере.", "error"); return; }
+    if (!canRecordVideo()) { toast("Этот браузер не умеет записывать видео. Открой сайт в Chrome, Edge или Яндекс Браузере на компьютере.", "error"); return; }
     const stop = new AbortController();
     const { label, bar, close } = this.recordBox(stop);
     try {
@@ -1867,7 +1867,7 @@ class Editor {
     $$(".pc-dropdown.open").forEach(d => d.classList.remove("open"));
     this.finishTextEdit();
     // a page with a video is saved as a video card
-    if (hasVideo(this.page) && recordFormat()) return this.exportPageVideo();
+    if (hasVideo(this.page) && canRecordVideo()) return this.exportPageVideo();
     await this.busy("Готовлю PNG 1080 × 1350…", async () => {
       const blob = await renderPagePng(this.issue, this.pageIndex);
       download(blob, pageFileName(this.issue, this.pageIndex));
@@ -1887,7 +1887,7 @@ class Editor {
       });
       return;
     }
-    if (!recordFormat()) toast("Этот браузер не умеет записывать видео: в ZIP попадут картинки и видео отдельно. Для готовых карточек с видео открой сайт в Chrome или Edge.", "error");
+    if (!canRecordVideo()) toast("Этот браузер не умеет записывать видео: в ZIP попадут картинки и видео отдельно. Для готовых карточек с видео открой сайт в Chrome или Edge.", "error");
     const stop = new AbortController();
     const { label, bar, close } = this.recordBox(stop);
     try {

@@ -6,7 +6,7 @@ import { store, cachedAssetUrl } from "./store.js";
 import { writePackage } from "../../bridge/format.js";
 import { fileSlug } from "../../bridge/names.js";
 import { spoilerPost } from "./spoiler-post.js";
-import { videoFilesOf, hasVideo, recordFormat, recordPageVideo } from "./video.js";
+import { videoFilesOf, hasVideo, canRecordVideo, recordPageVideo } from "./video.js";
 
 /* ---------- tiny ZIP (no compression: PNG/WebP are already compressed) ---------- */
 const CRC_TABLE = (() => {
@@ -244,7 +244,7 @@ export async function exportAllPages(issue, onProgress = () => {}) {
 // onRecord(pageIndex, seconds, total) shows the recording; signal stops it.
 export async function exportIssueZip(issue, onProgress, { onRecord = () => {}, signal = null } = {}) {
   const files = await exportAllPages(issue, onProgress);
-  const canRecord = !!recordFormat();
+  const canRecord = canRecordVideo();
   let recorded = 0;
   if (canRecord) for (let i = 0; i < issue.pages.length; i++) {
     if (!hasVideo(issue.pages[i])) continue;
