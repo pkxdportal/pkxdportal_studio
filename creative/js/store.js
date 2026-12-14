@@ -128,6 +128,17 @@ export async function importImageFile(file, maxSide = 2400) {
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const width = Math.max(1, Math.round(bitmap.width * scale));
   const height = Math.max(1, Math.round(bitmap.height * scale));
+  // really see-through? (a screenshot is PNG too, but has no transparent pixels)
+  let alpha = false;
+  if (file.type !== "image/jpeg") try {
+    const k = Math.min(1, 96 / Math.max(bitmap.width, bitmap.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(bitmap.width * k)); c.height = Math.max(1, Math.round(bitmap.height * k));
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(bitmap, 0, 0, c.width, c.height);
+    const px = g.getImageData(0, 0, c.width, c.height).data;
+    for (let i = 3; i < px.length; i += 4) if (px[i] < 250) { alpha = true; break; }
+  } catch { alpha = file.type === "image/png" || file.type === "image/webp"; }
   let blob = file;
   const isGif = file.type === "image/gif";
   if (!isGif && (scale < 1 || file.size > 1.5e6)) {
@@ -138,7 +149,7 @@ export async function importImageFile(file, maxSide = 2400) {
     blob = await new Promise(resolve => canvas.toBlob(resolve, type, 0.92));
   }
   bitmap.close?.();
-  const asset = { id: uid("img_"), blob, type: blob.type, width, height, name: file.name || "image", createdAt: Date.now() };
+  const asset = { id: uid("img_"), blob, type: blob.type, width, height, alpha, name: file.name || "image", createdAt: Date.now() };
   await store.putAsset(asset);
   return asset;
 }
