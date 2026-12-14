@@ -949,12 +949,12 @@ class Editor {
     const stop = new AbortController();
     const { label, bar, close } = this.recordBox(stop);
     try {
-      const { blob, ext } = await recordPageVideo(this.issue, this.pageIndex, {
+      const { blob, ext, note } = await recordPageVideo(this.issue, this.pageIndex, {
         signal: stop.signal,
         onProgress: (t, total, note) => { label.textContent = note || `Записываю видео: ${Math.floor(t)} из ${Math.ceil(total)} сек…`; bar.value = Math.round(100 * t / total); }
       });
       download(blob, pageFileName(this.issue, this.pageIndex).replace(/\.png$/i, "") + "." + ext);
-      toast(ext === "mp4" ? "Страница сохранена видео (MP4)" : "Страница сохранена видео (WebM). Telegram его принимает.");
+      toast((ext === "mp4" ? "Страница сохранена видео (MP4)" : "Страница сохранена видео (WebM)") + (note ? " — " + note : ""));
     } catch (err) {
       if (!stop.signal.aborted) { console.error(err); toast(err.message || String(err), "error"); }
     } finally { close(); }

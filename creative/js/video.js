@@ -132,8 +132,7 @@ export async function recordPageVideo(issue, pageIndex, { onProgress = () => {},
   const { w: W, h: H } = pageSize(issue);
   const { under, over, videos } = layers(issue, pageIndex);
   if (!videos.length) throw new Error("На странице нет видео.");
-  const loud = videos.filter(v => v.sound !== false);
-  const plan = await webCodecsPlan(W, H, loud.length > 0);
+  const plan = await webCodecsPlan(W, H, videos.some(v => v.sound !== false));
   if (!plan && !recordFormat()) throw new Error("Этот браузер не умеет записывать видео. Открой сайт в Chrome, Edge или Яндекс Браузере на компьютере.");
 
   const underImg = await createImageBitmap(await renderPagePng(under, pageIndex));
@@ -158,8 +157,32 @@ export async function recordPageVideo(issue, pageIndex, { onProgress = () => {},
   for (const p of players) await seek(p.video, 0);
   draw();
   const job = { W, H, canvas, draw, players, duration, onProgress, signal };
+  // If one way fails or hangs, try the next one instead of spinning forever:
+  // WebCodecs with sound -> WebCodecs without sound -> MediaRecorder.
+  const tries = [];
+  if (plan) {
+    tries.push(() => encodeMp4(job, plan));
+    // the hardware video encoder of some computers hangs: the same with the built-in one
+    tries.push(() => encodeMp4(job, { ...plan, video: { ...plan.video, hardwareAcceleration: "prefer-software" } }));
+  }
+  if (recordFormat()) tries.push(() => mediaRecord(job));
   try {
-    return plan ? await encodeMp4(job, plan) : await mediaRecord(job);
+    let lastError = null;
+    for (const attempt of tries) {
+      if (signal?.aborted) break;
+      try {
+        if (lastError) { // start again from the beginning
+          players.forEach(p => p.video.pause());
+          for (const p of players) await seek(p.video, 0);
+        }
+        return await attempt();
+      } catch (err) {
+        if (signal?.aborted) throw err;
+        console.warn("video recording way failed, trying the next one", err);
+        lastError = err;
+      }
+    }
+    throw lastError || new Error("Запись остановлена.");
   } finally {
     players.forEach(p => { p.video.pause(); p.video.removeAttribute("src"); p.video.load(); });
     underImg.close?.(); overImg?.close?.();
@@ -190,6 +213,12 @@ async function playThrough({ players, duration, draw, onProgress, signal }, fram
   if (signal?.aborted) throw new Error("Запись остановлена.");
 }
 
+// A step that never ends becomes an error after `seconds`.
+function inTime(promise, seconds, what) {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Запись зависла (${what}).`)), seconds * 1000); })]).finally(() => clearTimeout(timer));
+}
+
 /* ---------- ordinary MP4 through WebCodecs ---------- */
 const RATE = 48000, FPS = 30;
 async function webCodecsPlan(W, H, withSound) {
@@ -200,11 +229,37 @@ async function webCodecsPlan(W, H, withSound) {
     try { if ((await VideoEncoder.isConfigSupported(config)).supported) { video = config; break; } } catch { /* next */ }
   }
   if (!video) return null;
-  if (!withSound) return { video, audio: null };
-  if (typeof AudioEncoder === "undefined") return null;
-  for (const [codec, mux] of [["mp4a.40.2", "aac"], ["opus", "opus"]]) {
-    const config = { codec, sampleRate: RATE, numberOfChannels: 2, bitrate: 160000 };
-    try { if ((await AudioEncoder.isConfigSupported(config)).supported) return { video, audio: { config, mux } }; } catch { /* next */ }
+  const audio = [];
+  if (withSound && typeof AudioEncoder !== "undefined") {
+    for (const [codec, mux] of [["mp4a.40.2", "aac"], ["opus", "opus"]]) {
+      const config = { codec, sampleRate: RATE, numberOfChannels: 2, bitrate: 160000 };
+      try { if ((await AudioEncoder.isConfigSupported(config)).supported) audio.push({ config, mux }); } catch { /* next */ }
+    }
+  }
+  return { video, audio };
+}
+
+// Encodes the mixed sound before the video is recorded, so a codec that hangs (AAC on some Windows
+// computers) is noticed in seconds and the next codec is tried. Returns { mux, chunks } or null.
+async function encodeSound(sound, codecs) {
+  if (!sound) return null;
+  const left = sound.getChannelData(0), right = sound.getChannelData(1), total = sound.length;
+  for (const { config, mux } of codecs) {
+    const chunks = [];
+    let failure = null;
+    const encoder = new AudioEncoder({ output: (chunk, meta) => chunks.push({ chunk, meta }), error: e => { failure = e; } });
+    try {
+      encoder.configure(config);
+      for (let i = 0; i < total; i += 1024) {
+        const n = Math.min(1024, total - i), data = new Float32Array(n * 2);
+        data.set(left.subarray(i, i + n), 0); data.set(right.subarray(i, i + n), n);
+        const ad = new AudioData({ format: "f32-planar", sampleRate: RATE, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / RATE), data });
+        encoder.encode(ad); ad.close();
+      }
+      await inTime(encoder.flush(), 15, "звук " + mux);
+      if (!failure && chunks.length) return { mux, chunks };
+    } catch (err) { console.warn("audio codec failed", mux, err); }
+    finally { if (encoder.state !== "closed") try { encoder.close(); } catch { /* closed */ } }
   }
   return null;
 }
@@ -220,7 +275,7 @@ async function mixSound(players, duration) {
   for (const p of loud) {
     const asset = await store.getAsset(p.item.videoId);
     try {
-      const buffer = await decoder.decodeAudioData(await asset.blob.arrayBuffer());
+      const buffer = await inTime(decoder.decodeAudioData(await asset.blob.arrayBuffer()), 30, "звук");
       const source = offline.createBufferSource();
       source.buffer = buffer;
       source.connect(offline.destination);
@@ -229,16 +284,22 @@ async function mixSound(players, duration) {
     } catch { /* a video without sound */ }
   }
   decoder.close?.();
-  return any ? offline.startRendering() : null;
+  return any ? inTime(offline.startRendering(), 30, "смешивание звука") : null;
 }
 
 async function encodeMp4(job, plan) {
   const { Muxer, ArrayBufferTarget } = await import("../../vendor/mp4-muxer/mp4-muxer.mjs");
-  const sound = plan.audio ? await mixSound(job.players, job.duration) : null;
+  job.players.forEach(p => { p.video.muted = true; }); // the sound is taken from the files, not from the speakers
+  let audio = null, note = "";
+  if (plan.audio.length) {
+    job.onProgress(0, job.duration, "Готовлю звук…");
+    try { audio = await encodeSound(await mixSound(job.players, job.duration), plan.audio); } catch (err) { console.warn(err); }
+    if (!audio && job.players.some(p => p.item.sound !== false)) note = "без звука: этот браузер не смог записать звук";
+  }
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
     video: { codec: "avc", width: job.W, height: job.H, frameRate: FPS },
-    audio: sound ? { codec: plan.audio.mux, numberOfChannels: 2, sampleRate: RATE } : undefined,
+    audio: audio ? { codec: audio.mux, numberOfChannels: 2, sampleRate: RATE } : undefined,
     fastStart: "in-memory",
     firstTimestampBehavior: "offset"
   });
@@ -261,27 +322,20 @@ async function encodeMp4(job, plan) {
   };
   await playThrough(job, frame);
   job.onProgress(job.duration, job.duration, "Сохраняю файл…");
-  if (sound) {
-    const audioEncoder = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: e => { failure = e; } });
-    audioEncoder.configure(plan.audio.config);
-    const left = sound.getChannelData(0), right = sound.getChannelData(1), total = Math.min(sound.length, Math.ceil(made / FPS * RATE));
-    for (let i = 0; i < total; i += 1024) {
-      const n = Math.min(1024, total - i), data = new Float32Array(n * 2);
-      data.set(left.subarray(i, i + n), 0); data.set(right.subarray(i, i + n), n);
-      const ad = new AudioData({ format: "f32-planar", sampleRate: RATE, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / RATE), data });
-      audioEncoder.encode(ad); ad.close();
-    }
-    await audioEncoder.flush(); audioEncoder.close();
-  }
-  await videoEncoder.flush(); videoEncoder.close();
+  try { await inTime(videoEncoder.flush(), 30, "видео"); } finally { if (videoEncoder.state !== "closed") try { videoEncoder.close(); } catch { /* closed */ } }
   if (failure) throw new Error("Не получилось записать видео: " + (failure.message || failure));
+  if (audio) {
+    const end = made / FPS * 1e6;
+    for (const { chunk, meta } of audio.chunks) if (chunk.timestamp < end) muxer.addAudioChunk(chunk, meta);
+  }
   muxer.finalize();
-  return { blob: new Blob([muxer.target.buffer], { type: "video/mp4" }), ext: "mp4" };
+  return { blob: new Blob([muxer.target.buffer], { type: "video/mp4" }), ext: "mp4", note };
 }
 
 /* ---------- old way: MediaRecorder ---------- */
 async function mediaRecord(job) {
   const format = recordFormat();
+  job.players.forEach(p => { p.video.muted = p.item.sound === false; });
   const stream = job.canvas.captureStream(FPS);
   let audio = null;
   const loud = job.players.filter(p => p.item.sound !== false);
@@ -293,7 +347,6 @@ async function mediaRecord(job) {
       dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     } catch { audio = null; }
   }
-  job.players.forEach(p => { if (p.item.sound === false) p.video.muted = true; });
   const chunks = [];
   const recorder = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: 8e6 });
   recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
