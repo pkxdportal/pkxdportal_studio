@@ -1907,7 +1907,7 @@ class Editor {
     const bar = h("progress", { max: 100, value: 0, style: "width:100%" });
     const box = h("div", { class: "pc-busy" }, h("div", {},
       h("div", { class: "pc-spinner" }), label, bar,
-      h("small", { class: "pc-muted" }, "Видео записывается в реальном времени, поэтому это занимает столько же, сколько длится ролик. Не закрывай и не сворачивай вкладку."),
+      h("small", { class: "pc-muted" }, "Видео записывается кадр за кадром, поэтому это занимает в 2–4 раза дольше самого ролика. Не закрывай и не сворачивай вкладку."),
       h("div", { class: "pc-row end" }, h("button", { class: "pc-btn small", type: "button", onclick: () => stop.abort() }, "Остановить"))));
     document.body.append(box);
     return { label, bar, close: () => box.remove() };

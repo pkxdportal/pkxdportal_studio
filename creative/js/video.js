@@ -219,6 +219,57 @@ function inTime(promise, seconds, what) {
   return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`Запись зависла (${what}).`)), seconds * 1000); })]).finally(() => clearTimeout(timer));
 }
 
+// Plays the longest video slowly and calls onFrame(t) for every frame it shows (t = time in the video).
+// When the encoder falls behind, the videos wait. If frames still get missed, it plays even slower.
+async function frameByFrame({ players, duration, onProgress, signal }, onFrame, queue) {
+  const main = players.reduce((a, b) => ((b.length || 0) > (a.length || 0) ? b : a));
+  const others = players.filter(p => p !== main);
+  let rate = 0.5;
+  const setRate = r => { rate = r; players.forEach(p => { p.video.playbackRate = r; }); };
+  const playAll = () => Promise.all(players.map(p => (p.video.ended ? null : p.video.play().catch(() => {}))));
+  const pauseAll = () => players.forEach(p => p.video.pause());
+  setRate(rate);
+  await new Promise((resolve, reject) => {
+    let finished = false, lastShown = null, lastT = 0, lastTick = performance.now();
+    const finish = err => { if (finished) return; finished = true; clearInterval(guard); pauseAll(); err ? reject(err) : resolve(); };
+    const onVideoFrame = async (_, meta) => {
+      if (finished) return;
+      lastTick = performance.now();
+      const t = meta.mediaTime;
+      if (signal?.aborted) return finish(new Error("Запись остановлена."));
+      if (t >= duration) return finish();
+      if (lastShown !== null && meta.presentedFrames - lastShown > 1 && rate > 0.13) setRate(rate / 2);
+      lastShown = meta.presentedFrames;
+      if (t > lastT) {
+        for (const o of others) if (Math.abs(o.video.currentTime - t) > 0.2 && t < (o.length || 0)) o.video.currentTime = t;
+        onFrame(t);
+        lastT = t;
+        onProgress(t, duration);
+      }
+      if (queue() > 3) {
+        pauseAll();
+        while (queue() > 1 && !signal?.aborted) await new Promise(r => setTimeout(r, 15));
+        lastTick = performance.now();
+        if (!finished) playAll();
+      }
+      if (!finished) main.video.requestVideoFrameCallback(onVideoFrame);
+    };
+    main.video.requestVideoFrameCallback(onVideoFrame);
+    main.video.addEventListener("ended", () => finish(), { once: true });
+    // the end of the video, a stuck video or «Остановить»
+    const guard = setInterval(() => {
+      if (signal?.aborted) finish(new Error("Запись остановлена."));
+      else if (main.video.ended) finish();
+      else if (document.visibilityState === "visible" && performance.now() - lastTick > 8000) {
+        if (main.video.paused && queue() <= 1) playAll();
+        if (performance.now() - lastTick > 20000) finish(lastT > 0 ? null : new Error("Видео не проигрывается в браузере."));
+      }
+    }, 500);
+    playAll();
+  });
+  players.forEach(p => { p.video.playbackRate = 1; });
+}
+
 /* ---------- ordinary MP4 through WebCodecs ---------- */
 const RATE = 48000, FPS = 30;
 async function webCodecsPlan(W, H, withSound) {
@@ -307,7 +358,20 @@ async function encodeMp4(job, plan) {
   const videoEncoder = new VideoEncoder({ output: (chunk, meta) => muxer.addVideoChunk(chunk, meta), error: e => { failure = e; } });
   videoEncoder.configure(plan.video);
   let made = 0;
-  const frame = t => {
+  if (typeof HTMLVideoElement !== "undefined" && "requestVideoFrameCallback" in HTMLVideoElement.prototype) {
+    // Every frame of the video, at its own time: smooth even on a slow computer (it only takes longer).
+    let last = -1;
+    const encodeAt = t => {
+      const vf = new VideoFrame(job.canvas, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / FPS) });
+      videoEncoder.encode(vf, { keyFrame: made === 0 || made % (FPS * 2) === 0 });
+      vf.close();
+      made++;
+      last = t;
+    };
+    encodeAt(0);
+    await frameByFrame(job, t => { if (t - last >= 1 / FPS - 0.004) { job.draw(); encodeAt(t); } }, () => videoEncoder.encodeQueueSize);
+    made = Math.max(made, Math.ceil((last + 1 / FPS) * FPS));
+  } else await playThrough(job, t => {
     const want = Math.floor(t * FPS);
     // a slow computer: when the encoder falls behind, skip a frame instead of piling them up
     if (made < want - 1 || videoEncoder.encodeQueueSize > 4) made = Math.max(made, want - 1);
@@ -319,8 +383,7 @@ async function encodeMp4(job, plan) {
       }
       made++;
     }
-  };
-  await playThrough(job, frame);
+  });
   job.onProgress(job.duration, job.duration, "Сохраняю файл…");
   try { await inTime(videoEncoder.flush(), 30, "видео"); } finally { if (videoEncoder.state !== "closed") try { videoEncoder.close(); } catch { /* closed */ } }
   if (failure) throw new Error("Не получилось записать видео: " + (failure.message || failure));
