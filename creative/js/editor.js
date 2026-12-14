@@ -860,7 +860,8 @@ class Editor {
         const W = this.W, H = this.H;
         let w = Math.min(Math.round(W * 0.7), asset.width), hgt = Math.round(w * asset.height / asset.width);
         if (hgt > H * 0.8) { hgt = Math.round(H * 0.8); w = Math.round(hgt * asset.width / asset.height); }
-        const transparent = asset.type === "image/png" || asset.type === "image/webp";
+        // stickers and cut-out pictures stay without a frame; photos and screenshots get rounded corners
+        const transparent = asset.alpha ?? (asset.type === "image/png" || asset.type === "image/webp");
         const item = el("image", { assetId: asset.id, x: Math.round((W - w) / 2) + offset, y: Math.round((H - hgt) / 2) + offset, w, h: hgt, name: file.name.slice(0, 30), ...(transparent ? { fit: "contain", shadow: false, radius: 0 } : {}) });
         this.page.elements.push(item);
         this.selected = [item.id];
