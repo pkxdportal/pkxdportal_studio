@@ -22,9 +22,51 @@
       window.parent.postMessage(JSON.stringify({ eventType: type, eventData: data || {} }), "*");
     } catch (e) { /* not in Telegram */ }
   }
+  // Events from Telegram arrive through window.Telegram.WebView.receiveEvent (phones) or postMessage (web).
+  const safe = { top: 0, bottom: 0, left: 0, right: 0 }, content = { top: 0, bottom: 0, left: 0, right: 0 };
+  function applyInsets() {
+    const root = document.documentElement.style;
+    for (const side of ["top", "bottom", "left", "right"]) root.setProperty("--pkxd-" + side, (safe[side] + content[side]) + "px");
+  }
+  function setFull(on) {
+    document.documentElement.classList.toggle("pkxd-tg-full", on);
+    try { sessionStorage.setItem("pkxd_tg_full", on ? "1" : "0"); } catch (e) { /* private mode */ }
+  }
+  function onTelegramEvent(type, data) {
+    data = data || {};
+    if (type === "safe_area_changed") { Object.assign(safe, data); applyInsets(); }
+    if (type === "content_safe_area_changed") { Object.assign(content, data); applyInsets(); }
+    if (type === "fullscreen_changed") setFull(!!data.is_fullscreen);
+    if (type === "fullscreen_failed" && data.error === "ALREADY_FULLSCREEN") setFull(true);
+  }
   if (inTelegram) {
+    window.Telegram = window.Telegram || {};
+    const previous = window.Telegram.WebView && window.Telegram.WebView.receiveEvent;
+    window.Telegram.WebView = Object.assign(window.Telegram.WebView || {}, {
+      receiveEvent(type, data) { onTelegramEvent(type, data); if (previous) try { previous(type, data); } catch (e) { /* other listener */ } }
+    });
+    window.addEventListener("message", e => {
+      try { const m = typeof e.data === "string" ? JSON.parse(e.data) : e.data; if (m && m.eventType) onTelegramEvent(m.eventType, m.eventData); } catch (err) { /* not Telegram */ }
+    });
+    // the whole screen on phones (Telegram 8.0+): only the small close/menu buttons stay on top
+    const style = document.createElement("style");
+    style.textContent = `
+      html.pkxd-tg-full body:not(:has(.pc-editor)) { padding-top: var(--pkxd-top, 0px); padding-bottom: var(--pkxd-bottom, 0px); box-sizing: border-box; }
+      html.pkxd-tg-full .pc-editor { box-sizing: border-box; padding-top: var(--pkxd-top, 0px); padding-bottom: var(--pkxd-bottom, 0px); height: 100dvh; }
+      html.pkxd-tg-full .pc-menu { top: calc(54px + var(--pkxd-top, 0px)); }
+      html.pkxd-tg-full .pkxd-app-sheet > div { padding-bottom: calc(18px + var(--pkxd-bottom, 0px)); }`;
+    document.head.append(style);
     tgPost("web_app_ready");
     tgPost("web_app_expand");
+    let platform = (/tgWebAppPlatform=([^&]+)/.exec(hash) || [])[1] || "";
+    try {
+      if (platform) sessionStorage.setItem("pkxd_tg_platform", platform); else platform = sessionStorage.getItem("pkxd_tg_platform") || "";
+      // the next page of the studio: Telegram is still full screen
+      if (sessionStorage.getItem("pkxd_tg_full") === "1") document.documentElement.classList.add("pkxd-tg-full");
+    } catch (e) { /* private mode */ }
+    if (/^(ios|android|android_x)$/.test(platform) || window.TelegramWebviewProxy) tgPost("web_app_request_fullscreen");
+    tgPost("web_app_request_safe_area");
+    tgPost("web_app_request_content_safe_area");
     // dragging things on a page must not close the app
     tgPost("web_app_setup_swipe_behavior", { allow_vertical_swipe: false });
     tgPost("web_app_setup_closing_behavior", { need_confirmation: true });
