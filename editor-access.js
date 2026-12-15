@@ -1,7 +1,7 @@
 (function(){
 "use strict";
-const HASH="cd2dc083e86942701a3ac93bf4d4b8870c009ff555d3c43a39b6a397ac76086b";
-const STORAGE_KEY="pkxd_editor_team_access_v3";
+const HASH="2f789709e2edad920d8178375fd7ffefe81f4a82ac85c5945a23563a4b72b387";
+const STORAGE_KEY="pkxd_editor_team_access_v4";
 const SESSION_KEY="pkxd_editor_post_password_session";
 async function digest(text){
  const bytes=new TextEncoder().encode(String(text||"").trim());
@@ -9,13 +9,13 @@ async function digest(text){
  return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
 function isUnlocked(){
- try {return localStorage.getItem(STORAGE_KEY)==="unlocked-v3";}
+ try {return localStorage.getItem(STORAGE_KEY)==="unlocked-v4";}
  catch(e){return false;}
 }
 async function unlock(password){
  if(await digest(password)!==HASH)return false;
  try{
-  localStorage.setItem(STORAGE_KEY,"unlocked-v3");
+  localStorage.setItem(STORAGE_KEY,"unlocked-v4");
   sessionStorage.setItem(SESSION_KEY,String(password).trim());
   return true;
  }catch(e){return false;}
