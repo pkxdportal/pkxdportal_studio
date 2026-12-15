@@ -5,6 +5,7 @@ import { normalizeGlossary, DEFAULT_GLOSSARY } from "./glossary.js";
 import { parseJsonText } from "./format.js";
 
 function download(text, name) {
+  if (window.PKXDApp?.inTelegram) { window.PKXDApp.saveFile(new Blob([text], { type: "application/json" }), name); return; }
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   const a = h("a", { href: url, download: name });
   document.body.append(a); a.click(); a.remove();

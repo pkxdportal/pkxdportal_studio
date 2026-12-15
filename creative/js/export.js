@@ -58,6 +58,8 @@ export async function makeZip(files) {
 }
 
 export function download(blob, filename) {
+  // inside Telegram downloads do not work: pwa.js offers «Поделиться» or the browser
+  if (window.PKXDApp?.inTelegram) { window.PKXDApp.saveFile(blob, filename); return; }
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = filename;

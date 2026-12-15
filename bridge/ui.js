@@ -9,6 +9,7 @@ import { checkTexts, fixText } from "./glossary.js";
 import { db } from "./storage.js";
 
 export function downloadBlob(blob, filename) {
+  if (window.PKXDApp?.inTelegram) { window.PKXDApp.saveFile(blob, filename); return; }
   const url = URL.createObjectURL(blob);
   const a = h("a", { href: url, download: filename });
   document.body.appendChild(a); a.click(); a.remove();

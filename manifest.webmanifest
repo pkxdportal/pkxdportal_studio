@@ -1,0 +1,18 @@
+{
+  "name": "PK XD PORTAL — Студия",
+  "short_name": "Студия",
+  "description": "Посты, спойлеры, правила, сундуки и аватарки PK XD PORTAL. Работает и без интернета.",
+  "lang": "ru",
+  "id": "./",
+  "start_url": "./index.html?app=1",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0918",
+  "theme_color": "#0b0918",
+  "icons": [
+    { "src": "assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
