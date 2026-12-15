@@ -320,6 +320,8 @@ class Editor {
       page.elements.forEach(e => { e.id = uid("el_"); });
       await prepareAssets({ pages: [page] });
     }
+    // «Этот фон на все страницы» was used: new pages get it too
+    if (this.issue.pageBackground && (!page.background || page.background.mode === "theme")) page.background = clone(this.issue.pageBackground);
     const at = this.pageIndex + 1;
     this.issue.pages.splice(at, 0, page);
     this.pageIndex = at;
@@ -694,6 +696,7 @@ class Editor {
         { icon: "▦", label: "Добавить таблицу", action: () => this.addElement("table") },
         { icon: "📊", label: "Добавить диаграмму", action: () => this.addElement("chart") },
         { icon: "🌄", label: this.page.background?.mode === "image" ? "Заменить фон страницы" : "Свой фон страницы", action: () => this.pickPageBackground() },
+        this.issue.pages.length > 1 && this.page.background?.mode !== "theme" ? { icon: "🔁", label: "Этот фон на все страницы", action: () => this.backgroundToAllPages() } : null,
         this.page.background?.mode === "image" ? { icon: "⌫", label: "Убрать фон страницы", action: () => { this.page.background = { mode: "theme" }; this.commit(); this.renderPanel(); } } : null,
         this.tool.id === "spoiler" ? { icon: "🔀", label: "Порядок фото", action: () => this.photoOrderDialog() } : null,
         this.tool.id === "magazine" ? { icon: "👤", label: "Добавить автора", action: () => this.addElement("credit", { x: Math.round(at.x), y: Math.round(at.y) }) } : null,
@@ -980,6 +983,22 @@ class Editor {
     this.page.elements.push(item);
     this.selected = [item.id];
     this.commit();
+  }
+
+  backgroundToAllPages() {
+    const bg = clone(this.page.background || { mode: "theme" });
+    let changed = 0;
+    for (const page of this.issue.pages) {
+      if (page === this.page) continue;
+      page.background = clone(bg);
+      if (bg.mode === "theme") delete page.hideBgImage;
+      changed++;
+    }
+    // new pages get it too ("theme" = back to the common look)
+    if (bg.mode === "theme") delete this.issue.pageBackground; else this.issue.pageBackground = clone(bg);
+    this.commit({ pages: true });
+    this.renderPanel();
+    toast(changed ? `Фон поставлен на все страницы (${changed + 1}) и будет на новых` : "Фон будет и на новых страницах");
   }
 
   async pickPageBackground() {
@@ -1583,7 +1602,8 @@ class Editor {
       this.section("Фон страницы",
         bg.mode !== "image" ? h("button", { class: "pc-btn small primary", type: "button", onclick: () => this.pickPageBackground() }, "🌄 Загрузить свой фон для этой страницы") : null,
         this.field(bg, { key: "mode", label: "Фон", type: "select", full: true, options: [["theme", "Как в оформлении выпуска"], ["color", "Один цвет"], ["gradient", "Градиент"], ["image", "Картинка"]] }, () => { this.renderCanvas(); this.renderPanel(); }),
-        ...bgFields),
+        ...bgFields,
+        this.issue.pages.length > 1 || bg.mode !== "theme" ? h("button", { class: "pc-btn small", type: "button", title: "Такой же фон (картинка, видимость, затемнение) на всех страницах и на новых", onclick: () => this.backgroundToAllPages() }, "🔁 Этот фон на все страницы") : null),
       this.section("Ещё",
         h("div", { class: "pc-row wrap" },
           h("button", { class: "pc-btn small", type: "button", onclick: () => this.duplicatePage(this.pageIndex) }, "⧉ Копия страницы"),

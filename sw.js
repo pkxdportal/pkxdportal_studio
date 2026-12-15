@@ -4,7 +4,7 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "eeb7193b249c";
+const VERSION = "ff81905ec2fd";
 const FILES = [
     "404.html",
     "ai-bridge/creative.example.pkxdp.json",
