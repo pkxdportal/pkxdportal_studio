@@ -32,3 +32,19 @@ test("pages of the app register it", () => {
     assert.match(html, /<script src="pwa\.js" defer><\/script>/, page);
   }
 });
+
+test("update-manifest.json: signed with the studio key, fits the current files and sw.js", async () => {
+  const { createHash, createPublicKey, verify } = await import("node:crypto");
+  const { versionOf, signedPart } = await import("../tools/build-sw.mjs");
+  const m = JSON.parse(readFileSync(new URL("update-manifest.json", root), "utf8"));
+  const files = appFiles();
+  assert.equal(m.format, "pkxd-studio-update");
+  assert.equal(m.version, versionOf(files), "run: node tools/build-sw.mjs");
+  assert.deepEqual(Object.keys(m.files), files);
+  for (const f of files) assert.equal(m.files[f], createHash("sha256").update(readFileSync(new URL(f, root))).digest("hex"), f);
+  const jwk = JSON.parse(readFileSync(new URL("pwa.js", root), "utf8").match(/const UPDATE_KEY = (\{[^}]+\});/)[1]);
+  const key = createPublicKey({ key: jwk, format: "jwk" });
+  assert.ok(verify("sha256", Buffer.from(signedPart(m)), { key, dsaEncoding: "ieee-p1363" }, Buffer.from(m.signature, "base64url")), "signature");
+  const sw = readFileSync(new URL("sw.js", root), "utf8");
+  assert.ok(sw.includes(`const VERSION = "${m.version}"`) && sw.includes(`const DATE = "${m.date}"`));
+});
