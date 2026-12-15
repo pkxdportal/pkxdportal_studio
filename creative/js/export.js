@@ -172,6 +172,8 @@ async function inlineSiteUrls(markup) {
   return markup;
 }
 
+const IS_WEBKIT = typeof navigator !== "undefined" && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ||
+  (/AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|OPR|Android/.test(navigator.userAgent)));
 async function nativePng(issue, pageIndex) {
   const { w: PAGE_W, h: PAGE_H } = pageSize(issue);
   const page = renderPage(issue, pageIndex, "export");
@@ -196,12 +198,20 @@ async function nativePng(issue, pageIndex) {
     const img = new Image();
     img.decoding = "sync";
     await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error("SVG did not load")); img.src = url; });
+    await img.decode?.().catch(() => {});
     // give embedded fonts and pictures a moment to settle
     await new Promise(r => setTimeout(r, 150));
     const canvas = document.createElement("canvas");
     canvas.width = PAGE_W; canvas.height = PAGE_H;
     const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, 0, 0, PAGE_W, PAGE_H);
+    // Safari and every browser on iPhone (also Telegram there) load the pictures inside such an SVG only
+    // after the first drawing: the first PNG came out without the photos. Draw again until they are there.
+    const rounds = IS_WEBKIT ? 4 : 1;
+    for (let i = 0; i < rounds; i++) {
+      ctx.clearRect(0, 0, PAGE_W, PAGE_H);
+      ctx.drawImage(img, 0, 0, PAGE_W, PAGE_H);
+      if (i < rounds - 1) await new Promise(r => setTimeout(r, 250));
+    }
     return await new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Не удалось создать PNG.")), "image/png"));
   }
 }
