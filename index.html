@@ -78,6 +78,8 @@
     .tool.big .tool-text b { font-size: 26px; }
     .old { margin: 22px 0 0; color: var(--muted); font-size: 13px; }
     .old a { color: #d6a8ff; }
+    .pkxd-app-panel { margin-top: 26px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 14px; }
+    .pkxd-app-panel:empty { display: none; }
     footer { margin-top: 34px; color: var(--muted); font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; }
     footer a { color: #d6a8ff; }
     [hidden] { display: none !important; }
@@ -140,6 +142,7 @@
         </a>
       </nav>
       <p class="old">Старые версии редакторов (пока новые не проверены): <a href="studio-app.html#rules">правила</a> · <a href="studio-app.html#chests">сундуки</a> · <a href="studio-app.html#avatars">аватарки</a></p>
+      <section class="pkxd-app-panel" data-pkxd-app-panel></section>
       <footer><span>PK XD PORTAL</span><a href="https://t.me/pkxdportal" target="_blank" rel="noopener">t.me/pkxdportal</a></footer>
     </main>
   </div>

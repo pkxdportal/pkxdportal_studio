@@ -4,7 +4,8 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "ff81905ec2fd";
+const VERSION = "acf746d8d4a2";
+const DATE = "2026-12-15T12:50:31Z"; // when this version was signed (update-manifest.json)
 const FILES = [
     "404.html",
     "ai-bridge/creative.example.pkxdp.json",
@@ -90,6 +91,26 @@ const FONTS = [
   ];
 const APP_CACHE = "pkxd-studio-" + VERSION;
 const FONT_CACHE = "pkxd-studio-fonts";
+// «Обновить из файла» (pwa.js) puts a whole version into its own cache and names it here.
+const META_CACHE = "pkxd-studio-meta";
+const POINTER = new URL("__pkxd-current__", self.registration.scope).href;
+async function readPointer() {
+  try { const hit = await (await caches.open(META_CACHE)).match(POINTER); return hit ? await hit.json() : null; } catch (e) { return null; }
+}
+async function writePointer(info) {
+  await (await caches.open(META_CACHE)).put(POINTER, new Response(JSON.stringify(info), { headers: { "content-type": "application/json" } }));
+}
+let active = null; // { name, version, date, source }
+async function activeCache() {
+  if (active) return active;
+  const pointer = await readPointer();
+  if (pointer && pointer.version !== VERSION && await caches.has("pkxd-studio-" + pointer.version)) active = { name: "pkxd-studio-" + pointer.version, ...pointer };
+  else active = { name: APP_CACHE, version: VERSION, date: DATE, source: "site" };
+  return active;
+}
+async function dropOldCaches(keep) {
+  for (const key of await caches.keys()) if (key.startsWith("pkxd-studio-") && !keep.includes(key) && key !== FONT_CACHE && key !== META_CACHE) await caches.delete(key);
+}
 const BASE = new URL("./", self.registration.scope).pathname;
 
 self.addEventListener("install", event => {
@@ -104,14 +125,24 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) if (key.startsWith("pkxd-studio-") && key !== APP_CACHE && key !== FONT_CACHE) await caches.delete(key);
+    // a version from the site is newer than any file the person loaded before it
+    const pointer = await readPointer();
+    if (!pointer || pointer.version !== VERSION) await writePointer({ version: VERSION, date: DATE, source: "site" });
+    active = null;
+    await dropOldCaches([APP_CACHE]);
     await self.clients.claim();
   })());
 });
 
 self.addEventListener("message", event => {
   if (event.data === "pkxd-update") self.skipWaiting();
-  if (event.data === "pkxd-version") event.source?.postMessage({ type: "pkxd-version", version: VERSION });
+  if (event.data === "pkxd-version") event.waitUntil(activeCache().then(a => event.source?.postMessage({ type: "pkxd-version", version: a.version, date: a.date, source: a.source })));
+  if (event.data === "pkxd-pointer") event.waitUntil((async () => {
+    active = null;
+    const a = await activeCache();
+    await dropOldCaches([APP_CACHE, a.name]);
+    event.source?.postMessage({ type: "pkxd-pointer-ok", version: a.version });
+  })());
 });
 
 // Best effort: without internet for fonts the app still works, with the fallback fonts.
@@ -152,13 +183,18 @@ self.addEventListener("fetch", event => {
   }
 
   if (url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
+  // «Сделать файл обновления» takes the files straight from the site
+  if (url.searchParams.has("pkxd-raw")) return;
   event.respondWith((async () => {
-    const cache = await caches.open(APP_CACHE);
     let path = url.pathname.slice(BASE.length);
     if (!path || path.endsWith("/")) path += "index.html";
+    const key = new URL(path, self.registration.scope).href;
     // the ?v=… on links only beat the browser cache; the app keeps one copy of each file
-    const hit = await cache.match(new URL(path, self.registration.scope).href, { ignoreSearch: true });
+    const { name } = await activeCache();
+    const hit = (await (await caches.open(name)).match(key, { ignoreSearch: true })) ||
+      (name !== APP_CACHE ? await (await caches.open(APP_CACHE)).match(key, { ignoreSearch: true }) : null);
     if (hit) return hit;
+    const cache = await caches.open(APP_CACHE);
     try {
       return await fetch(request);
     } catch (err) {

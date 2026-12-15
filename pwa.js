@@ -139,7 +139,7 @@
     bar.addEventListener("click", e => {
       const a = e.target.closest("button")?.dataset.a;
       if (a === "later") bar.remove();
-      if (a === "go") { bar.remove(); worker.postMessage("pkxd-update"); }
+      if (a === "go") { bar.remove(); ((registration && registration.waiting) || worker).postMessage("pkxd-update"); }
     });
     document.body.append(bar);
   }
@@ -203,12 +203,144 @@
   document.addEventListener("click", e => { if (e.target.closest("[data-pkxd-install]")) { e.preventDefault(); install(); } });
   document.addEventListener("DOMContentLoaded", refreshInstallButtons);
 
+
+  /* ---------------- «Файл обновления»: update without the site ---------------- */
+  // Olga makes the file while the site opens for her and sends it (Telegram, Pixie); the app of an admin
+  // takes it with «Обновить из файла». Only files signed with the studio key are taken
+  // (the secret half of the key is not in the repository; see tools/build-sw.mjs).
+  const UPDATE_KEY = {"kty": "EC", "crv": "P-256", "x": "k0A2PVS2KXgacAnEE9yrVQAwpKLAnf9YjguxJ7j4RNU", "y": "bos9XC5MtoFlKxR9isXpG5fqooLQ99C0XwztgqlWmgQ"};
+  const b64url = text => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((text.length + 3) % 4)), c => c.charCodeAt(0));
+  const hex = buffer => [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, "0")).join("");
+  const signedPart = m => JSON.stringify({ format: m.format, version: m.version, date: m.date, files: m.files });
+  async function checkSignature(manifest) {
+    if (!manifest || manifest.format !== "pkxd-studio-update" || !manifest.signature || !manifest.files) return false;
+    const key = await crypto.subtle.importKey("jwk", { ...UPDATE_KEY, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, b64url(manifest.signature), new TextEncoder().encode(signedPart(manifest)));
+  }
+  const TYPES = { html: "text/html", js: "text/javascript", mjs: "text/javascript", css: "text/css", json: "application/json", webmanifest: "application/manifest+json",
+    md: "text/markdown", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", gif: "image/gif", woff2: "font/woff2", txt: "text/plain" };
+  const typeOf = name => (TYPES[(name.split(".").pop() || "").toLowerCase()] || "application/octet-stream") + (/^(text|application\/(json|manifest))/.test(TYPES[(name.split(".").pop() || "").toLowerCase()] || "") ? ";charset=utf-8" : "");
+  const zipModule = () => import(new URL("bridge/zip.js", here).href);
+
+  function appVersion() {
+    return new Promise(resolve => {
+      const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (!sw) { resolve(null); return; }
+      const done = e => { if (e.data && e.data.type === "pkxd-version") { navigator.serviceWorker.removeEventListener("message", done); resolve(e.data); } };
+      navigator.serviceWorker.addEventListener("message", done);
+      sw.postMessage("pkxd-version");
+      setTimeout(() => resolve(null), 3000);
+    });
+  }
+
+  async function makeUpdateFile() {
+    const raw = path => { const u = new URL(path, here); u.searchParams.set("pkxd-raw", Date.now()); return u.href; };
+    const manifestText = await fetch(raw("update-manifest.json"), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(); return r.text(); })
+      .catch(() => { throw new Error("Сайт сейчас не открывается. Файл обновления делается, когда сайт доступен (например, с VPN)."); });
+    const manifest = JSON.parse(manifestText);
+    if (!(await checkSignature(manifest))) throw new Error("На сайте нет подписанной версии. Напиши об этом в проект.");
+    const files = [{ name: "update-manifest.json", data: manifestText }];
+    for (const [path, sum] of Object.entries(manifest.files)) {
+      const bytes = await fetch(raw(path), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(path); return r.arrayBuffer(); });
+      if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== sum) throw new Error("Сайт как раз обновляется. Подожди пару минут и сделай файл ещё раз.");
+      files.push({ name: "files/" + path, data: new Uint8Array(bytes) });
+    }
+    const { writeZip } = await zipModule();
+    const blob = await writeZip(files, "application/zip");
+    return { blob, name: `pkxd-studio-obnovlenie-${manifest.date.slice(0, 10)}-${manifest.version.slice(0, 6)}.pkxdu`, manifest };
+  }
+
+  async function applyUpdateFile(file) {
+    if (!("caches" in window) || !navigator.serviceWorker || !navigator.serviceWorker.controller) throw new Error("Обновление из файла работает в установленной студии (или после первого открытия сайта).");
+    const { readZip } = await zipModule();
+    let entries;
+    try { entries = await readZip(new Uint8Array(await file.arrayBuffer())); } catch (e) { throw new Error("Это не файл обновления студии."); }
+    const byName = new Map(entries.map(e => [e.name, e]));
+    const manifestEntry = byName.get("update-manifest.json");
+    if (!manifestEntry) throw new Error("Это не файл обновления студии.");
+    const manifest = JSON.parse(new TextDecoder().decode(await manifestEntry.read()));
+    if (!(await checkSignature(manifest))) throw new Error("Файл не подписан студией PK XD PORTAL. Такой файл ставить нельзя.");
+    const current = await appVersion();
+    if (current && current.version === manifest.version) return { same: true, manifest };
+    if (current && current.date && manifest.date < current.date) throw new Error(`Этот файл старее твоей студии (файл от ${fmtDate(manifest.date)}, у тебя версия от ${fmtDate(current.date)}). Попроси свежий файл.`);
+    const cache = await caches.open("pkxd-studio-" + manifest.version);
+    for (const [path, sum] of Object.entries(manifest.files)) {
+      const entry = byName.get("files/" + path);
+      if (!entry) throw new Error("В файле обновления не хватает части: " + path);
+      const bytes = await entry.read();
+      if (hex(await crypto.subtle.digest("SHA-256", bytes)) !== sum) throw new Error("Файл обновления повреждён (" + path + "). Скачай его ещё раз.");
+      await cache.put(new URL(path, here).href, new Response(bytes, { headers: { "content-type": typeOf(path) } }));
+    }
+    const meta = await caches.open("pkxd-studio-meta");
+    await meta.put(new URL("__pkxd-current__", here).href, new Response(JSON.stringify({ version: manifest.version, date: manifest.date, source: "file" }), { headers: { "content-type": "application/json" } }));
+    await new Promise(resolve => {
+      const done = e => { if (e.data && e.data.type === "pkxd-pointer-ok") { navigator.serviceWorker.removeEventListener("message", done); resolve(); } };
+      navigator.serviceWorker.addEventListener("message", done);
+      navigator.serviceWorker.controller.postMessage("pkxd-pointer");
+      setTimeout(resolve, 3000);
+    });
+    return { same: false, manifest };
+  }
+
+  const fmtDate = iso => { try { return new Date(iso).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); } catch (e) { return iso; } };
+  function downloadOrShare(blob, name) {
+    if (inTelegram) { saveFile(blob, name); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  // The block on the start page: version, «Обновить из файла», «Сделать файл обновления».
+  async function fillAppPanel(panel) {
+    const info = await appVersion();
+    panel.innerHTML = "";
+    const line = document.createElement("p");
+    line.className = "pkxd-app-version";
+    line.textContent = info ? `Версия студии: ${info.version.slice(0, 6)}${info.date ? " от " + fmtDate(info.date) : ""}${info.source === "file" ? " (из файла)" : ""}` : "Студия ещё не сохранена на этом устройстве: открой её один раз, когда сайт доступен.";
+    const row = document.createElement("div");
+    row.className = "pkxd-app-buttons";
+    const button = (label, title, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = label; b.title = title; b.onclick = fn; row.append(b); return b; };
+    button("⬆ Обновить из файла", "Файл обновления (.pkxdu), который прислали в Telegram", () => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.onchange = async () => {
+        const file = input.files && input.files[0]; if (!file) return;
+        line.textContent = "Проверяю файл…";
+        try {
+          const result = await applyUpdateFile(file);
+          if (result.same) { line.textContent = "Эта версия уже установлена."; return; }
+          sheet("Студия обновлена", `Версия от ${fmtDate(result.manifest.date)} установлена. Студия сейчас перезапустится.`, []);
+          setTimeout(() => location.reload(), 1500);
+        } catch (err) { line.textContent = ""; sheet("Не получилось обновить", err.message || String(err), []); fillAppPanel(panel); }
+      };
+      input.click();
+    });
+    const make = button("📦 Сделать файл обновления", "Для тех, у кого сайт не открывается: отправь им этот файл", async () => {
+      make.disabled = true; const old = make.textContent; make.textContent = "Собираю…";
+      try { const { blob, name } = await makeUpdateFile(); downloadOrShare(blob, name); }
+      catch (err) { sheet("Не получилось", err.message || String(err), []); }
+      finally { make.disabled = false; make.textContent = old; }
+    });
+    panel.append(line, row);
+  }
+  document.addEventListener("DOMContentLoaded", () => {
+    const panel = document.querySelector("[data-pkxd-app-panel]");
+    if (!panel) return;
+    const fill = () => fillAppPanel(panel);
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) fill();
+    else if (navigator.serviceWorker) { navigator.serviceWorker.addEventListener("controllerchange", fill, { once: true }); fill(); }
+    else fill();
+  });
+
   window.PKXDApp = Object.freeze({
     get inTelegram() { return inTelegram; },
     get installed() { return standalone(); },
     saveFile,
     openInBrowser,
     install,
-    checkForUpdate: () => registration?.update()
+    checkForUpdate: () => registration?.update(),
+    makeUpdateFile,
+    applyUpdateFile,
+    appVersion
   });
 })();
