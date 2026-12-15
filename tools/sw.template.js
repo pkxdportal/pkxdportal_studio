@@ -6,6 +6,8 @@
 // background; the page offers «Обновить» and switches only when the person agrees.
 const VERSION = /*VERSION*/;
 const DATE = /*DATE*/; // when this version was signed (update-manifest.json)
+// fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
+const ACCESS = /*ACCESS*/;
 const FILES = /*FILES*/;
 const FONTS = /*FONTS*/;
 const APP_CACHE = "pkxd-studio-" + VERSION;
@@ -55,6 +57,7 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("message", event => {
   if (event.data === "pkxd-update") self.skipWaiting();
+  if (event.data === "pkxd-access" && event.ports[0]) event.ports[0].postMessage({ access: ACCESS });
   if (event.data === "pkxd-version") event.waitUntil(activeCache().then(a => event.source?.postMessage({ type: "pkxd-version", version: a.version, date: a.date, source: a.source })));
   if (event.data === "pkxd-pointer") event.waitUntil((async () => {
     active = null;

@@ -130,7 +130,17 @@
 
   /* ---------------- offline app (service worker) ---------------- */
   let registration = null;
-  function offerUpdate(worker) {
+  const askAccess = worker => new Promise(resolve => {
+    if (!worker) { resolve(null); return; }
+    const channel = new MessageChannel();
+    channel.port1.onmessage = e => resolve(e.data && e.data.access || null);
+    worker.postMessage("pkxd-access", [channel.port2]);
+    setTimeout(() => resolve(null), 3000);
+  });
+  async function offerUpdate(worker) {
+    // the password was changed: no «Потом», the new version (and the login screen) comes at once
+    const [now, next] = await Promise.all([askAccess(navigator.serviceWorker.controller), askAccess(worker)]);
+    if (next && now !== next) { worker.postMessage("pkxd-update"); return; }
     if (document.querySelector(".pkxd-app-update")) return;
     const bar = document.createElement("div");
     bar.className = "pkxd-app-update";
