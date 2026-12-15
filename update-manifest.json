@@ -1,7 +1,7 @@
 {
  "format": "pkxd-studio-update",
- "version": "acf746d8d4a2",
- "date": "2026-12-15T12:50:31Z",
+ "version": "10120bc751e8",
+ "date": "2026-12-15T17:27:41Z",
  "files": {
   "404.html": "11781a227ce6ece55a0d49a88d6a74831f23a9e9f87294e318335c1b5f8312c0",
   "ai-bridge/creative.example.pkxdp.json": "465756ba0009b8dd2395a53878a5cdfa99f454f62db71d74e2635ec782542c74",
@@ -65,7 +65,7 @@
   "manifest.webmanifest": "99f7a7def94e70784c0d96529dadb0b14606dfed3317c9d5070a80a92ecb2d15",
   "official-rules.js": "71da675b3d36d2695af7597b1ef37b98b7a8776383b93174fdb1944c453b8166",
   "portal-i18n.js": "e04cbc10acb5c860deca704bd7b27092569580c59842969d577659099fc480ab",
-  "pwa.js": "16dc651ec24a131716478b81f989fa1481a9cacf515739ea61ca28bd0e9c5e14",
+  "pwa.js": "e912e1fabfa73d2d437cb0b267f7874da5fde609ce88ea9b23e19ffeb085db72",
   "rules-data.js": "b4d91e56331715439688aa3f3f1357b362c50327b415ecc0fda6074176da2bb6",
   "rules-update.js": "374433f936392915770272a5d282e3304eef0aeaac27ccd5d7d2d0feaf8be76b",
   "spoiler/js/telegram.js": "e242ee4989e9451849a8d4857a1c14e5bc190caeecc4c7bbfe50c67c4558be7c",
@@ -78,5 +78,5 @@
   "vendor/mp4-muxer/LICENSE": "75c54aae7ef6ad652f684f9dd3b71e4dcef86ccebd88cf441ceed7f5eec037c5",
   "vendor/mp4-muxer/mp4-muxer.mjs": "d2c4c782f180c86ed30b1f5d9487a34a0d370bf9b4535285734ea187d38f9bb5"
  },
- "signature": "FTlZo6ggUw2oEoCJvc8Ol1SZH7aeLvW5ZQP3zuJg3F5TA691dxGpWeqj9W_z5ncJH4ZQgFA5QsBwAKGrUC1-pA"
+ "signature": "7I-eYJgjvoLnTWCLG7xbj4wTViyJE46uOOPbdwxjC5ngbTT52D7uY-_4VfHw-Dr855l4F6__foSu80RZs-0pnA"
 }

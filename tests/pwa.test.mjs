@@ -48,3 +48,10 @@ test("update-manifest.json: signed with the studio key, fits the current files a
   const sw = readFileSync(new URL("sw.js", root), "utf8");
   assert.ok(sw.includes(`const VERSION = "${m.version}"`) && sw.includes(`const DATE = "${m.date}"`));
 });
+
+test("sw.js knows the password fingerprint, so a new password updates the app without «Потом»", async () => {
+  const { accessId } = await import("../tools/build-sw.mjs");
+  assert.match(accessId(), /^[0-9a-f]{12}$/);
+  assert.ok(readFileSync(new URL("sw.js", root), "utf8").includes(`const ACCESS = "${accessId()}"`));
+  assert.ok(readFileSync(new URL("pwa.js", root), "utf8").includes('"pkxd-access"'));
+});

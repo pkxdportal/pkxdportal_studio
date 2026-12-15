@@ -55,6 +55,15 @@ export function buildUpdateManifest(previous = null) {
   return manifest;
 }
 
+// The password check of the studio (hash + login key); a new password gives a new id.
+export function accessId() {
+  const text = readFileSync(join(ROOT, "editor-access.js"), "utf8");
+  const hash = text.match(/const HASH="([0-9a-f]{64})"/);
+  const key = text.match(/const STORAGE_KEY="([^"]+)"/);
+  if (!hash || !key) throw new Error("editor-access.js: HASH or STORAGE_KEY not found");
+  return createHash("sha256").update(hash[1] + "|" + key[1]).digest("hex").slice(0, 12);
+}
+
 export function buildServiceWorker() {
   const files = appFiles();
   const version = versionOf(files);
@@ -69,6 +78,7 @@ export function buildServiceWorker() {
   return template
     .replace("/*VERSION*/", JSON.stringify(version))
     .replace("/*DATE*/", JSON.stringify(date))
+    .replace("/*ACCESS*/", JSON.stringify(accessId()))
     .replace("/*FONTS*/", JSON.stringify([...fonts].sort(), null, 2).replace(/\n/g, "\n  "))
     .replace("/*FILES*/", JSON.stringify(files, null, 2).replace(/\n/g, "\n  "));
 }

@@ -4,8 +4,10 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "acf746d8d4a2";
-const DATE = "2026-12-15T12:50:31Z"; // when this version was signed (update-manifest.json)
+const VERSION = "10120bc751e8";
+const DATE = "2026-12-15T17:27:41Z"; // when this version was signed (update-manifest.json)
+// fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
+const ACCESS = "2d61aaaf2556";
 const FILES = [
     "404.html",
     "ai-bridge/creative.example.pkxdp.json",
@@ -136,6 +138,7 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("message", event => {
   if (event.data === "pkxd-update") self.skipWaiting();
+  if (event.data === "pkxd-access" && event.ports[0]) event.ports[0].postMessage({ access: ACCESS });
   if (event.data === "pkxd-version") event.waitUntil(activeCache().then(a => event.source?.postMessage({ type: "pkxd-version", version: a.version, date: a.date, source: a.source })));
   if (event.data === "pkxd-pointer") event.waitUntil((async () => {
     active = null;
