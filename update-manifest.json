@@ -1,7 +1,7 @@
 {
  "format": "pkxd-studio-update",
- "version": "10120bc751e8",
- "date": "2026-12-15T17:27:41Z",
+ "version": "5e81fe3fbeb0",
+ "date": "2026-12-16T21:19:05Z",
  "files": {
   "404.html": "11781a227ce6ece55a0d49a88d6a74831f23a9e9f87294e318335c1b5f8312c0",
   "ai-bridge/creative.example.pkxdp.json": "465756ba0009b8dd2395a53878a5cdfa99f454f62db71d74e2635ec782542c74",
@@ -53,7 +53,7 @@
   "creative/js/templates-tools.js": "5e14e7c757e8314d733405d39545a6523fb962ef4d7ca43594f9321caaea9ae8",
   "creative/js/templates.js": "d3eb97cf7b57540bfd5a66a6039de8e85715e8d8034ec46a631946a2e0d6aebb",
   "creative/js/tools.js": "82bb43c9eaf4d557023fab2ca8f0f20c1426d16e22de56e7b6a3950c26b38644",
-  "creative/js/ui.js": "88730aa122a39646f92d101ac198bfe0f5020e906f21f943becf26cf39cd352f",
+  "creative/js/ui.js": "2e0392921ab8e70fc17b19e78e87796e2ae8065540961900460c65b6a83a64aa",
   "creative/js/video.js": "be4e60c356c8de4078d9981e30e7a707b3005f4bf8a25bf5e09a85968b197253",
   "creative/js/works.js": "883ba6a5a835ff289dcfeb8d0ac918f3c182269a26f7d88ae2b48641ddbda48b",
   "creative.html": "5cdba9d0ba7fd3b53707c1694907595395b4d9d87d7dfbd5017a034e1203315c",
@@ -78,5 +78,5 @@
   "vendor/mp4-muxer/LICENSE": "75c54aae7ef6ad652f684f9dd3b71e4dcef86ccebd88cf441ceed7f5eec037c5",
   "vendor/mp4-muxer/mp4-muxer.mjs": "d2c4c782f180c86ed30b1f5d9487a34a0d370bf9b4535285734ea187d38f9bb5"
  },
- "signature": "7I-eYJgjvoLnTWCLG7xbj4wTViyJE46uOOPbdwxjC5ngbTT52D7uY-_4VfHw-Dr855l4F6__foSu80RZs-0pnA"
+ "signature": "y8EqDQLdrCH2YQGlnu9qPH4thay5pX5B86DDzwNxB-cd-v1EsL64VwPx1GO6JOO6pX3WPE2hIa1Msf53arVNuQ"
 }
