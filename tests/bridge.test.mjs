@@ -277,3 +277,14 @@ test("ready files in ai-bridge/ are up to date (run: node tools/build-ai-files.m
     assert.equal(readFileSync(new URL("../ai-bridge/" + name, import.meta.url), "utf8"), text, name + " is out of date");
   }
 });
+
+test("phones get no extension filter (iPhone greys out .pkxdp otherwise)", async () => {
+  const stub = { addEventListener() {} };
+  globalThis.document ??= stub; globalThis.window ??= stub;
+  const { phoneSafeAccept } = await import("../creative/js/ui.js");
+  const project = ".pkxdp,.json,.zip,application/json,application/zip,text/plain,text/markdown";
+  assert.equal(phoneSafeAccept(project, true), "");
+  assert.equal(phoneSafeAccept(project, false), project);
+  assert.equal(phoneSafeAccept("image/*", true), "image/*");
+  assert.equal(phoneSafeAccept("video/*", true), "video/*");
+});

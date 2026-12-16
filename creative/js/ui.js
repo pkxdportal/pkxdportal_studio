@@ -49,9 +49,24 @@ export async function confirmBox(text, okLabel = "Да", danger = false) {
   });
 }
 
+// iPhone/iPad (and Android) only know common extensions. A filter with an own extension such as
+// ".pkxdp" makes the phone grey out the file in «Файлы», so it can't be picked at all. On phones the
+// filter is dropped when it names any extension; the file is checked by its content after picking.
+export const isPhoneLike = () => {
+  const ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+};
+
+export function phoneSafeAccept(accept, phone = isPhoneLike()) {
+  if (!accept || !phone) return accept;
+  return accept.split(",").some(part => part.trim().startsWith(".")) ? "" : accept;
+}
+
 export function pickFile(accept = "image/*", multiple = false) {
   return new Promise(resolve => {
-    const input = h("input", { type: "file", accept, style: "display:none", multiple });
+    const filter = phoneSafeAccept(accept);
+    const input = h("input", { type: "file", style: "display:none", multiple });
+    if (filter) input.accept = filter;
     input.addEventListener("change", () => { resolve(multiple ? [...input.files] : input.files[0] || null); input.remove(); });
     input.addEventListener("cancel", () => { resolve(multiple ? [] : null); input.remove(); });
     document.body.appendChild(input);
