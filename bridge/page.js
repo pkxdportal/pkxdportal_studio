@@ -1,5 +1,6 @@
 // The AI Bridge page: how it works, instructions for every builder, the glossary and one import for all files.
-import { h } from "../creative/js/ui.js";
+import { h, homeLogo } from "../creative/js/ui.js";
+import { signIcon } from "../creative/js/icons.js";
 import { aiTypes } from "./registry.js";
 import { downloadInstructions, copyInstructions, showExample, importFlow, pasteDialog, pickAndImport } from "./ui.js";
 import { glossaryPanel } from "./glossary-ui.js";
@@ -19,7 +20,7 @@ async function render() {
     let styleSelect = null;
     if (type.id === "spoiler") styleSelect = h("select", { class: "sp-style-select", title: "Инструкции учтут пожелания этого шаблона" }, styles.map(s => h("option", { value: s.id, selected: s.id === defaultStyle }, s.name)));
     const style = () => styleSelect ? styles.find(s => s.id === styleSelect.value) : null;
-    types.append(h("article", { class: "ab-type" }, h("span", {}, type.icon), h("div", {},
+    types.append(h("article", { class: "ab-type" }, h("span", { class: "ui-icon" }, signIcon(type.icon)), h("div", {},
       h("h3", {}, type.name),
       h("p", {}, type.ai.purpose.split(". ")[0] + "."),
       styleSelect ? h("label", { class: "sp-style-label" }, "Шаблон оформления:", styleSelect) : null,
@@ -44,11 +45,10 @@ async function render() {
   root.append(
     h("header", { class: "pc-home-head" },
       h("a", { class: "pc-btn ghost", href: "index.html" }, "← Все инструменты"),
-      h("img", { class: "pc-home-badge", src: "assets/portal-badge.png", alt: "" }),
-      h("div", { class: "pc-home-brand" }, h("span", { class: "pc-logo" }, "PORTAL AI BRIDGE"), h("small", {}, "Нейросети + конструкторы Studio"))),
+      homeLogo()),
     h("section", { class: "pc-home-intro" },
-      h("h1", {}, "Как работать с ChatGPT и Claude"),
-      h("p", {}, "API и ключи не нужны: подойдёт обычный чат любой нейросети. Studio даёт нейросети подробную инструкцию, нейросеть возвращает файл проекта, Studio его проверяет и открывает в нужном конструкторе.")),
+      h("div", {}, h("h1", {}, "PORTAL AI Bridge"),
+      h("p", {}, "Здесь ChatGPT и Claude помогают делать посты и спойлеры. API и ключи не нужны: подойдёт обычный чат любой нейросети. Studio даёт нейросети подробную инструкцию, нейросеть возвращает файл проекта, Studio его проверяет и открывает в нужном конструкторе."))),
     h("div", { class: "ab-flow" },
       h("div", {}, h("b", {}, "1"), "Скачай инструкции нужного конструктора."),
       h("div", {}, h("b", {}, "2"), "Отправь их в чат вместе с материалами: текстом, скриншотами, фото."),
@@ -57,7 +57,7 @@ async function render() {
     h("h2", {}, "Импорт"), drop,
     h("h2", {}, "Инструкции для нейросетей"), types,
     h("p", { class: "ab-note" }, "Инструкции собираются из того же описания формата, по которому Studio проверяет файлы, поэтому они всегда совпадают с текущей версией конструкторов. В них попадает словарь ниже и пожелания выбранного шаблона."),
-    h("h2", {}, "📖 Словарь названий PK XD"), gloss,
+    h("h2", {}, "Словарь названий PK XD"), gloss,
     h("h2", {}, "Формат файлов"),
     h("p", { class: "ab-note" }, `Файл проекта Studio — .pkxdp (ZIP: manifest.json, project.json, assets/, preview.png). Для нейросетей подходит и один .json (манифест + поле "project"). Формат ${FORMAT} версии ${FORMAT_VERSION}. Старые файлы проектов журнала (.zip) и списки работ (.json) тоже открываются. Файлы проверяются как чужие: ничего не запускается, проверяются размеры, пути в архиве и типы файлов.`));
   glossaryPanel(gloss);

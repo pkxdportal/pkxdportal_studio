@@ -64,6 +64,23 @@ export function accessId() {
   return createHash("sha256").update(hash[1] + "|" + key[1]).digest("hex").slice(0, 12);
 }
 
+// After an update a browser may still hold a script of the old version for some minutes (GitHub Pages
+// allows 10) and mix it with new ones, and then a page does not open. So every module gets an address
+// with its own fingerprint: an import map in the page, written here between the two marks.
+export const MODULE_PAGES = ["creative.html", "ai-bridge.html"];
+export function withModuleMap(html) {
+  const imports = {};
+  for (const f of appFiles()) {
+    if (!/\.m?js$/.test(f)) continue;
+    const text = readFileSync(join(ROOT, f));
+    if (/^(import|export)\b/m.test(text)) imports["./" + f] = `./${f}?v=${sha256(text).slice(0, 8)}`;
+  }
+  return html
+    .replace(/<!-- modules -->[\s\S]*?<!-- \/modules -->/, () => `<!-- modules --><script type="importmap">${JSON.stringify({ imports })}</script><!-- /modules -->`)
+    .replace(/(<script type="module" src=")([^"?]+)[^"]*"/g, (all, start, src) => imports["./" + src] ? `${start}${imports["./" + src].slice(2)}"` : all);
+}
+export const stalePages = () => MODULE_PAGES.filter(f => { const html = readFileSync(join(ROOT, f), "utf8"); return html !== withModuleMap(html); });
+
 export function buildServiceWorker() {
   const files = appFiles();
   const version = versionOf(files);
@@ -84,10 +101,14 @@ export function buildServiceWorker() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const check = process.argv.includes("--check");
+  if (check && stalePages().length) { console.error("module addresses are out of date: run  node tools/build-sw.mjs"); process.exit(1); }
+  // pages first: the version is made from their contents too
+  if (!check) for (const f of stalePages()) writeFileSync(join(ROOT, f), withModuleMap(readFileSync(join(ROOT, f), "utf8")));
   const next = buildServiceWorker();
   let current = "";
   try { current = readFileSync(join(ROOT, "sw.js"), "utf8"); } catch { /* first build */ }
-  if (process.argv.includes("--check")) {
+  if (check) {
     if (current !== next) { console.error("sw.js is out of date: run  node tools/build-sw.mjs"); process.exit(1); }
     console.log("sw.js is up to date");
   } else {

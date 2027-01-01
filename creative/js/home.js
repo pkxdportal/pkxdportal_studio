@@ -5,7 +5,8 @@ import { buildPage } from "./templates.js";
 import { renderPage, prepareAssets } from "./render.js";
 import { store, uid } from "./store.js";
 import { bridgeMenu, pickAndImport } from "../../bridge/ui.js";
-import { $, h, toast, modal, confirmBox, pickFile, formatTime, formatBytes, scaledPage } from "./ui.js";
+import { signIcon } from "./icons.js";
+import { $, h, homeLogo, toast, modal, confirmBox, pickFile, formatTime, formatBytes, scaledPage } from "./ui.js";
 
 export async function renderHome(root, { openIssue }) {
   root.className = "pc-home";
@@ -36,25 +37,21 @@ export async function renderHome(root, { openIssue }) {
     openIssue(issue.id);
   };
 
-  const header = h("header", { class: "pc-home-head" },
-    h("a", { class: "pc-btn ghost", href: "index.html" }, "← Все инструменты"),
-    h("img", { class: "pc-home-badge", src: "assets/portal-badge.png", alt: "" }),
-    h("div", { class: "pc-home-brand" }, h("span", { class: "pc-logo" }, (tool.id === "magazine" ? "Посты" : tool.name).toUpperCase()), h("small", {}, tool.subtitle)),
-    h("nav", { class: "pc-tool-switch" }, Object.values(TOOLS).filter(t => !t.hidden).map(t => h("a", { href: t.id === "magazine" ? "creative.html" : `creative.html?tool=${t.id}`, class: t.id === tool.id ? "active" : "" }, `${t.id === "magazine" ? "📝" : t.icon} ${t.id === "magazine" ? "Посты" : t.name}`))),
-    h("span", { class: "pc-fill" }),
-    tool.aiType ? bridgeMenu({ typeId: tool.id === "magazine" ? ["post", tool.aiType] : tool.aiType }) : null,
+  const nav = h("nav", { class: "pc-tool-switch" }, Object.values(TOOLS).filter(t => !t.hidden).map(t => h("a", { href: t.id === "magazine" ? "creative.html" : `creative.html?tool=${t.id}`, class: t.id === tool.id ? "active" : "" }, signIcon(t.id === "magazine" ? "📝" : t.icon), t.id === "magazine" ? "Посты" : t.name)));
+  const header = h("header", { class: "pc-home-head" }, h("a", { class: "pc-btn ghost", href: "index.html", title: "Все инструменты" }, "← Все инструменты"), homeLogo(), nav);
+  const actions = h("div", { class: "pc-home-actions" },
+    h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel),
     h("button", { class: "pc-btn", type: "button", title: "Файл проекта .pkxdp (или старый .zip), файл от ИИ .json", onclick: () => pickAndImport() }, "⬆ Импорт проекта"),
-    h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel));
-
+    tool.aiType ? bridgeMenu({ typeId: tool.id === "magazine" ? ["post", tool.aiType] : tool.aiType }) : null);
 
   const grid = h("div", { class: "pc-issue-grid" });
   await Promise.all(shown.map(prepareAssets));
   for (const issue of shown) {
     const cover = issue.pages.length ? scaledPage(renderPage(issue, 0, "view"), 216) : h("div", { class: "pc-thumb empty" }, "Нет страниц");
     const info = issue.tool === "magazine"
-      ? [h("b", {}, `📖 Creative Portal № ${issue.number} · ${issue.date}`), h("span", {}, issue.title || "Без заголовка")]
+      ? [h("b", {}, `Creative Portal № ${issue.number} · ${issue.date}`), h("span", {}, issue.title || "Без заголовка")]
       : issue.tool === "post"
-      ? [h("b", {}, `📝 ${issue.title || "Пост"}`), h("span", {}, `${issue.size.w} × ${issue.size.h} · ${issue.date || ""}`)]
+      ? [h("b", {}, issue.title || "Пост"), h("span", {}, `${issue.size.w} × ${issue.size.h} · ${issue.date || ""}`)]
       : [h("b", {}, issue.title || "Без названия"), h("span", {}, `${issue.size.w} × ${issue.size.h}${issue.tool === "rules" ? (issue.lang === "en" ? " · English" : " · русский") : ""}`)];
     const action = (label, fn, cls = "") => h("button", { class: "pc-btn small " + cls, type: "button", onclick: e => { e.stopPropagation(); fn(); } }, label);
     grid.append(h("article", { class: "pc-issue-card", tabindex: "0", onclick: () => openIssue(issue.id), onkeydown: e => { if (e.key === "Enter") openIssue(issue.id); } },
@@ -82,17 +79,21 @@ export async function renderHome(root, { openIssue }) {
   const usage = await store.usage();
   root.append(header,
     h("section", { class: "pc-home-intro" },
-      h("h1", {}, tool.homeTitle),
-      h("p", {}, tool.intro + " Всё сохраняется само в этом браузере. Для надёжности и чтобы работать с другого компьютера, скачивай «Файл проекта» в меню «Экспорт».")),
+      h("div", {}, h("h1", {}, tool.homeTitle),
+        h("p", {}, tool.intro + " Всё сохраняется само в этом браузере. Для надёжности и чтобы работать с другого компьютера, скачивай «Файл проекта» в меню «Экспорт».")),
+      actions),
     shown.length ? grid : h("div", { class: "pc-empty" }, h("p", {}, issues.length ? "Здесь пока пусто." : tool.empty), h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel)),
     h("footer", { class: "pc-home-foot pc-muted" }, usage ? `Занято в браузере: ${formatBytes(usage.usage)} из ${formatBytes(usage.quota)}` : ""));
+  // on a phone the sections scroll sideways: show the open one
+  const active = nav.querySelector(".active");
+  if (active) nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
   store.persist();
 }
 
 // «Посты»: an ordinary post or a Creative Portal issue.
 function kindDialog() {
   return modal("Что создаём?", (body, close) => {
-    const card = (kind, icon, title, text) => h("button", { type: "button", class: "pc-kind-card", onclick: () => close(kind) }, h("span", {}, icon), h("b", {}, title), h("small", {}, text));
+    const card = (kind, icon, title, text) => h("button", { type: "button", class: "pc-kind-card", onclick: () => close(kind) }, h("span", { class: "ui-icon" }, signIcon(icon)), h("b", {}, title), h("small", {}, text));
     body.append(h("div", { class: "pc-kind-grid" },
       card("post", "📝", "Обычный пост", "Одна или несколько картинок для канала: анонс, новость, объявление."),
       card("issue", "📖", "Выпуск Creative Portal", "Журнал из работ участников: обложка, содержание, рубрики, галереи.")));

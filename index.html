@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-title" content="Студия">
   <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
   <script src="pwa.js" defer></script>
-  <link rel="stylesheet" href="design/portal-ui.css">
+  <link rel="stylesheet" href="design/portal-ui.css?v=20270101a">
   <script src="editor-access.js"></script>
   <style>
     /* only the layout of this page; the look comes from design/portal-ui.css */
@@ -94,7 +94,7 @@
       <img src="assets/portal-badge.png" alt="">
       <div class="ui-logo">PK XD <span>PORTAL</span></div>
       <span class="ui-fill"></span>
-      <button class="btn" type="button" data-pkxd-install hidden>📲 Установить приложение</button>
+      <button class="btn" type="button" data-pkxd-install hidden>Установить приложение</button>
       <button id="logout" class="btn ghost" type="button" hidden>Выйти</button>
     </header>
 
@@ -107,7 +107,7 @@
         <h1>Вход для команды</h1>
         <p class="ui-muted">Введи пароль, и откроются посты, правила, сундуки, аватарки и спойлеры.</p>
         <form id="loginForm">
-          <input id="password" class="field" type="password" placeholder="Пароль" aria-label="Пароль" autocomplete="off" spellcheck="false" required>
+          <input id="password" class="ui-field" type="password" placeholder="Пароль" aria-label="Пароль" autocomplete="off" spellcheck="false" required>
           <p id="error" class="ui-error" role="alert" aria-live="polite"></p>
           <button class="btn primary" type="submit">Войти</button>
         </form>

@@ -81,13 +81,14 @@
     const wrap = document.createElement("div");
     wrap.className = "pkxd-app-sheet";
     wrap.innerHTML = `<style>
-      .pkxd-app-sheet{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,3,14,.62);font:15px/1.45 Rubik,"Segoe UI",Arial,sans-serif;color:#f6f3ff}
-      .pkxd-app-sheet>div{width:min(520px,100%);background:#171127;border:1px solid #3a2d55;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.45)}
-      @media (min-width:700px){.pkxd-app-sheet{align-items:center}.pkxd-app-sheet>div{border-radius:20px}}
-      .pkxd-app-sheet b{display:block;font-size:18px;margin-bottom:6px}
-      .pkxd-app-sheet p{margin:0 0 14px;color:#c9bfe3;white-space:pre-line}
-      .pkxd-app-sheet button{display:block;width:100%;margin-top:8px;padding:13px 14px;border-radius:14px;border:1px solid #4a3a66;background:#221a38;color:#f6f3ff;font:inherit;font-weight:600;cursor:pointer}
-      .pkxd-app-sheet button.main{border:0;background:linear-gradient(120deg,#e45fc3,#866bea)}
+      .pkxd-app-sheet{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;background:rgba(18,0,42,.78);font:15px/1.45 "Portal Text",Rubik,"Segoe UI",Arial,sans-serif;color:#fff}
+      .pkxd-app-sheet>div{width:min(520px,100%);background:#0f0e17;border:1px solid rgba(183,148,255,.42);border-radius:24px 24px 0 0;padding:22px 20px calc(18px + env(safe-area-inset-bottom));box-shadow:0 18px 50px rgba(8,0,24,.5)}
+      @media (min-width:700px){.pkxd-app-sheet{align-items:center}.pkxd-app-sheet>div{border-radius:24px}}
+      .pkxd-app-sheet b{display:block;font:700 21px/1.2 "Portal Head","Segoe UI",Arial,sans-serif;margin-bottom:8px}
+      .pkxd-app-sheet p{margin:0 0 14px;color:#b9b6c6;white-space:pre-line}
+      .pkxd-app-sheet button{display:block;width:100%;margin-top:8px;padding:13px 14px;border-radius:14px;border:1px solid rgba(183,148,255,.42);background:#262336;color:#fff;font:700 15px/1.2 "Portal Head","Segoe UI",Arial,sans-serif;cursor:pointer}
+      .pkxd-app-sheet button:hover{background:#6200df}
+      .pkxd-app-sheet button.main{border:0;background:#00fff9;color:#0f0e17;box-shadow:inset 0 -4px 0 #00b3bd;padding-bottom:16px}
     </style><div role="dialog" aria-modal="true"><b></b><p></p></div>`;
     wrap.querySelector("b").textContent = title;
     wrap.querySelector("p").textContent = text;
@@ -116,11 +117,11 @@
     const kind = /^video\//.test(file.type) ? "видео" : /^image\//.test(file.type) ? "картинку" : "файл";
     const size = blob.size >= 1e6 ? (blob.size / 1e6).toFixed(blob.size > 1e7 ? 0 : 1) + " МБ" : Math.max(1, Math.round(blob.size / 1e3)) + " КБ";
     const buttons = [];
-    if (canShare) buttons.push({ label: "📤 Сохранить или отправить", main: true, action: async () => {
+    if (canShare) buttons.push({ label: "Сохранить или отправить", main: true, action: async () => {
       try { await navigator.share({ files: [file], title: name }); }
       catch (e) { if (e && e.name !== "AbortError") { alert("Не получилось: " + (e.message || e)); return true; } }
     } });
-    buttons.push({ label: "🌐 Открыть студию в браузере", main: !canShare, action: () => { openInBrowser(); } });
+    buttons.push({ label: "Открыть студию в браузере", main: !canShare, action: () => { openInBrowser(); } });
     sheet("Файл готов: " + name + " (" + size + ")",
       canShare
         ? `Внутри Telegram файлы не скачиваются напрямую. Нажми «Сохранить или отправить» и выбери «Сохранить ${kind === "видео" ? "видео" : kind === "картинку" ? "изображение" : "в Файлы"}» или нужный чат.\nЕсли так неудобно, открой студию в браузере: там кнопка «Экспорт» скачивает файлы как обычно.`
@@ -144,8 +145,8 @@
     if (document.querySelector(".pkxd-app-update")) return;
     const bar = document.createElement("div");
     bar.className = "pkxd-app-update";
-    bar.setAttribute("style", "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99999;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto;padding:10px 12px;border-radius:14px;background:#221a38;border:1px solid #4a3a66;color:#f6f3ff;font:14px/1.35 Rubik,'Segoe UI',Arial,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.45)");
-    bar.innerHTML = '<span>Есть новая версия студии.</span><span style="display:flex;gap:6px"><button type="button" data-a="later" style="border:1px solid #4a3a66;background:transparent;color:inherit;border-radius:10px;padding:7px 10px;font:inherit">Потом</button><button type="button" data-a="go" style="border:0;background:linear-gradient(120deg,#e45fc3,#866bea);color:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-weight:700">Обновить</button></span>';
+    bar.setAttribute("style", "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99999;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto;padding:10px 12px;border-radius:18px;background:#0f0e17;border:1px solid rgba(183,148,255,.42);color:#fff;font:14px/1.35 'Portal Text',Rubik,'Segoe UI',Arial,sans-serif;box-shadow:0 18px 50px rgba(8,0,24,.5)");
+    bar.innerHTML = '<span>Есть новая версия студии.</span><span style="display:flex;gap:6px"><button type="button" data-a="later" class="pc-btn ghost small">Потом</button><button type="button" data-a="go" class="pc-btn primary small">Обновить</button></span>';
     bar.addEventListener("click", e => {
       const a = e.target.closest("button")?.dataset.a;
       if (a === "later") bar.remove();
@@ -194,7 +195,7 @@
     const state = installState();
     if (state === "prompt") { installEvent.prompt(); installEvent.userChoice.finally(() => { installEvent = null; refreshInstallButtons(); }); return; }
     if (state === "telegram") {
-      sheet("Установить студию на телефон", "Внутри Telegram установить нельзя. Открой студию в браузере (Chrome на Android, Safari на iPhone) и там нажми «📲 Установить приложение».", [{ label: "🌐 Открыть в браузере", main: true, action: () => { openInBrowser(); } }]);
+      sheet("Установить студию на телефон", "Внутри Telegram установить нельзя. Открой студию в браузере (Chrome на Android, Safari на iPhone) и там нажми «Установить приложение».", [{ label: "Открыть в браузере", main: true, action: () => { openInBrowser(); } }]);
       return;
     }
     if (state === "ios") {
@@ -207,7 +208,7 @@
     const state = installState();
     document.querySelectorAll("[data-pkxd-install]").forEach(el => {
       el.hidden = state === "installed" || state === "none";
-      el.textContent = state === "telegram" ? "🌐 Открыть в браузере и установить" : "📲 Установить приложение";
+      el.textContent = state === "telegram" ? "Открыть в браузере и установить" : "Установить приложение";
     });
   }
   document.addEventListener("click", e => { if (e.target.closest("[data-pkxd-install]")) { e.preventDefault(); install(); } });
@@ -310,7 +311,7 @@
     const row = document.createElement("div");
     row.className = "pkxd-app-buttons";
     const button = (label, title, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = label; b.title = title; b.onclick = fn; row.append(b); return b; };
-    button("⬆ Обновить из файла", "Файл обновления (.pkxdu), который прислали в Telegram", () => {
+    button("Обновить из файла", "Файл обновления (.pkxdu), который прислали в Telegram", () => {
       const input = document.createElement("input");
       input.type = "file";
       input.onchange = async () => {
@@ -325,7 +326,7 @@
       };
       input.click();
     });
-    const make = button("📦 Сделать файл обновления", "Для тех, у кого сайт не открывается: отправь им этот файл", async () => {
+    const make = button("Сделать файл обновления", "Для тех, у кого сайт не открывается: отправь им этот файл", async () => {
       make.disabled = true; const old = make.textContent; make.textContent = "Собираю…";
       try { const { blob, name } = await makeUpdateFile(); downloadOrShare(blob, name); }
       catch (err) { sheet("Не получилось", err.message || String(err), []); }

@@ -2,6 +2,7 @@
 //   bridgeMenu()  - "🤖 ИИ" dropdown: download / copy instructions, example, import file, paste answer
 //   importFlow()  - check a file, show problems, ask for missing pictures, save, open the right builder
 import { h, modal, toast, pickFile, copyText } from "../creative/js/ui.js";
+import { signIcon } from "../creative/js/icons.js";
 import { readPackage, sniffMime, ASSET_TYPES, LIMITS } from "./format.js";
 import { getType, TYPES } from "./registry.js";
 import { buildInstructions, exampleJson } from "./instructions.js";
@@ -122,7 +123,7 @@ export async function importFlow(input, { fileName = "", navigate = true } = {})
   const hits = report.type === "creative-issue" ? [] : checkTexts(collectStrings(report.project), glossary);
   const files = new Map(report.assets.filter(a => a.status === "ok").map(a => [a.id, { bytes: a.bytes, mime: a.mime, name: a.name, kind: a.kind }]));
 
-  const decision = await modal(`Импорт: ${type.icon} ${type.name}`, (body, close) => {
+  const decision = await modal(`Импорт: ${type.name}`, (body, close) => {
     const missingBox = h("div", { class: "br-missing" });
     const drawMissing = () => {
       missingBox.innerHTML = "";
@@ -138,7 +139,7 @@ export async function importFlow(input, { fileName = "", navigate = true } = {})
       const list = h("div", { class: "br-missing-list" });
       for (const m of report.missing) {
         const got = files.get(m.id);
-        const thumb = h("div", { class: "br-thumb" }, got ? "" : (m.kind === "video" ? "🎬" : m.kind === "image" ? "🖼" : "📎"));
+        const thumb = h("div", { class: "br-thumb" }, got ? "" : signIcon(m.kind === "video" ? "🎬" : m.kind === "image" ? "🖼" : "📎"));
         if (got && got.mime.startsWith("image/")) thumb.style.backgroundImage = `url('${URL.createObjectURL(new Blob([got.bytes], { type: got.mime }))}')`;
         if (got && !got.mime.startsWith("image/")) thumb.textContent = "✓";
         list.append(h("div", { class: "br-missing-row" + (got ? " done" : "") }, thumb,
@@ -220,7 +221,7 @@ export function bridgeMenu({ typeId, getStyle = null, label = "🤖 ИИ" }) {
   const perType = id => {
     const t = getType(id);
     return [
-      ids.length > 1 ? h("div", { class: "br-menu-head" }, `${t.icon} ${t.name}`) : null,
+      ids.length > 1 ? h("div", { class: "br-menu-head" }, signIcon(t.icon), " ", t.name) : null,
       item("⬇ Скачать инструкции для ИИ", () => downloadInstructions(id, { style: style() })),
       item("📋 Скопировать инструкции", () => copyInstructions(id, { style: style() })),
       item("👀 Пример правильного файла", () => showExample(id)),

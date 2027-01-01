@@ -4,8 +4,8 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "3be3c83b3040";
-const DATE = "2027-01-01T14:13:13Z"; // when this version was signed (update-manifest.json)
+const VERSION = "e140dd4798ff";
+const DATE = "2027-01-01T14:26:02Z"; // when this version was signed (update-manifest.json)
 // fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
 const ACCESS = "2d61aaaf2556";
 const FILES = [
@@ -61,6 +61,7 @@ const FILES = [
     "creative/js/emoji-pack.js",
     "creative/js/export.js",
     "creative/js/home.js",
+    "creative/js/icons.js",
     "creative/js/imagefx.js",
     "creative/js/model.js",
     "creative/js/post-cards.js",
@@ -100,9 +101,7 @@ const FILES = [
 const FONTS = [
     "https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Comfortaa:wght@400;700&family=Exo+2:wght@400;600;700;800;900&family=Montserrat:wght@400;600;700;800;900&family=Press+Start+2P&family=Rubik:wght@400;500;600;700;800;900&family=Russo+One&family=Unbounded:wght@400;600;700;800;900&display=swap",
     "https://fonts.googleapis.com/css2?family=Exo+2:wght@400..900&family=Orbitron:wght@400..900&display=swap",
-    "https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap",
-    "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Russo+One&display=swap",
-    "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Russo+One&display=swap"
+    "https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap"
   ];
 const APP_CACHE = "pkxd-studio-" + VERSION;
 const FONT_CACHE = "pkxd-studio-fonts";
