@@ -25,6 +25,22 @@ function loadStaticMeta(path) {
   });
 }
 
+// Text along a circle (avatars): item.arc is the bend of the whole line in degrees, minus bends it down.
+let ruler = null;
+function arcText(text, item, theme) {
+  ruler = ruler || document.createElement("canvas").getContext("2d");
+  const line = item.uppercase ? text.toUpperCase() : text, letters = [...line];
+  ruler.font = `${item.italic ? "italic " : ""}${item.weight} ${item.size}px "${resolveFont(item.font, theme)}"`;
+  const gap = Number(item.letterSpacing) || 0;
+  const ends = letters.map((_, i) => ruler.measureText(letters.slice(0, i + 1).join("")).width + gap * i);
+  const total = ends[ends.length - 1] || 1, bend = item.arc * Math.PI / 180, radius = total / bend;
+  return letters.map((letter, i) => {
+    const middle = (ends[i] + (i ? ends[i - 1] + gap : 0)) / 2 - total / 2, angle = middle / radius;
+    const x = item.w / 2 + Math.sin(angle) * radius, y = item.h / 2 + radius - Math.cos(angle) * radius;
+    return `<span style="position:absolute;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:0;height:0;transform:rotate(${(angle * 180 / Math.PI).toFixed(2)}deg)"><span style="position:absolute;left:${-item.size}px;top:${-item.size / 2}px;width:${item.size * 2}px;height:${item.size}px;line-height:${item.size}px;text-align:center;letter-spacing:0;white-space:pre">${esc(letter)}</span></span>`;
+  }).join("");
+}
+
 // Ring frame for avatars: an SVG circle with a two-colour gradient.
 function ringUrl(item, theme) {
   const t = Math.max(1, Math.min(45, (item.thickness ?? 46) / Math.max(1, item.w) * 100));
@@ -170,7 +186,7 @@ function imageCss(item, theme) {
     const scale = base * (item.zoom || 1);
     bgSize = `${Math.round(meta.width * scale)}px ${Math.round(meta.height * scale)}px`;
   }
-  const background = url ? `background:url('${url}') ${item.posX}% ${item.posY}% / ${bgSize} no-repeat;` : `background:${hexA(theme.colors.surface, 0.85)};`;
+  const background = url ? `background:url('${url}') ${item.posX}% ${item.posY}% / ${bgSize} no-repeat;` : item.role === "character" ? "" : `background:${hexA(theme.colors.surface, 0.85)};`;
   return `${background}border-radius:${item.shape === "circle" || item.shape === true ? "50%" : item.radius + "px"};${border}${shadow}${imageFilter(item, theme)}`;
 }
 
@@ -182,11 +198,12 @@ function elementHtml(item, issue, pageIndex, mode) {
   switch (item.type) {
     case "text": {
       const content = mode === "edit" && item._editing ? esc(item.text) : esc(fillPlaceholders(item.text, issue, pageIndex));
+      if (item.arc && !(mode === "edit" && item._editing)) return `<div ${attrs} style="${base}${textCss(item, theme)}">${arcText(fillPlaceholders(item.text, issue, pageIndex).replace(/\s+/g, " ").trim(), item, theme)}</div>`;
       return `<div ${attrs} style="${base}${textCss(item, theme)}"><div class="pc-text-inner">${content}</div></div>`;
     }
     case "image": {
       const empty = item.assetId ? !cachedAssetUrl(item.assetId) : !item.src;
-      const hint = empty && mode !== "export" ? `<div class="pc-img-hint" style="color:${theme.colors.muted};border-color:${hexA(theme.colors.muted, 0.45)}"><span>🖼️</span>${esc(item.placeholder)}</div>` : "";
+      const hint = empty && mode !== "export" ? `<div class="pc-img-hint" style="color:${theme.colors.muted};border-color:${hexA(theme.colors.muted, 0.45)}${item.role === "character" ? ";background:rgba(15,14,23,.72);color:#ffffff" : ""}"><span>🖼️</span>${esc(item.placeholder)}</div>` : "";
       return `<div ${attrs} style="${base}${imageCss(item, theme)}">${hint}</div>`;
     }
     case "shape": {

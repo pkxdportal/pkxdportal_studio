@@ -2,6 +2,7 @@
 import { THEMES, DEFAULT_RUBRICS, newIssue, clone, today, migrateIssue } from "./model.js";
 import { currentTool, TOOLS } from "./tools.js";
 import { buildPage } from "./templates.js";
+import { TOOL_TEMPLATES } from "./templates-tools.js";
 import { renderPage, prepareAssets } from "./render.js";
 import { store, uid } from "./store.js";
 import { bridgeMenu, pickAndImport } from "../../bridge/ui.js";
@@ -175,14 +176,19 @@ function newToolDialog(tool) {
         h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
     };
     drawThemes();
+    let first = tool.firstPages?.[0];
+    const looks = h("div", { class: "pc-look-grid" });
+    const drawLooks = () => looks.replaceChildren(...TOOL_TEMPLATES[tool.id].map(t => h("button", { type: "button", class: "pc-look" + (first === t.id ? " on" : ""), onclick: () => { first = t.id; drawLooks(); } },
+      h("span", { class: "pc-look-pic", style: t.id === "blank" ? "" : `background-image:url('assets/avatar/look-${t.id.replace("avatar-", "")}.webp')` }), h("b", {}, t.name))));
+    if (tool.pickFirst) drawLooks();
     body.append(...[
       row("Название", title),
       size ? row("Размер карточек", size) : null,
       lang ? row("Язык правил", lang) : null,
-      h("h3", {}, "Оформление"), themes,
+      ...(tool.pickFirst ? [h("h3", {}, "Вид"), looks] : [h("h3", {}, "Оформление"), themes]),
       h("div", { class: "pc-row end" }, h("button", { class: "pc-btn primary", type: "button", onclick: () => {
         const [w, hh] = size ? size.value.split("x").map(Number) : [tool.size.w, tool.size.h];
-        close({ title: title.value.trim(), themeId, size: { w, h: hh }, lang: lang ? lang.value : "ru" });
+        close({ title: title.value.trim(), themeId, size: { w, h: hh }, lang: lang ? lang.value : "ru", first });
       } }, "Создать"))].filter(Boolean));
   }, { wide: true });
 }
@@ -192,7 +198,7 @@ async function createToolIssue(tool, data) {
   issue.magazine = "PK XD PORTAL";
   issue.subtitle = "";
   issue.lang = data.lang;
-  issue.pages = (tool.firstPages || ["blank"]).map(id => buildPage(id, issue));
+  issue.pages = (tool.pickFirst && data.first ? [data.first] : tool.firstPages || ["blank"]).map(id => buildPage(id, issue));
   await store.putIssue(issue);
   return issue;
 }

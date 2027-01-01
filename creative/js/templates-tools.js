@@ -176,19 +176,46 @@ function chestCard(page, size, count) {
 }
 
 /* ---------- avatars ---------- */
-function avatarBase(page, size, { photo = false, sample = false } = {}) {
-  const W = size.w, H = size.h;
-  if (sample) page.elements.push(el("image", { name: "Фон", src: "editors/avatar-sample.webp", x: 0, y: 0, w: W, h: H, radius: 0, shadow: false, placeholder: "Фон аватарки" }));
-  else page.elements.push(el("shape", { name: "Фон", x: 0, y: 0, w: W, h: H, fill: "@bg2", fill2: "@primary", angle: 150, radius: 0 }));
-  page.elements.push(el("shape", { name: "Полосы", shape: "stripes", x: 0, y: 0, w: W, h: H, fill: "#ffffff", angle: 120, radius: 0, stripeWidth: 46, stripeGap: 150, opacity: 0.12 }));
-  if (photo) page.elements.push(el("image", { name: "Твоё фото", x: W * 0.17, y: H * 0.14, w: W * 0.66, h: H * 0.66, radius: 0, shape: "circle", shadow: false, placeholder: "Твоё фото или персонаж" }));
-}
-function avatarFinish(page, size, text = "PK XD\nPORTAL") {
-  const W = size.w, H = size.h;
+// Layers taken from the team's own drawings (assets/avatar). role "portal": follows the portal colour.
+const AV = "assets/avatar/";
+const layer = (size, name, file, extra = {}) => el("image", { name, src: AV + file, x: 0, y: 0, w: size.w, h: size.h, radius: 0, shadow: false, fit: "contain", locked: true, ...extra });
+const person = (size, x, y, w, h, extra = {}) => {
+  const slot = { x: Math.round(size.w * x), y: Math.round(size.h * y), w: Math.round(size.w * w), h: Math.round(size.h * h) };
+  return el("image", { name: "Персонаж", role: "character", ...slot, slotBox: slot, radius: 0, shadow: false, fit: "contain", placeholder: "Нажми дважды и выбери персонажа", ...extra });
+};
+const avatarTitle = (text, y, h, sizePx, extra = {}) => txt(text, 70, y, 1010, h, { name: "Надпись", font: "Orbitron", size: sizePx, weight: 900, align: "center", valign: "middle", lineHeight: 1, color: "#ffffff", shadow: true, ...extra });
+
+function avatarHero(page, size) {
   page.elements.push(
-    el("shape", { name: "Затемнение краёв", shape: "vignette", x: 0, y: 0, w: W, h: H, fill: "#000000", radius: 0, opacity: 0.45 }),
-    el("ring", { name: "Рамка", x: 40, y: 40, w: W - 80, h: H - 80 }),
-    txt(text, W * 0.12, H * 0.32, W * 0.76, H * 0.36, { name: "Надпись", font: "heading", size: 150, weight: 400, align: "center", valign: "middle", lineHeight: 0.95, color: "#ffffff", glow: "@primary", glowSize: 28, stroke: false })
+    layer(size, "Портал", "portal-back.webp", { role: "portal" }),
+    person(size, 0.235, 0.155, 0.69, 0.845),
+    layer(size, "Нижний край портала", "portal-front.webp", { role: "portal" }),
+    txt("Имя", 88, 52, 400, 340, { name: "Имя по кругу", font: "Nunito", size: 86, weight: 900, color: "#dcf7ff", align: "center", valign: "middle", lineHeight: 1, opacity: 0.2, rot: -39, arc: 45, role: "name" })
+  );
+}
+function avatarChannel(page, size) {
+  page.elements.push(
+    layer(size, "Картинка в круге", "winter-scene.webp", { fit: "cover", locked: false }),
+    el("image", { name: "Портал", src: AV + "badge.webp", x: 128, y: 43, w: 821, h: 855, radius: 0, shadow: false, fit: "contain" }),
+    layer(size, "Рамка", "channel-frame.webp"),
+    avatarTitle("PK XD\nPORTAL", 378, 360, 160)
+  );
+}
+function avatarScene(page, size) {
+  page.elements.push(
+    el("image", { name: "Картинка в круге", x: 0, y: 0, w: size.w, h: size.h, radius: 0, shadow: false, placeholder: "Нажми дважды и выбери картинку" }),
+    layer(size, "Рамка", "channel-frame.webp"),
+    avatarTitle("PORTAL", 790, 150, 120)
+  );
+}
+function avatarParty(page, size) {
+  page.elements.push(
+    layer(size, "Фон", "party-back.webp", { role: "portal" }),
+    txt("Вас уже", 90, 34, 900, 96, { name: "Надпись", font: "Exo 2", size: 92, weight: 800, align: "center", valign: "middle", lineHeight: 1, color: "#7df9ec", shadow: true }),
+    txt("700", 90, 104, 900, 300, { name: "Число", font: "Exo 2", size: 320, weight: 900, align: "center", valign: "middle", lineHeight: 0.95, color: "#7df9ec", shadow: true }),
+    person(size, 0.01, 0.5, 0.36, 0.5, { name: "Персонаж слева", placeholder: "Второй" }),
+    person(size, 0.63, 0.5, 0.36, 0.5, { name: "Персонаж справа", placeholder: "Третий" }),
+    person(size, 0.24, 0.3, 0.52, 0.7, { name: "Персонаж в центре" })
   );
 }
 
@@ -228,21 +255,10 @@ export const TOOL_TEMPLATES = {
   chests: [1, 2, 3, 4, 6].map(n => ({ id: "chest-" + n, name: n === 1 ? "Одно окно" : `${n} окна`.replace("6 окна", "6 окон"), icon: "🎁", hint: `Заголовок и ${n} пронумерованных фото`, build: (p, s) => chestCard(p, s, n) }))
     .concat([{ id: "blank", name: "Пустая", icon: "⬜", hint: "Чистая карточка", build: () => {} }]),
   avatar: [
-    { id: "avatar-portal", name: "Портал", icon: "🌀", hint: "Градиент, полосы, портал, рамка и надпись", build: (p, s) => {
-      avatarBase(p, s);
-      p.elements.push(el("image", { name: "Портал", src: "editors/avatar-portal.webp", x: s.w * 0.14, y: s.h * 0.15, w: s.w * 0.72, h: s.h * 0.7, fit: "contain", radius: 0, shadow: false, glow: "@primary", glowSize: 40 }));
-      avatarFinish(p, s);
-    } },
-    { id: "avatar-classic", name: "Аватарка Портала", icon: "🖼️", hint: "Готовая аватарка Портала как фон: добавь поверх что хочешь", build: (p, s) => {
-      p.elements.push(el("image", { name: "Аватарка Портала", src: "editors/avatar-sample.webp", x: 0, y: 0, w: s.w, h: s.h, radius: 0, shadow: false }));
-    } },
-    { id: "avatar-photo", name: "Моё фото", icon: "🧑", hint: "Круглое фото, рамка и ник", build: (p, s) => {
-      avatarBase(p, s, { photo: true });
-      avatarFinish(p, s, "");
-      const t = p.elements[p.elements.length - 1];
-      Object.assign(t, { text: "@nickname", y: s.h * 0.78, h: s.h * 0.12, size: 72, valign: "middle" });
-    } },
-    { id: "avatar-text", name: "Только надпись", icon: "🔤", hint: "Градиент, полосы, рамка и большая надпись", build: (p, s) => { avatarBase(p, s); avatarFinish(p, s); } },
+    { id: "avatar-hero", name: "Персонаж в портале", icon: "🌀", hint: "Как у Зорника: портал, персонаж и имя по кругу", build: avatarHero },
+    { id: "avatar-channel", name: "Аватарка канала", icon: "❄️", hint: "Как зимняя аватарка: картинка в круге, портал и надпись", build: avatarChannel },
+    { id: "avatar-scene", name: "Своя картинка в круге", icon: "🖼️", hint: "Твоя картинка в рамке канала и надпись", build: avatarScene },
+    { id: "avatar-party", name: "Праздник", icon: "🎉", hint: "Как «Вас уже 700»: несколько персонажей и надпись", build: avatarParty },
     { id: "blank", name: "Пустая", icon: "⬜", hint: "Чистый квадрат", build: () => {} }
   ]
 };

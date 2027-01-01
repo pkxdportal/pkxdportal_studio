@@ -3,6 +3,7 @@ import { THEMES, FONTS, TOKENS, DECOR_SETS, DEFAULT_RUBRICS, clone, el, rubricOf
 import { TEMPLATES, templatesFor, buildPage } from "./templates.js";
 import { toolOf } from "./tools.js";
 import { chromaKey } from "./imagefx.js";
+import { PORTAL_COLORS, portalCss, portalCharacter, removePlainBackground, placeCharacter, withPad, withoutPad, trimmedPlace, wholePlace } from "./avatar-style.js";
 import { DECOR } from "./decor.js";
 import { renderPage, renderElementInto, prepareAssets, prepareAsset, assetSize } from "./render.js";
 import { emojiPicker } from "./emoji-pack.js";
@@ -715,7 +716,7 @@ class Editor {
       single?.type === "text" ? { icon: "✎", label: "Изменить текст", hint: "2× клик", action: () => this.startTextEdit(single) } : null,
       single?.type === "image" ? { icon: "🖼", label: single.assetId ? "Заменить картинку" : "Загрузить картинку", hint: "2× клик", action: () => this.replaceImage(single) } : null,
       single?.type === "video" ? { icon: "🎬", label: single.videoId ? "Заменить видео" : "Загрузить видео", hint: "2× клик", action: () => this.replaceVideo(single) } : null,
-      single?.type === "image" && single.assetId ? { icon: "⌫", label: "Убрать картинку из рамки", action: () => { single.assetId = null; this.commit(); } } : null,
+      single?.type === "image" && single.assetId ? { icon: "⌫", label: "Убрать картинку из рамки", action: () => { this.dropPortalStyle(single); if (single.slotBox) { Object.assign(single, single.slotBox); delete single.originalAssetId; } single.assetId = null; this.commit(); } } : null,
       single?.type === "image" && single.assetId ? { icon: "🌄", label: "Сделать фоном страницы", action: () => { this.page.background = { ...this.page.background, mode: "image", assetId: single.assetId, opacity: 1, dim: 0 }; this.commit(); this.renderPanel(); toast("Картинка стала фоном страницы. Саму картинку можно удалить."); } } : null,
       this.tool.id === "spoiler" && single?.type === "image" && single.role === "photo" ? { icon: "🔀", label: "Порядок фото", action: () => this.photoOrderDialog() } : null,
       { icon: "😀", label: "Вставить эмодзи", action: () => { const at = this.toPage(e); this.addEmoji({ x: Math.round(at.x), y: Math.round(at.y) }); } },
@@ -878,6 +879,7 @@ class Editor {
   async setImage(item, file) {
     const asset = await importImageFile(file);
     await prepareAsset(asset.id);
+    if (this.tool.id === "avatar" && (item.role === "character" || item.portalStyle)) { await this.setCharacter(item, asset); return; }
     item.assetId = asset.id;
     item.posX = 50; item.posY = 50; item.zoom = 1;
     this.fitPhotos(this.page);
@@ -963,6 +965,84 @@ class Editor {
     } catch (err) {
       if (!stop.signal.aborted) { console.error(err); toast(err.message || String(err), "error"); }
     } finally { close(); }
+  }
+
+  /* ---- avatars in the team's own look: outline, glow, portal colour ---- */
+  get portalHue() { return this.page.elements.find(e => e.role === "portal")?.hue || 0; }
+
+  // New character picture: a plain background is removed, then the look is applied.
+  async setCharacter(item, asset) {
+    let source = asset, original = null;
+    if (!asset.alpha) {
+      const clean = await removePlainBackground(asset.blob);
+      if (clean) { source = await importImageFile(new File([clean], "no-bg.png", { type: "image/png" })); original = asset.id; }
+    }
+    if (!source.alpha) {
+      this.dropPortalStyle(item);
+      if (item.slotBox) Object.assign(item, item.slotBox);
+      delete item.originalAssetId;
+      Object.assign(item, { assetId: asset.id, posX: 50, posY: 50, zoom: 1, fit: "contain" });
+      this.commit();
+      toast("Фон не убрался. Выбери персонажа без фона или на одноцветном фоне", "error");
+      return;
+    }
+    await this.applyPortalStyle(item, source.id, true);
+    if (original) item.originalAssetId = original; else delete item.originalAssetId;
+    this.commit();
+    toast("Персонаж готов");
+  }
+
+  // Draws the look on the picture. fill: put the character into its place on the template.
+  async applyPortalStyle(item, sourceId, fill = false) {
+    const asset = await store.getAsset(sourceId);
+    if (!asset) throw new Error("Картинка не найдена");
+    const hue = this.portalHue;
+    const made = await portalCharacter(asset.blob, { hue });
+    const styled = await importImageFile(new File([made.blob], "portal-style.png", { type: "image/png" }));
+    await prepareAsset(styled.id);
+    let place;
+    if (fill && item.slotBox) place = placeCharacter(item.slotBox, made.ratio);
+    else place = item.portalStyle ? withoutPad(item, item.portalStyle.pad) : trimmedPlace(item, made.size, made.trim);
+    Object.assign(item, withPad(place, made.pad), { assetId: styled.id, fit: "contain", posX: 50, posY: 50, zoom: 1, radius: 0, shadow: false, portalStyle: { hue, pad: made.pad, trim: made.trim, source: { assetId: sourceId } } });
+  }
+
+  // Back to the picture as it was before the look; the character stays where it stands.
+  dropPortalStyle(item) {
+    if (!item.portalStyle) return;
+    const { source, pad, trim } = item.portalStyle, box = wholePlace(withoutPad(item, pad), trim);
+    for (const key of ["x", "y", "w", "h"]) item[key] = Math.round(box[key]);
+    item.assetId = source.assetId;
+    delete item.portalStyle;
+  }
+
+  async togglePortalStyle(item) {
+    try {
+      if (item.portalStyle) {
+        this.dropPortalStyle(item);
+        await prepareAsset(item.assetId);
+      } else {
+        const asset = item.assetId ? await store.getAsset(item.assetId) : null;
+        if (!asset) { toast("Сначала загрузи картинку", "error"); return; }
+        if (!asset.alpha) { await this.setCharacter(item, asset); return; }
+        await this.applyPortalStyle(item, item.assetId);
+      }
+      this.commit();
+    } catch (err) { toast(err.message, "error"); }
+  }
+
+  async setPortalHue(hue) {
+    try {
+      const page = this.page;
+      for (const item of page.elements) if (item.role === "portal") item.hue = hue;
+      for (const item of page.elements) if (item.portalStyle) await this.applyPortalStyle(item, item.portalStyle.source.assetId);
+      this.commit();
+    } catch (err) { toast(err.message, "error"); }
+  }
+
+  portalColorSection() {
+    if (this.tool.id !== "avatar" || !this.page.elements.some(e => e.role === "portal")) return null;
+    return this.section("Цвет портала", h("div", { class: "pc-color-row" }, ...PORTAL_COLORS.map(c =>
+      h("button", { type: "button", class: "pc-swatch" + (this.portalHue === c.hue ? " on" : ""), title: c.name, "aria-label": c.name, style: `background:${portalCss(c.hue)}`, onclick: () => this.setPortalHue(c.hue) }))));
   }
 
   // Spoiler cards: photo frames take the proportions of their pictures, text moves under them.
@@ -1370,6 +1450,7 @@ class Editor {
           f({ key: "valign", label: "По высоте", type: "select", options: [["top", "Сверху"], ["middle", "По центру"], ["bottom", "Снизу"]] }),
           f({ key: "lineHeight", label: "Межстрочный", type: "number", min: 0.7, max: 3, step: 0.05 }),
           f({ key: "letterSpacing", label: "Разрядка", type: "number", min: -10, max: 40 })),
+        this.tool.id === "avatar" ? f({ key: "arc", label: "Изгиб по кругу", type: "range", min: -180, max: 180, step: 5, format: v => (v || 0) + "°" }) : null,
         f({ key: "color", label: "Цвет текста", type: "color" }),
         f({ key: "bg", label: "Плашка под текстом", type: "color", allowEmpty: true }),
         h("div", { class: "pc-grid2" }, f({ key: "padding", label: "Отступ плашки", type: "number", min: 0, max: 80 }), f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 200 })),
@@ -1380,13 +1461,16 @@ class Editor {
     }
     if (item.type === "image") {
       const pct = v => v + "%";
+      if (this.tool.id === "avatar" && item.assetId) blocks.push(this.section("Наш стиль",
+        h("button", { class: "pc-btn small" + (item.portalStyle ? "" : " primary"), type: "button", onclick: () => this.togglePortalStyle(item) }, item.portalStyle ? "Убрать обводку и свечение" : "✨ Обводка и свечение"),
+        this.portalColorSection()));
       blocks.push(this.section("Картинка",
         h("div", { class: "pc-row" },
           h("button", { class: "pc-btn small primary", type: "button", onclick: () => this.replaceImage(item) }, item.assetId ? "Заменить картинку" : "Загрузить картинку"),
-          item.assetId || item.src ? h("button", { class: "pc-btn small", type: "button", onclick: () => { item.assetId = null; item.src = ""; this.commit(); } }, "Убрать") : null),
+          item.assetId || item.src ? h("button", { class: "pc-btn small", type: "button", onclick: () => { this.dropPortalStyle(item); if (item.slotBox) { Object.assign(item, item.slotBox); delete item.originalAssetId; } item.assetId = null; item.src = ""; this.commit(); } }, "Убрать") : null),
         item.assetId || item.src ? h("div", { class: "pc-row wrap" },
           h("button", { class: "pc-btn small", type: "button", title: "Убирает фон одного цвета (зелёный, синий, белый), который касается краёв картинки", onclick: () => this.chromaKeyDialog(item) }, "🪄 Убрать фон по цвету"),
-          item.originalAssetId ? h("button", { class: "pc-btn small ghost", type: "button", onclick: async () => { item.assetId = item.originalAssetId; delete item.originalAssetId; await prepareAsset(item.assetId); this.commit(); } }, "↺ Вернуть исходное фото") : null) : null,
+          item.originalAssetId ? h("button", { class: "pc-btn small ghost", type: "button", onclick: async () => { this.dropPortalStyle(item); item.assetId = item.originalAssetId; delete item.originalAssetId; await prepareAsset(item.assetId); this.commit(); } }, "↺ Вернуть исходное фото") : null) : null,
         f({ key: "fit", label: "Как вписать", type: "select", options: [["cover", "Заполнить рамку (обрезать края)"], ["contain", "Целиком (без обрезки)"]] }),
         f({ key: "zoom", label: "Приближение", type: "range", min: 1, max: 4, step: 0.05, format: v => Math.round(v * 100) + "%" }),
         f({ key: "posX", label: "Сдвиг по горизонтали", type: "range", min: 0, max: 100, format: pct }),
@@ -1593,6 +1677,7 @@ class Editor {
     this.panel.append(
       h("div", { class: "pc-panel-title" }, `Страница ${this.pageIndex + 1}${tpl ? " · " + tpl.name : ""}`),
       h("p", { class: "pc-muted small" }, "Нажми на элемент на странице, чтобы настроить его. Пустое место — настройки страницы."),
+      this.portalColorSection() || "",
       this.section("Страница",
         mag ? pf({ key: "rubricId", label: "Рубрика", type: "select", full: true, options: [["", "Без рубрики"], ...this.issue.rubrics.map(r => [r.id, `${r.emoji} ${r.name}`])] }) : null,
         pf({ key: "title", label: mag ? "Название для содержания" : "Название страницы (видно только в списке слева)", placeholder: mag ? "Например: Арт недели" : "Например: Наказания" }),
@@ -1755,7 +1840,7 @@ class Editor {
   }
 
   async chromaKeyDialog(item) {
-    const source = item.originalAssetId || item.assetId;
+    const source = item.originalAssetId || item.portalStyle?.source.assetId || item.assetId;
     let blob = null;
     if (source) blob = (await store.getAsset(source))?.blob;
     else if (item.src) blob = await fetch(new URL(item.src, document.baseURI)).then(r => r.blob()).catch(() => null);
@@ -1808,8 +1893,11 @@ class Editor {
       const keyed = await chromaKey(blob, settings.color, settings.tolerance, settings.soft);
       const asset = await importImageFile(new File([keyed], "no-bg.png", { type: "image/png" }));
       await prepareAsset(asset.id);
+      const styled = !!item.portalStyle;
+      this.dropPortalStyle(item);
       if (!item.originalAssetId && item.assetId) item.originalAssetId = item.assetId;
       item.assetId = asset.id;
+      if (styled || (this.tool.id === "avatar" && item.role === "character")) await this.applyPortalStyle(item, asset.id, !styled);
       this.commit();
       toast("Фон убран");
     } catch (err) { toast(err.message, "error"); }
