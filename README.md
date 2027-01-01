@@ -15,11 +15,11 @@
 - `design/portal-ui.css` — дизайн-система PORTAL 2027: цвета, шрифты, кнопки, карточки, поля. Образец всех деталей: `tools/design-preview.html`. Карточки, которые делают в редакторах (`.pc-page`), от неё не зависят: их стили лежат в `creative/creative.css`, часть «magazine page», и попадают в экспорт.
 - `creative/js/icons.js` — иконки интерфейса. Знак в начале подписи кнопки («🗑 Удалить») превращается в иконку сам.
 - `assets/fonts/` — шрифты интерфейса (Play, Rubik, Russo One, лицензия OFL), работают без интернета.
-- `studio.html` — старый адрес входа, просто перенаправляет на главную.
 - `404.html` — любые старые ссылки (например, на посты) ведут на главную.
-- `studio-app.html` — панель редакторов правил, сундуков и аватарок, внутри iframe `studio-engine.html`.
-- `editors/` — редактор аватарок и его картинки.
-- `rules-data.js` — единственное место с текстом правил чатов (RU и EN). После правки поднять `REVISION` здесь и в `official-rules.js`.
+- `studio.html`, `studio-app.html` — старые адреса, открывают нужный раздел новой студии.
+- `editors/` — две картинки, которые нужны старым сохранённым аватаркам. Не удалять.
+- `assets/rules/` — фон карточек правил и аватарка бота.
+- `rules-data.js` — единственное место с текстом правил чатов (RU и EN).
 - `creative.html` и `creative/` — PORTAL CREATIVE (подробно в `creative/README.md`).
 - `creative.html?tool=spoiler` — спойлеры-карточки; `spoiler/` — сборка текста поста для Telegram (подробно в `spoiler/README.md`).
 - `ai-bridge.html` и `bridge/` — PORTAL AI Bridge и общий формат проектов `.pkxdp` (подробно в `bridge/README.md`).

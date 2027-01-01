@@ -1,6 +1,5 @@
 /* PK XD PORTAL: the ONE place for the official chat rules text (RU + EN).
-   Used by official-rules.js (parent page: copy/reset/bootstrap) and by
-   rules-update.js (inside studio-engine.html: cards and defaults).
+   Used by the rules cards (creative/js/templates-tools.js).
    To change the rules, edit only this file and bump REVISION. */
 (() => {
   "use strict";
