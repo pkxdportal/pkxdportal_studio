@@ -58,11 +58,16 @@
 /* ---------------- page ---------------- */
 .ui, .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
 html:has(> .ui, > .pc) { background: var(--p-bg); }
+/* Like an app on a phone: the page does not zoom and does not stretch past its edges.
+   The editor zooms its own page (.pc-stage) and is not affected. */
+html, body { overscroll-behavior-y: none; }
+html { touch-action: pan-x pan-y; }
 /* The pattern: assets/pattern-smile.png (256 × 130, seamless) on a fixed layer behind the page.
-   The layer is one tile larger than the screen and shifts by exactly one tile up and left, so the
-   loop has no jump. Only transform is animated: phones move it without repainting the page. */
-body:is(.ui, .pc)::before {
-  content: ""; position: fixed; z-index: -1; inset: 0 -256px -130px 0; pointer-events: none;
+   The picture is one tile larger than the screen and shifts by exactly one tile up and left, so the
+   loop has no jump; .ui-bg cuts off the extra tile, so there is nothing to scroll to. Only transform is animated: phones move it without repainting the page. */
+.ui-bg { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.ui-bg::before {
+  content: ""; position: absolute; inset: 0 -256px -130px 0;
   background: url("../assets/pattern-smile.png") 0 0 / 256px 130px repeat; opacity: .051;
   animation: ui-smiles 10s linear infinite; will-change: transform;
 }
@@ -160,5 +165,5 @@ body.ui {
 .ui-in { animation: ui-in .45s var(--p-ease) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  body:is(.ui, .pc)::before, :is(.ui, .pc) *, :is(.ui, .pc) *::before, :is(.ui, .pc) *::after { animation: none !important; transition: none !important; }
+  :is(.ui, .pc) *, :is(.ui, .pc) *::before, :is(.ui, .pc) *::after { animation: none !important; transition: none !important; }
 }
