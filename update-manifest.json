@@ -1,7 +1,7 @@
 {
  "format": "pkxd-studio-update",
- "version": "d101528ec7fa",
- "date": "2027-01-01T18:21:11Z",
+ "version": "658145a65b7e",
+ "date": "2027-01-01T18:37:08Z",
  "files": {
   "404.html": "6769a2718fd4bd575d766aae44e592979f8e0a626bae6859701b2141a265f624",
   "ai-bridge/creative.example.pkxdp.json": "465756ba0009b8dd2395a53878a5cdfa99f454f62db71d74e2635ec782542c74",
@@ -10,7 +10,7 @@
   "ai-bridge/post.instructions.md": "63dbb541e536ac4f9921e2d510a2191559ac88a9df45a8c7336b946ff85ba834",
   "ai-bridge/spoiler.example.pkxdp.json": "c447d6188c4c8979ecc917530a2f6c86be4cf489e811f4a604130b2315563433",
   "ai-bridge/spoiler.instructions.md": "b81e5a5430ac0ab7508e6e1c8118a75143b85d438b5c77cf74f88f388178e251",
-  "ai-bridge.html": "dc8980a89c553628bd21ffc9d99f2213532cb52d566904166cba8bd23c3aa7a4",
+  "ai-bridge.html": "b95786fa029751e731c55a3e581387a57da8ac16a17ff091f9d8ac13a3d9f50f",
   "assets/app/sign-180.png": "97a85b7aed69d09bf75593d5040526ac30d94380da9b998af5d6f584c4a83438",
   "assets/app/sign-192.png": "1bd8ba43f8ceefa76de25133ee24f34a43aa40a2f5f50772d054154b1216dbfb",
   "assets/app/sign-512.png": "705dc9031b9829a8b248481483663eb575113d290a1e7bd598b8138cb162460d",
@@ -58,13 +58,13 @@
   "bridge/types/spoiler.js": "b116d8d708b6e42ee66d7dd4e45a55f9dbf369d08bab5b1a1886ca6a753a7fc1",
   "bridge/ui.js": "ab1ef1e7983b38d4fbcf8255d57b97e3460619cba759c6af898c5c015aedb6fe",
   "bridge/zip.js": "1ef042f22ddb7d1975d189a5078335c35ef7fba31a680cb17b77c6ac1b145c9d",
-  "creative/creative.css": "211a8cfd5a243a9e7aa322e33884dc06903aa475900e0a29c58aba2ee3ee374e",
+  "creative/creative.css": "1ddd34b15d6de4bfbf89ce496c3a07ca2fffbc3299e20f6e2db22ae2a719d858",
   "creative/js/app.js": "79faacfc674c132480bbd66dc1b8a47f98ff3054d4b3a7b3aba564692f2c9a7b",
   "creative/js/avatar-style.js": "9afe9bb73843eba96ee5758a10ec55f6f1e9a8e3ae73c5ff5dcc4a3fcae3ac32",
   "creative/js/bridge-adapter.js": "4d95460cc9a8ac7ec4790f7e8aa637df81842b7348c3e8e82c7e1bd6b97da696",
   "creative/js/datavis.js": "640c663555d3f09ebea7870383c5811d663887728cf4f255bf4699523e38e214",
   "creative/js/decor.js": "5e8e48e163c9b06be87308699f4c1582cabcbeaafa42133f043d2b675109fa7a",
-  "creative/js/editor.js": "f2e681c4686b922d4e72bed238be528a4b63665e5831d6f78397121c16597748",
+  "creative/js/editor.js": "d4c643291a6ad798738415f746f729f79b676e5cbb1f08689155c86c3aba8c24",
   "creative/js/emoji-pack.js": "decdc9bccfdce7856eac584953a035d661b9cadf5d028e65c082db547ff8e844",
   "creative/js/export.js": "7df36a7c508848916a6a631041cbf00949995d89cb8c397d18c03afe94a2fdfe",
   "creative/js/home.js": "ce7c1054cfdac1b48d2e1cd8722332c35066fe85b4a15f546d2aeefbb89ee0e3",
@@ -82,7 +82,7 @@
   "creative/js/ui.js": "e2043d3dbbe7d3ad1ce7f0eb53851b96039a47586c2486f6a23fd6bafc2f7e91",
   "creative/js/video.js": "be4e60c356c8de4078d9981e30e7a707b3005f4bf8a25bf5e09a85968b197253",
   "creative/js/works.js": "9046b25abc1d31d4986233761c1247a2ec407406ca356db9b77faff3d9989236",
-  "creative.html": "12f5968466b26a72f04e28256c3e27b6e02c3d007b58eb7f970f47d4f491bfcd",
+  "creative.html": "bc55038a32341f37a04c1f2a4e1eb14e3abe9a1212ecfa80594ab2ea2a966270",
   "design/portal-ui.css": "ad2d4b2fc41ef717d41862e63db86232467bf894eb0c8552a78220a4937d9b1b",
   "editor-access.js": "6e64a31a44b84d2c40ec539636d72d6d990d90b49ef4a9577a5e887f7f8fb4f7",
   "editors/avatar-editor.html": "17941b50a310221d04f37a6be540c66a5ba663b9b6fea851d31eb6e32c6fb8ea",
@@ -105,5 +105,5 @@
   "vendor/mp4-muxer/LICENSE": "75c54aae7ef6ad652f684f9dd3b71e4dcef86ccebd88cf441ceed7f5eec037c5",
   "vendor/mp4-muxer/mp4-muxer.mjs": "d2c4c782f180c86ed30b1f5d9487a34a0d370bf9b4535285734ea187d38f9bb5"
  },
- "signature": "Ck5mAQnEhGTqEPi1vjcXcoNX9PUo0JHeYptdv0ozcOmclCVkQXZGQovIgq7D5KXtDPrFTm4NPPYnGxzc9ngXGw"
+ "signature": "kySf3nx5izDm0xxB0uh3scMVH00R6_3UfeaXshqPUiV1r6J62Vpx0BUi4171wPx--A--5WW9ZWd9bD9c-48m0g"
 }
