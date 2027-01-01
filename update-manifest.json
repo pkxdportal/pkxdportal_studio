@@ -1,7 +1,7 @@
 {
  "format": "pkxd-studio-update",
- "version": "652d6a1bf696",
- "date": "2027-01-01T16:28:57Z",
+ "version": "ae6b5f7649d9",
+ "date": "2027-01-01T18:20:06Z",
  "files": {
   "404.html": "0c59713dda3f4a18f951e87c0098b942f768798482909587660958359d357e44",
   "ai-bridge/creative.example.pkxdp.json": "465756ba0009b8dd2395a53878a5cdfa99f454f62db71d74e2635ec782542c74",
@@ -10,7 +10,7 @@
   "ai-bridge/post.instructions.md": "63dbb541e536ac4f9921e2d510a2191559ac88a9df45a8c7336b946ff85ba834",
   "ai-bridge/spoiler.example.pkxdp.json": "c447d6188c4c8979ecc917530a2f6c86be4cf489e811f4a604130b2315563433",
   "ai-bridge/spoiler.instructions.md": "b81e5a5430ac0ab7508e6e1c8118a75143b85d438b5c77cf74f88f388178e251",
-  "ai-bridge.html": "2e2fc4ce675301c8191b7e9ac22bdd06c2def4c6a61b914890a3ca529a54132f",
+  "ai-bridge.html": "ea7dff52fe7ad6f5283d5827c6de7c69466a32d2bd9f6113e359e0fb289ff494",
   "assets/app/apple-touch-icon.png": "a842e815797f00089ba59bb3f2b3a97cd9a719a647ef56bbdf9ede5510f088af",
   "assets/app/icon-192.png": "2ac228ee7b9bb4c0619005509b4406249eef589ae388d1b5e44874075c2fe8b9",
   "assets/app/icon-512.png": "d1f108870e8ce12e3cb038688d2ce16c3707304f72062e0f4331818e3c5a92a6",
@@ -81,14 +81,14 @@
   "creative/js/ui.js": "e2043d3dbbe7d3ad1ce7f0eb53851b96039a47586c2486f6a23fd6bafc2f7e91",
   "creative/js/video.js": "be4e60c356c8de4078d9981e30e7a707b3005f4bf8a25bf5e09a85968b197253",
   "creative/js/works.js": "9046b25abc1d31d4986233761c1247a2ec407406ca356db9b77faff3d9989236",
-  "creative.html": "aa617194c68eb4fbf47dbd3484ffca27aaf6dd1248ff0deee48a9672c28808b7",
+  "creative.html": "d5a75f3a6621b13e05005841758e5acd9df27ebf36b612aa4004bbd790b8623d",
   "design/portal-ui.css": "ad2d4b2fc41ef717d41862e63db86232467bf894eb0c8552a78220a4937d9b1b",
   "editor-access.js": "6e64a31a44b84d2c40ec539636d72d6d990d90b49ef4a9577a5e887f7f8fb4f7",
   "editors/avatar-editor.html": "17941b50a310221d04f37a6be540c66a5ba663b9b6fea851d31eb6e32c6fb8ea",
   "editors/avatar-portal.webp": "fd68d09efb546422e54ff3e2c4039b036deb11bce93e982ddaacc7fc535a6325",
   "editors/avatar-sample.webp": "0c619524855524f0d73d494282b4765f40f488534d6b2cee6076acae7c89b99b",
-  "index.html": "e1639818f147a8f70192f95561a339f20e8d103beaafd22a6b5f6af10233f2bc",
-  "manifest.webmanifest": "844cf718a4180ba4e745c4f72938964faadfbd419fce011c566b52ef1e4f42f4",
+  "index.html": "346afffbfc558089088dfcba8d887ffa732730ad82ff2a2c69d9816ff91b4a4b",
+  "manifest.webmanifest": "ad8de2f3a57ae37f4a74a8a2e84c07ada6691b7da28c0e7adc16f55526bf4ce8",
   "official-rules.js": "71da675b3d36d2695af7597b1ef37b98b7a8776383b93174fdb1944c453b8166",
   "portal-i18n.js": "e04cbc10acb5c860deca704bd7b27092569580c59842969d577659099fc480ab",
   "pwa.js": "550db47b57ea02349f9cdf537409007a0b9b3bd7ada3df60ce33ac0b552883b7",
@@ -104,5 +104,5 @@
   "vendor/mp4-muxer/LICENSE": "75c54aae7ef6ad652f684f9dd3b71e4dcef86ccebd88cf441ceed7f5eec037c5",
   "vendor/mp4-muxer/mp4-muxer.mjs": "d2c4c782f180c86ed30b1f5d9487a34a0d370bf9b4535285734ea187d38f9bb5"
  },
- "signature": "0Td62pptj0PbYnplYimB4bYOGaz83PK4JXfHInzgFSKg1dhtRIJxBvWug49jMOLz9uubpqoywkyKm8I0_t1vJA"
+ "signature": "_PVzIE0HNRF22YtIaLqCgbtKpKCIrelJNoIkh_cbx9DuUIPHWGd1AkIWqbveuVDWCHxLuUmUrUaRnb6sZzj8BQ"
 }
