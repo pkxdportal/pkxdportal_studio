@@ -38,3 +38,12 @@ test("a known sign in front of a button label becomes an icon, other text stays"
   assert.deepEqual(splitLabel("Telegram"), { name: null, rest: "Telegram" });
   assert.deepEqual(splitLabel("🇷🇺 Пересобрать на русском"), { name: null, rest: "🇷🇺 Пересобрать на русском" });
 });
+
+test("the moving pattern: one whole tile per loop, and the picture is kept for offline use", async () => {
+  const { appFiles } = await import("../tools/build-sw.mjs");
+  assert.ok(appFiles().includes("assets/pattern-smile.png"));
+  const png = readFileSync(new URL("assets/pattern-smile.png", root));
+  const w = png.readUInt32BE(16), h = png.readUInt32BE(20);
+  const css = read("design/portal-ui.css");
+  assert.ok(css.includes(`translate3d(-${w}px, -${h}px, 0)`) && css.includes(`0 0 / ${w}px ${h}px repeat`));
+});
