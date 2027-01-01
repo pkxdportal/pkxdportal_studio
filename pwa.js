@@ -72,6 +72,10 @@
     tgPost("web_app_setup_closing_behavior", { need_confirmation: true });
     document.documentElement.classList.add("pkxd-in-telegram");
   }
+  // iPhone ignores «user-scalable=no» in Safari: stop the zoom gesture of the whole page.
+  // The editor zooms its card through pointer events, so it keeps working.
+  for (const type of ["gesturestart", "gesturechange"]) document.addEventListener(type, e => e.preventDefault(), { passive: false });
+
   const browserUrl = () => { const u = new URL(location.href); u.hash = ""; u.searchParams.delete("app"); return u.href; };
   const openInBrowser = () => tgPost("web_app_open_link", { url: browserUrl() });
 

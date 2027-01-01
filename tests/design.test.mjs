@@ -47,3 +47,11 @@ test("the moving pattern: one whole tile per loop, and the picture is kept for o
   const css = read("design/portal-ui.css");
   assert.ok(css.includes(`translate3d(-${w}px, -${h}px, 0)`) && css.includes(`0 0 / ${w}px ${h}px repeat`));
 });
+
+test("like an app on a phone: pages do not zoom, the pattern layer is cut to the screen", () => {
+  for (const page of ["index.html", "creative.html", "ai-bridge.html"]) {
+    assert.match(read(page), /maximum-scale=1,user-scalable=no/, page);
+    assert.match(read(page), /<body class="(ui|pc)">\s*<div class="ui-bg"/, page);
+  }
+  assert.match(read("design/portal-ui.css"), /\.ui-bg \{[^}]*overflow: hidden/);
+});
