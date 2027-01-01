@@ -35,7 +35,6 @@
     .login .ui-error { min-height: 21px; margin: 8px 0; }
 
     .home-head { margin: 26px 0 22px; }
-    .home-head p { margin: 8px 0 0; }
     .tools { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
     .ui a.tool { flex-direction: column; gap: 14px; }
     .tool:not(.posts, .bridge) > span:last-child { margin-top: auto; }
@@ -117,7 +116,6 @@
     <main id="toolsView" hidden>
       <div class="home-head">
         <h1>Что создаём?</h1>
-        <p class="ui-muted">Всё сохраняется прямо в этом браузере. Картинки скачиваются в PNG, готовые для Telegram.</p>
       </div>
       <nav class="tools" aria-label="Инструменты">
         <a class="ui-card tool posts ui-in" href="creative.html">
@@ -133,7 +131,7 @@
         </a>
         <a class="ui-card tool ui-in" style="animation-delay:.1s" href="creative.html?tool=chests">
           <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11V9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2z"/><path d="M3 11v8h18v-8"/><path d="M10 9.5h4v4.5h-4z"/></svg></span>
-          <span><b>Сундуки</b><span>Серии карточек с пронумерованными окнами для фото.</span></span>
+          <span><b>Сундуки</b><span>Серии карточек с окнами для фото.</span></span>
         </a>
         <a class="ui-card tool ui-in" style="animation-delay:.15s" href="creative.html?tool=avatar">
           <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/></svg></span>
@@ -145,7 +143,7 @@
         </a>
         <a class="ui-card tool bridge ui-in" style="animation-delay:.25s" href="ai-bridge.html">
           <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 4l1.7 5.3L17 11l-5.3 1.7L10 18l-1.7-5.3L3 11l5.3-1.7z"/><path d="M18.5 15v5M16 17.5h5M18.5 3.5v3M17 5h3"/></svg></span>
-          <span><b>AI Bridge</b><span>Инструкции для ChatGPT и Claude, импорт их файлов и словарь названий PK XD.</span></span>
+          <span><b>AI Bridge</b><span>Посты и спойлеры с помощью ChatGPT и Claude, словарь названий PK XD.</span></span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
       </nav>

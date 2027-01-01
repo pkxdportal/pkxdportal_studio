@@ -82,15 +82,15 @@ class Editor {
     this.root.className = "pc-editor";
     const mag = this.tool.features.credits;
     const exportMenu = h("div", { class: "pc-menu" },
-      h("button", { type: "button", onclick: () => this.exportCurrent() }, "🖼️ Эта страница (PNG)"),
+      h("button", { type: "button", onclick: () => this.exportCurrent() }, "🖼️ Эта страница"),
       this.hasTool("video") ? h("button", { type: "button", title: "Страница целиком, а видео играет внутри своей рамки", onclick: () => this.exportPageVideo() }, "🎬 Эта страница — видео") : null,
-      h("button", { type: "button", onclick: () => this.exportZip() }, mag ? "📦 Весь выпуск (ZIP: PNG + авторы)" : this.tool.features.postText ? "📦 Все карточки + текст поста (ZIP)" : "📦 Все страницы (ZIP с PNG)"),
+      h("button", { type: "button", onclick: () => this.exportZip() }, mag ? "📦 Весь выпуск и список авторов" : this.tool.features.postText ? "📦 Все карточки и текст поста" : "📦 Все страницы"),
       mag ? h("button", { type: "button", onclick: () => this.showCredits() }, "👥 Список авторов и ссылок") : null,
       this.tool.id === "rules" ? h("button", { type: "button", onclick: () => this.showRulesText() }, "📋 Текст правил для Telegram") : null,
       this.tool.id === "post" ? h("button", { type: "button", onclick: () => this.showPostCaption() }, "📝 Текст поста") : null,
       this.tool.features.postText ? h("button", { type: "button", onclick: () => { $$(".pc-dropdown.open").forEach(d => d.classList.remove("open")); postTextDialog(this); } }, "📝 Текст поста для Telegram") : null,
       h("hr"),
-      h("button", { type: "button", onclick: () => this.exportProjectFile() }, "💾 Файл проекта .pkxdp (для редактирования)")
+      h("button", { type: "button", onclick: () => this.exportProjectFile() }, "💾 Файл проекта (чтобы править потом)")
     );
     this.saveState = h("span", { class: "pc-save-state" }, "Сохранено");
     this.zoomLabel = h("button", { class: "pc-btn ghost small", type: "button", title: "Вместить страницу (Ctrl+0)", onclick: () => this.fitZoom() }, "100%");
@@ -130,7 +130,7 @@ class Editor {
       this.hasTool("shape") ? addBtn("▭ Фигура", "Плашка, круг или полоса", () => this.addElement("shape")) : null,
       this.hasTool("decor") ? addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()) : null,
       this.hasTool("ring") ? addBtn("◯ Рамка", "Круглая рамка с градиентом и свечением", () => this.addElement("ring")) : null,
-      addBtn("😀 Эмодзи", "Свои эмодзи из ZIP или папки", () => this.addEmoji()),
+      addBtn("😀 Эмодзи", "Свои эмодзи", () => this.addEmoji()),
       addBtn("▦ Таблица", "Таблица: строки и столбцы", () => this.addElement("table")),
       addBtn("📊 Диаграмма", "Столбики, круг, линия", () => this.addElement("chart")),
       this.tool.id === "spoiler" ? addBtn("🔀 Порядок фото", "Поменять фото местами перетаскиванием", () => this.photoOrderDialog()) : null,
@@ -1430,7 +1430,7 @@ class Editor {
         h("div", { class: "pc-grid2" }, f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 600 }), f({ key: "borderWidth", label: "Рамка", type: "number", min: 0, max: 60 })),
         f({ key: "borderColor", label: "Цвет рамки", type: "color" }),
         h("div", { class: "pc-row wrap" }, f({ key: "shadow", label: "Тень", type: "checkbox" })),
-        h("small", { class: "pc-muted" }, "На странице видно один кадр. Чтобы получить страницу с играющим видео: Экспорт → «🎬 Эта страница — видео». В ZIP всего выпуска видео тоже попадёт отдельным файлом.")));
+        h("small", { class: "pc-muted" }, "На странице видно один кадр. Чтобы получить страницу с играющим видео: Экспорт → «🎬 Эта страница — видео».")));
     }
     if (item.type === "shape") {
       blocks.push(this.section("Фигура",
@@ -1685,8 +1685,8 @@ class Editor {
     this.panel.append(
       h("div", { class: "pc-panel-title" }, mag ? "Оформление выпуска" : "Оформление"),
       mag ? "" : this.section("Проект",
-        f(issue, { key: "title", label: "Название (для списка и имени файлов)" }),
-        this.tool.id === "rules" ? this.rulesSizeField() : h("p", { class: "pc-muted small" }, `Размер страниц: ${size.w} × ${size.h}.`),
+        f(issue, { key: "title", label: "Название" }),
+        this.tool.id === "rules" ? this.rulesSizeField() : h("p", { class: "pc-muted small" }, `Размер страниц: ${size.w} × ${size.h}`),
         this.tool.id === "rules" ? this.rulesSection() : null),
       !mag ? "" : this.section("Выпуск",
         f(issue, { key: "magazine", label: "Название журнала" }),
@@ -1737,7 +1737,7 @@ class Editor {
       toast("Карточки обновлены");
     };
     return h("div", {},
-      h("p", { class: "pc-muted small" }, `Язык карточек: ${issue.lang === "en" ? "английский" : "русский"}. Текст берётся из официальных правил сайта.`),
+      h("p", { class: "pc-muted small" }, `Язык карточек: ${issue.lang === "en" ? "английский" : "русский"}.`),
       h("div", { class: "pc-row wrap" },
         h("button", { class: "pc-btn small", type: "button", onclick: () => rebuild("ru") }, "🇷🇺 Пересобрать на русском"),
         h("button", { class: "pc-btn small", type: "button", onclick: () => rebuild("en") }, "🇬🇧 Rebuild in English")));
@@ -1890,10 +1890,10 @@ class Editor {
     this.finishTextEdit();
     // a page with a video is saved as a video card
     if (hasVideo(this.page) && canRecordVideo()) return this.exportPageVideo();
-    await this.busy("Готовлю PNG 1080 × 1350…", async () => {
+    await this.busy("Готовлю картинку…", async () => {
       const blob = await renderPagePng(this.issue, this.pageIndex);
       download(blob, pageFileName(this.issue, this.pageIndex));
-      toast("Страница сохранена в PNG");
+      toast("Страница сохранена");
     });
   }
 
@@ -1905,11 +1905,11 @@ class Editor {
       await this.busy("Готовлю страницы…", async progress => {
         const zip = await exportIssueZip(this.issue, (i, n) => progress(i < n ? `Страница ${i + 1} из ${n}…` : "Собираю архив…"));
         download(zip, issueBaseName(this.issue) + ".zip");
-        toast(`Готово: ${this.issue.pages.length} PNG и список авторов`);
+        toast(`Готово: страниц ${this.issue.pages.length} и список авторов`);
       });
       return;
     }
-    if (!canRecordVideo()) toast("Этот браузер не умеет записывать видео: в ZIP попадут картинки и видео отдельно. Для готовых карточек с видео открой сайт в Chrome или Edge.", "error");
+    if (!canRecordVideo()) toast("Этот браузер не умеет записывать видео, поэтому картинки и видео сохранятся отдельно. Для готовых карточек с видео открой сайт в Chrome или Edge.", "error");
     const stop = new AbortController();
     const { label, bar, close } = this.recordBox(stop);
     try {
@@ -1918,7 +1918,7 @@ class Editor {
         onRecord: (i, t, total, note) => { label.textContent = `Страница ${i + 1}: ` + (note || `записываю видео ${Math.floor(t)} из ${Math.ceil(total)} сек…`); bar.value = Math.round(100 * t / total); }
       });
       download(zip, issueBaseName(this.issue) + ".zip");
-      toast(`Готово: страницы с видео сохранены как видео (${videos}), остальные — PNG`);
+      toast(`Готово: страницы с видео сохранены как видео (${videos}), остальные картинками`);
     } catch (err) {
       if (!stop.signal.aborted) { console.error(err); toast(err.message || String(err), "error"); }
     } finally { close(); }
@@ -1929,7 +1929,7 @@ class Editor {
     const bar = h("progress", { max: 100, value: 0, style: "width:100%" });
     const box = h("div", { class: "pc-busy" }, h("div", {},
       h("div", { class: "pc-spinner" }), label, bar,
-      h("small", { class: "pc-muted" }, "Видео записывается кадр за кадром, поэтому это занимает в 2–4 раза дольше самого ролика. Не закрывай и не сворачивай вкладку."),
+      h("small", { class: "pc-muted" }, "Это займёт в 2–4 раза дольше самого ролика. Не закрывай и не сворачивай вкладку."),
       h("div", { class: "pc-row end" }, h("button", { class: "pc-btn small", type: "button", onclick: () => stop.abort() }, "Остановить"))));
     document.body.append(box);
     return { label, bar, close: () => box.remove() };

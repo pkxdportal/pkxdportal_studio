@@ -4,8 +4,8 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "5c37da3fad3e";
-const DATE = "2027-01-01T14:31:56Z"; // when this version was signed (update-manifest.json)
+const VERSION = "d4c73f0542cd";
+const DATE = "2027-01-01T14:55:19Z"; // when this version was signed (update-manifest.json)
 // fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
 const ACCESS = "2d61aaaf2556";
 const FILES = [

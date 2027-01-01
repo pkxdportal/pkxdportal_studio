@@ -307,11 +307,11 @@
     panel.innerHTML = "";
     const line = document.createElement("p");
     line.className = "pkxd-app-version";
-    line.textContent = info ? `Версия студии: ${info.version.slice(0, 6)}${info.date ? " от " + fmtDate(info.date) : ""}${info.source === "file" ? " (из файла)" : ""}` : "Студия ещё не сохранена на этом устройстве: открой её один раз, когда сайт доступен.";
+    line.textContent = info ? `Версия студии${info.date ? " от " + fmtDate(info.date) : ""}` : "Обновление студии";
     const row = document.createElement("div");
     row.className = "pkxd-app-buttons";
     const button = (label, title, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "btn"; b.textContent = label; b.title = title; b.onclick = fn; row.append(b); return b; };
-    button("Обновить из файла", "Файл обновления (.pkxdu), который прислали в Telegram", () => {
+    button("Обновить из файла", "Файл, который прислали в Telegram", () => {
       const input = document.createElement("input");
       input.type = "file";
       input.onchange = async () => {

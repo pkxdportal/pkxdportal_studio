@@ -55,18 +55,18 @@ export function howItWorks() {
     h("ol", { class: "br-steps" },
       h("li", {}, "Нажми «Скачать инструкции для ИИ»."),
       h("li", {}, "Открой ChatGPT, Claude или другую нейросеть (можно новый чат). Отправь файл инструкций и материалы: текст спойлера, скриншоты, фото."),
-      h("li", {}, "Нейросеть пришлёт файл проекта (.json или .pkxdp) или блок JSON."),
+      h("li", {}, "Нейросеть пришлёт файл или текст с готовым проектом."),
       h("li", {}, "Нажми «Импорт файла от ИИ» или «Вставить ответ ИИ»."),
       h("li", {}, "Studio проверит файл и попросит загрузить фото, которые нейросеть не смогла вложить."),
       h("li", {}, "Проверь, поправь, если надо, и экспортируй.")),
-    h("p", { class: "pc-muted" }, "API и ключи не нужны. Файлы от нейросети считаются чужими: Studio ничего из них не запускает, проверяет размеры, пути и типы файлов. Плохой файл просто не откроется, твои проекты останутся как были."),
+    h("p", { class: "pc-muted" }, "Если в файле ошибка, он просто не откроется. Твои проекты останутся как были."),
     h("p", {}, h("a", { href: "ai-bridge.html", class: "br-link" }, "Открыть раздел AI Bridge →"))));
 }
 
 export function pasteDialog() {
   return modal("Вставить ответ нейросети", (body, close) => {
-    const area = h("textarea", { class: "pc-credits br-code", rows: 18, placeholder: "Вставь сюда JSON из ответа нейросети (можно вместе с ```json)" });
-    body.append(h("p", { class: "pc-muted" }, "Если нейросеть не смогла прислать файл, скопируй её ответ с JSON и вставь сюда."), area,
+    const area = h("textarea", { class: "pc-credits br-code", rows: 18, placeholder: "Вставь сюда ответ нейросети" });
+    body.append(h("p", { class: "pc-muted" }, "Если нейросеть не смогла прислать файл, скопируй её ответ целиком и вставь сюда."), area,
       h("div", { class: "pc-row end" }, h("button", { class: "pc-btn primary", type: "button", onclick: () => {
         if (!area.value.trim()) { toast("Пусто", "error"); return; }
         close(area.value);
@@ -157,7 +157,7 @@ export async function importFlow(input, { fileName = "", navigate = true } = {})
     const fix = h("input", { type: "checkbox", checked: true });
     body.append(
       h("p", {}, h("b", {}, report.manifest.title || report.project.title || "Без названия"), report.manifest.generator ? h("span", { class: "pc-muted" }, ` · сделал ${report.manifest.generator}`) : null),
-      h("p", { class: "pc-muted small" }, `Формат ${report.manifest.format} ${report.manifest.formatVersion}, схема ${report.manifest.schemaVersion}. Файлов в проекте: ${report.assets.length}, из них загружено: ${report.assets.filter(a => a.status === "ok").length}.`),
+      h("p", { class: "pc-muted small" }, `Файлов в проекте: ${report.assets.length}, из них загружено: ${report.assets.filter(a => a.status === "ok").length}.`),
       report.project.notes ? h("div", { class: "br-notes" }, h("b", {}, "Заметки нейросети: "), report.project.notes) : "",
       hits.length ? h("div", { class: "br-glossary-hits" },
         h("b", {}, "Словарь: найдены неверные названия"),
@@ -229,8 +229,8 @@ export function bridgeMenu({ typeId, getStyle = null, label = "🤖 ИИ" }) {
   };
   const menu = h("div", { class: "pc-menu" },
     ...ids.flatMap(perType),
-    item("⬆ Импорт файла от ИИ (.json, .pkxdp)", () => pickAndImport()),
-    item("📥 Вставить ответ ИИ (текст)", () => pasteDialog()),
+    item("⬆ Импорт файла от ИИ", () => pickAndImport()),
+    item("📥 Вставить ответ ИИ", () => pasteDialog()),
     h("hr"),
     item("❔ Как это работает", () => howItWorks()),
     h("a", { href: "ai-bridge.html", class: "br-menu-link" }, "Все инструкции и словарь →"));
