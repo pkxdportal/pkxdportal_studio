@@ -1,7 +1,7 @@
 {
  "format": "pkxd-studio-update",
- "version": "f63dcbe61fd7",
- "date": "2027-01-01T16:28:10Z",
+ "version": "652d6a1bf696",
+ "date": "2027-01-01T16:28:57Z",
  "files": {
   "404.html": "0c59713dda3f4a18f951e87c0098b942f768798482909587660958359d357e44",
   "ai-bridge/creative.example.pkxdp.json": "465756ba0009b8dd2395a53878a5cdfa99f454f62db71d74e2635ec782542c74",
@@ -87,7 +87,7 @@
   "editors/avatar-editor.html": "17941b50a310221d04f37a6be540c66a5ba663b9b6fea851d31eb6e32c6fb8ea",
   "editors/avatar-portal.webp": "fd68d09efb546422e54ff3e2c4039b036deb11bce93e982ddaacc7fc535a6325",
   "editors/avatar-sample.webp": "0c619524855524f0d73d494282b4765f40f488534d6b2cee6076acae7c89b99b",
-  "index.html": "4956407bc70204b0a0e844724ab1e6e85dc495f8daf103768f976460672e9d86",
+  "index.html": "e1639818f147a8f70192f95561a339f20e8d103beaafd22a6b5f6af10233f2bc",
   "manifest.webmanifest": "844cf718a4180ba4e745c4f72938964faadfbd419fce011c566b52ef1e4f42f4",
   "official-rules.js": "71da675b3d36d2695af7597b1ef37b98b7a8776383b93174fdb1944c453b8166",
   "portal-i18n.js": "e04cbc10acb5c860deca704bd7b27092569580c59842969d577659099fc480ab",
@@ -104,5 +104,5 @@
   "vendor/mp4-muxer/LICENSE": "75c54aae7ef6ad652f684f9dd3b71e4dcef86ccebd88cf441ceed7f5eec037c5",
   "vendor/mp4-muxer/mp4-muxer.mjs": "d2c4c782f180c86ed30b1f5d9487a34a0d370bf9b4535285734ea187d38f9bb5"
  },
- "signature": "xIgQl6GSkGf87MP6mEjRByLlP8zchmRIllEOXKdGkBiu_L7Skh-8-AytO0MiiEbUKbR_k6gxxakCp5hPopTUJg"
+ "signature": "0Td62pptj0PbYnplYimB4bYOGaz83PK4JXfHInzgFSKg1dhtRIJxBvWug49jMOLz9uubpqoywkyKm8I0_t1vJA"
 }
