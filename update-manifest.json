@@ -1,7 +1,7 @@
 {
  "format": "pkxd-studio-update",
- "version": "5e81fe3fbeb0",
- "date": "2026-12-16T21:19:05Z",
+ "version": "3be3c83b3040",
+ "date": "2027-01-01T14:13:13Z",
  "files": {
   "404.html": "11781a227ce6ece55a0d49a88d6a74831f23a9e9f87294e318335c1b5f8312c0",
   "ai-bridge/creative.example.pkxdp.json": "465756ba0009b8dd2395a53878a5cdfa99f454f62db71d74e2635ec782542c74",
@@ -15,6 +15,18 @@
   "assets/app/icon-192.png": "2ac228ee7b9bb4c0619005509b4406249eef589ae388d1b5e44874075c2fe8b9",
   "assets/app/icon-512.png": "d1f108870e8ce12e3cb038688d2ce16c3707304f72062e0f4331818e3c5a92a6",
   "assets/app/icon-maskable-512.png": "116f2d8360a4488677db90c1bdc6c7a47f5908594e459798952afd4073d0d371",
+  "assets/fonts/play-cyrillic-400-normal.woff2": "40568ebfe05c1451d88c358cca731abcf8327cf3f56640dc986af257668539a9",
+  "assets/fonts/play-cyrillic-700-normal.woff2": "4beb108290e67889f9b0d98d1cbe37a60f044521d3ebcdf40fa35523e7f7cdbf",
+  "assets/fonts/play-latin-400-normal.woff2": "a40e2557bbae9579d701c516526b3772a616fcbfb8a5613ed5b73920095a4d87",
+  "assets/fonts/play-latin-700-normal.woff2": "60c93541f50449ff0dd51ae6a46b3a3cc49f6c32015286429be1f19863331675",
+  "assets/fonts/rubik-cyrillic-400-normal.woff2": "e5c8ec33fc447020cce8c3e29f72f223a65bcc00cd04b62b3d5d69d93166ed03",
+  "assets/fonts/rubik-cyrillic-500-normal.woff2": "e5b182306a4a42184110c26c959e2653a60e8fd0d99ea325430443670fa359eb",
+  "assets/fonts/rubik-cyrillic-700-normal.woff2": "5a01bc29908f18472054a6ab48def88e6048dbbd063086854b9d46600292cc0a",
+  "assets/fonts/rubik-latin-400-normal.woff2": "437ac8bf2c39d2cfa528a40b9f8f3ba0614fb6435970aac4b6a414ca69e1569a",
+  "assets/fonts/rubik-latin-500-normal.woff2": "e55ac30273ff4f0dfb111090746a59e1f0c0e3e60667c12de0e250ae1c7207eb",
+  "assets/fonts/rubik-latin-700-normal.woff2": "e42ba8b51c2e699a1799a72ff912afbc2f0345ad6d2990cd4f453c65c0eb3f3e",
+  "assets/fonts/russo-one-cyrillic-400-normal.woff2": "2ee5dcb991b98f5f8e73bc461085e749cd3c4786c1f3b6b1d34471bad822e9b1",
+  "assets/fonts/russo-one-latin-400-normal.woff2": "7bb4f7c7d8be88c7deb8dd071de95376b7827729a522bd9826d26dd04248ae0a",
   "assets/portal-badge.png": "4bbfdec715277bd46ecd93e9dbf908317062f22646f3d7299794e6af94bb964f",
   "assets/portal-bg.webp": "d5c60f3b75330f1260f3f59751cafa33ba7c83d3f6e6bede012c2726c8903c1d",
   "assets/portal-watermark.webp": "faf1897bff66f7b1b5ca35e553372800b93b31f371460ee22b814f88bf080410",
@@ -57,11 +69,12 @@
   "creative/js/video.js": "be4e60c356c8de4078d9981e30e7a707b3005f4bf8a25bf5e09a85968b197253",
   "creative/js/works.js": "883ba6a5a835ff289dcfeb8d0ac918f3c182269a26f7d88ae2b48641ddbda48b",
   "creative.html": "5cdba9d0ba7fd3b53707c1694907595395b4d9d87d7dfbd5017a034e1203315c",
+  "design/portal-ui.css": "573b45ecfc46c9f0dec69998f79789a0eb18341d09c10e33da796d17ca7888a6",
   "editor-access.js": "6e64a31a44b84d2c40ec539636d72d6d990d90b49ef4a9577a5e887f7f8fb4f7",
   "editors/avatar-editor.html": "17941b50a310221d04f37a6be540c66a5ba663b9b6fea851d31eb6e32c6fb8ea",
   "editors/avatar-portal.webp": "fd68d09efb546422e54ff3e2c4039b036deb11bce93e982ddaacc7fc535a6325",
   "editors/avatar-sample.webp": "0c619524855524f0d73d494282b4765f40f488534d6b2cee6076acae7c89b99b",
-  "index.html": "982a31e7bc58acaa3b14df4a25ecb118b2a656bbe725956b1d6a5a9c21cccc50",
+  "index.html": "b6aeea11634cff26db9c23da649afd85d8f6896dff5d294ba4d4dd9a180e31a9",
   "manifest.webmanifest": "99f7a7def94e70784c0d96529dadb0b14606dfed3317c9d5070a80a92ecb2d15",
   "official-rules.js": "71da675b3d36d2695af7597b1ef37b98b7a8776383b93174fdb1944c453b8166",
   "portal-i18n.js": "e04cbc10acb5c860deca704bd7b27092569580c59842969d577659099fc480ab",
@@ -78,5 +91,5 @@
   "vendor/mp4-muxer/LICENSE": "75c54aae7ef6ad652f684f9dd3b71e4dcef86ccebd88cf441ceed7f5eec037c5",
   "vendor/mp4-muxer/mp4-muxer.mjs": "d2c4c782f180c86ed30b1f5d9487a34a0d370bf9b4535285734ea187d38f9bb5"
  },
- "signature": "y8EqDQLdrCH2YQGlnu9qPH4thay5pX5B86DDzwNxB-cd-v1EsL64VwPx1GO6JOO6pX3WPE2hIa1Msf53arVNuQ"
+ "signature": "lmANdDxCKLsm7YZlQaQJlL4fiQhMxbP0viqNopDliP8GkekRqSe3tgfL6S-drATDSu7V6o8qDJZcN_5xAyaVLw"
 }
