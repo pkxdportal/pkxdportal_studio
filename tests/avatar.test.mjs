@@ -39,3 +39,9 @@ test("every avatar template uses pictures that exist", () => {
     if (t.id !== "blank") assert.ok(existsSync(new URL(`../assets/avatar/look-${t.id.replace("avatar-", "")}.webp`, import.meta.url)), t.id);
   }
 });
+test("each section offers only the tools it needs", async () => {
+  const source = (await import("node:fs")).readFileSync(new URL("../creative/js/editor.js", import.meta.url), "utf8");
+  for (const word of ["Горячие клавиши", "Подстановки:", "Подсказка в пустой рамке", "Цвета выпуска"]) assert.ok(!source.includes(word), word);
+  assert.match(source, /"table"\) return !\["avatar", "chests"\]/);
+  assert.match(source, /"chart"\) return !\["avatar", "chests", "rules"\]/);
+});

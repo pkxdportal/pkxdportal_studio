@@ -23,7 +23,7 @@ const SNAP = 8;
 
 export async function openEditor(root, issueId, { onExit }) {
   const loaded = await store.getIssue(issueId);
-  if (!loaded) { toast("Выпуск не найден", "error"); onExit(); return; }
+  if (!loaded) { toast("Работа не найдена", "error"); onExit(); return; }
   const ed = new Editor(root, migrateIssue(loaded), onExit);
   await ed.start();
   return ed;
@@ -107,7 +107,6 @@ class Editor {
       this.zoomLabel,
       h("button", { class: "pc-btn ghost small pc-m-hide", type: "button", title: "Увеличить (Ctrl++)", onclick: () => this.setZoom(this.zoom * 1.15) }, "+"),
       h("span", { class: "pc-sep" }),
-      h("button", { class: "pc-btn ghost pc-m-hide", type: "button", title: "Горячие клавиши", onclick: () => this.showHotkeys() }, "⌨"),
       this.tool.aiType ? bridgeMenu({ typeId: this.tool.aiType }) : null,
       h("button", { class: "pc-btn", type: "button", title: "Просмотр", onclick: () => this.preview() }, "👁", h("span", { class: "pc-m-hide" }, " Просмотр")),
       h("div", { class: "pc-dropdown" }, h("button", { class: "pc-btn primary", type: "button", onclick: e => e.currentTarget.parentElement.classList.toggle("open") }, "⬇", h("span", { class: "pc-m-hide" }, " Экспорт")), exportMenu)
@@ -132,10 +131,10 @@ class Editor {
       this.hasTool("decor") ? addBtn("✦ Украшение", "Звёзды, сердца, снежинки…", () => this.addDecorDialog()) : null,
       this.hasTool("ring") ? addBtn("◯ Рамка", "Круглая рамка с градиентом и свечением", () => this.addElement("ring")) : null,
       addBtn("😀 Эмодзи", "Свои эмодзи", () => this.addEmoji()),
-      addBtn("▦ Таблица", "Таблица: строки и столбцы", () => this.addElement("table")),
-      addBtn("📊 Диаграмма", "Столбики, круг, линия", () => this.addElement("chart")),
+      this.hasTool("table") ? addBtn("▦ Таблица", "Таблица: строки и столбцы", () => this.addElement("table")) : null,
+      this.hasTool("chart") ? addBtn("📊 Диаграмма", "Столбики, круг, линия", () => this.addElement("chart")) : null,
       this.tool.id === "spoiler" ? addBtn("🔀 Порядок фото", "Поменять фото местами перетаскиванием", () => this.photoOrderDialog()) : null,
-      addBtn("🌄 Фон страницы", "Своя картинка фоном этой страницы", () => this.pickPageBackground()),
+      this.bgTool = addBtn("🌄 Фон", "Своя картинка фоном: на эту страницу или на все", () => this.pickPageBackground()),
       this.tool.id === "magazine" ? addBtn("👤 Автор", "Ник и игровой ID автора", () => this.addElement("credit")) : null,
       this.tool.id === "magazine" ? addBtn("🏷 Рубрика", "Метка рубрики страницы", () => this.addElement("rubric")) : null,
       h("span", { class: "pc-fill" }),
@@ -165,7 +164,7 @@ class Editor {
       navBtn("tools", "＋", "Добавить"),
       navBtn("props", "⚙️", "Свойства"),
       navBtn("layers", "🗂", "Слои"),
-      navBtn("issue", "🎨", "Стиль"),
+      this.newAvatar ? null : navBtn("issue", "🎨", "Стиль"),
       h("button", { type: "button", class: "pc-nav-arrow", title: "Следующая страница", onclick: () => this.pageIndex < this.issue.pages.length - 1 && this.goPage(this.pageIndex + 1) }, "›"));
     this.mobNav.prepend(this.pageLabel);
 
@@ -190,6 +189,7 @@ class Editor {
 
   /* ------------------------------------------------------------------ pages list */
   renderPages() {
+    if (this.bgTool) this.bgTool.style.display = this.hasPageBackground ? "" : "none";
     const max = this.tool.maxPages;
     const counter = $("#pcPageCount", this.root);
     counter.textContent = max ? `${this.issue.pages.length} / ${max}` : this.issue.pages.length;
@@ -251,11 +251,19 @@ class Editor {
     this.commit({ pages: true });
   }
 
-  // Shapes and decorations are not offered any more; the round frame only for avatars.
+  // Avatars made before 2027 are drawn with the theme colours, so they keep all the old settings.
+  get oldAvatar() { return this.tool.id === "avatar" && this.issue.pages.some(p => /^avatar-(portal|classic|photo|text)$/.test(p.template)); }
+  // The new avatar looks cover the whole page: theme and page background would not be seen.
+  get newAvatar() { return this.tool.id === "avatar" && !this.oldAvatar; }
+  get hasPageBackground() { return !(this.newAvatar && this.page.elements.some(e => !e.hidden && String(e.src || "").startsWith("assets/avatar/"))); }
+
+  // Shapes and decorations are not offered any more; the round frame only for old avatars.
   // Elements already on pages stay and can still be edited.
   hasTool(id) {
     if (id === "shape" || id === "decor") return false;
-    if (id === "ring") return this.tool.id === "avatar";
+    if (id === "ring") return this.oldAvatar;
+    if (id === "table") return !["avatar", "chests"].includes(this.tool.id);
+    if (id === "chart") return !["avatar", "chests", "rules"].includes(this.tool.id);
     if (id === "video") return this.tool.id === "magazine" || this.tool.id === "post";
     return !(this.tool.noTools || []).includes(id);
   }
@@ -281,7 +289,7 @@ class Editor {
   }
 
   async deletePage(index) {
-    if (this.issue.pages.length === 1) { toast("В выпуске должна остаться хотя бы одна страница", "error"); return; }
+    if (this.issue.pages.length === 1) { toast("Должна остаться хотя бы одна страница", "error"); return; }
     if (!await confirmBox(`Удалить страницу ${index + 1}? Отменить можно кнопкой ↶.`, "Удалить", true)) return;
     this.issue.pages.splice(index, 1);
     this.pageIndex = Math.min(this.pageIndex, this.issue.pages.length - 1);
@@ -697,9 +705,9 @@ class Editor {
         { icon: "😀", label: "Вставить эмодзи", action: () => this.addEmoji({ x: Math.round(at.x), y: Math.round(at.y) }) },
         { icon: "▦", label: "Добавить таблицу", action: () => this.addElement("table") },
         { icon: "📊", label: "Добавить диаграмму", action: () => this.addElement("chart") },
-        { icon: "🌄", label: this.page.background?.mode === "image" ? "Заменить фон страницы" : "Свой фон страницы", action: () => this.pickPageBackground() },
+        !this.hasPageBackground ? null : { icon: "🌄", label: this.page.background?.mode === "image" ? "Заменить фон" : "Свой фон", action: () => this.pickPageBackground() },
         this.issue.pages.length > 1 && this.page.background?.mode !== "theme" ? { icon: "🔁", label: "Этот фон на все страницы", action: () => this.backgroundToAllPages() } : null,
-        this.page.background?.mode === "image" ? { icon: "⌫", label: "Убрать фон страницы", action: () => { this.page.background = { mode: "theme" }; this.commit(); this.renderPanel(); } } : null,
+        this.page.background?.mode === "image" ? { icon: "⌫", label: "Убрать фон", action: () => { this.page.background = { mode: "theme" }; this.commit(); this.renderPanel(); } } : null,
         this.tool.id === "spoiler" ? { icon: "🔀", label: "Порядок фото", action: () => this.photoOrderDialog() } : null,
         this.tool.id === "magazine" ? { icon: "👤", label: "Добавить автора", action: () => this.addElement("credit", { x: Math.round(at.x), y: Math.round(at.y) }) } : null,
         "-",
@@ -1085,13 +1093,18 @@ class Editor {
   async pickPageBackground() {
     const file = await pickFile("image/*");
     if (!file) return;
+    const where = this.issue.pages.length < 2 ? "page" : await modal("Куда поставить фон?", (body, close) => body.append(h("div", { class: "pc-row wrap" },
+      h("button", { class: "pc-btn primary", type: "button", onclick: () => close("page") }, "На эту страницу"),
+      h("button", { class: "pc-btn", type: "button", onclick: () => close("all") }, "На все страницы"))));
+    if (!where) return;
     try {
       const asset = await importImageFile(file);
       await prepareAsset(asset.id);
       this.page.background = { opacity: 1, dim: 0, fit: "cover", ...this.page.background, mode: "image", assetId: asset.id };
+      if (where === "all") { this.backgroundToAllPages(); return; }
       this.commit();
       this.renderPanel();
-      toast("Фон страницы загружен. Видимость и затемнение — справа, в настройках страницы.");
+      toast("Фон поставлен. Видимость и затемнение можно поменять в «Свойствах».");
     } catch (err) { toast(err.message, "error"); }
   }
 
@@ -1334,21 +1347,9 @@ class Editor {
     document.addEventListener("keydown", this.onKey);
   }
 
-  showHotkeys() {
-    const rows = [
-      ["Ctrl + Z / Ctrl + Shift + Z", "Отменить / повторить"], ["Ctrl + S", "Сохранить сейчас (и так сохраняется само)"],
-      ["Delete", "Удалить выбранное"], ["Ctrl + D", "Копия элемента"], ["Ctrl + C / Ctrl + V", "Копировать / вставить (можно на другую страницу)"],
-      ["Стрелки (Shift — по 10)", "Сдвинуть элемент"], ["Enter или двойной клик", "Редактировать текст"], ["Двойной клик по картинке", "Заменить картинку"],
-      ["Shift + клик", "Выбрать несколько элементов"], ["Shift при перетаскивании", "Двигать только по прямой / сохранить пропорции"],
-      ["Alt при перетаскивании", "Без привязки"], ["[ и ]", "Слой ниже / выше (с Shift — в самый низ / верх)"],
-      ["Ctrl + колёсико, Ctrl + / −", "Масштаб"], ["Ctrl + 0", "Вместить страницу"], ["PageUp / PageDown", "Предыдущая / следующая страница"], ["Esc", "Снять выделение"]
-    ];
-    modal("Горячие клавиши", body => body.append(h("table", { class: "pc-keys" }, rows.map(([k, v]) => h("tr", {}, h("td", {}, h("kbd", {}, k)), h("td", {}, v))))));
-  }
-
   /* ------------------------------------------------------------------ right panel */
   renderTabs() {
-    const tabs = [["props", "Свойства"], ["layers", "Слои"], ["issue", "Оформление"], this.tool.features.works ? ["works", "Работы"] : null].filter(Boolean);
+    const tabs = [["props", "Свойства"], ["layers", "Слои"], this.newAvatar ? null : ["issue", "Оформление"], this.tool.features.works ? ["works", "Работы"] : null].filter(Boolean);
     this.tabs.innerHTML = "";
     for (const [id, label] of tabs) this.tabs.append(h("button", { type: "button", class: this.rightTab === id ? "active" : "", onclick: () => { this.rightTab = id; if (this.sheet) this.sheet = id; this.renderTabs(); this.renderPanel(); } }, label));
     this.syncNav();
@@ -1413,13 +1414,13 @@ class Editor {
     const set = v => { target[key] = v; after(v); this.commit({ canvas: false }); this.renderPanel(); };
     if (allowEmpty) row.append(h("button", { type: "button", class: "pc-swatch none" + (!value ? " on" : ""), title: "Нет", onclick: () => set("") }, "∅"));
     for (const t of TOKENS) {
-      row.append(h("button", { type: "button", class: "pc-swatch" + (value === t.id ? " on" : ""), title: t.label + " (цвет выпуска)", style: `background:${theme.colors[t.id.slice(1)]}`, onclick: () => set(t.id) }));
+      row.append(h("button", { type: "button", class: "pc-swatch" + (value === t.id ? " on" : ""), title: t.label + " (цвет оформления)", style: `background:${theme.colors[t.id.slice(1)]}`, onclick: () => set(t.id) }));
     }
     const custom = h("input", { type: "color", title: "Свой цвет", value: /^#[0-9a-f]{6}$/i.test(value) ? value : /^@/.test(value) ? resolveColor(value, theme) : "#ffffff" });
     custom.addEventListener("input", () => { target[key] = custom.value; after(custom.value); clearTimeout(this.fieldTimer); this.fieldTimer = setTimeout(() => this.commit({ canvas: false }), 400); });
     custom.addEventListener("change", () => this.renderPanel());
     row.append(custom);
-    wrap.append(row, h("small", { class: "pc-muted" }, /^@/.test(value) ? `Цвет выпуска: «${TOKENS.find(t => t.id === value)?.label}». Поменяется вместе с оформлением.` : value ? "Свой цвет" : "Без цвета"));
+    wrap.append(row, h("small", { class: "pc-muted" }, /^@/.test(value) ? `Цвет оформления: «${TOKENS.find(t => t.id === value)?.label}». Поменяется вместе с ним.` : value ? "Свой цвет" : "Без цвета"));
     return wrap;
   }
 
@@ -1441,8 +1442,7 @@ class Editor {
     if (item.type === "text") {
       blocks.push(this.section("Текст",
         f({ key: "text", label: "Текст (двойной клик по тексту — править прямо на странице)", type: "textarea", rows: 4, id: "pcFieldText" }),
-        h("small", { class: "pc-muted" }, this.tool.id === "magazine" ? "Подстановки: {number} номер, {date} дата, {title} заголовок выпуска, {page} страница, {rubric} рубрика." : "Подстановки: {page} номер страницы, {pages} всего страниц."),
-        f({ key: "font", label: "Шрифт", type: "select", options: [["heading", `Заголовки выпуска (${this.issue.theme.fonts.heading})`], ["body", `Текст выпуска (${this.issue.theme.fonts.body})`], ...FONTS.map(x => [x.id, x.label])] }),
+        f({ key: "font", label: "Шрифт", type: "select", options: [["heading", `Как заголовки (${this.issue.theme.fonts.heading})`], ["body", `Как обычный текст (${this.issue.theme.fonts.body})`], ...FONTS.map(x => [x.id, x.label])] }),
         h("div", { class: "pc-grid2" },
           f({ key: "size", label: "Размер", type: "number", min: 8, max: 400 }),
           f({ key: "weight", label: "Жирность", type: "select", numeric: true, options: [[400, "Обычный"], [600, "Полужирный"], [700, "Жирный"], [800, "Очень жирный"], [900, "Чёрный"]] }),
@@ -1477,8 +1477,7 @@ class Editor {
         f({ key: "posY", label: "Сдвиг по вертикали", type: "range", min: 0, max: 100, format: pct }),
         h("div", { class: "pc-grid2" }, f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 600 }), f({ key: "borderWidth", label: "Рамка", type: "number", min: 0, max: 60 })),
         f({ key: "borderColor", label: "Цвет рамки", type: "color" }),
-        h("div", { class: "pc-row wrap" }, f({ key: "shadow", label: "Тень", type: "checkbox" }), f({ key: "shape", label: "Круглая", type: "checkbox" })),
-        f({ key: "placeholder", label: "Подсказка в пустой рамке", type: "text" })),
+        h("div", { class: "pc-row wrap" }, f({ key: "shadow", label: "Тень", type: "checkbox" }), f({ key: "shape", label: "Круглая", type: "checkbox" }))),
         this.section("Эффекты фото",
           f({ key: "brightness", label: "Яркость", type: "range", min: 20, max: 200, format: pct }),
           f({ key: "contrast", label: "Контраст", type: "range", min: 20, max: 200, format: pct }),
@@ -1648,8 +1647,8 @@ class Editor {
       } catch (err) { toast(err.message, "error"); }
     };
     const has = !!theme.bgImage?.assetId;
-    return this.section("Свой фон",
-      h("p", { class: "pc-muted small" }, "Картинка ляжет фоном на все страницы. Видимость можно поставить любую: 100% — картинка как есть, меньше — сквозь неё видно цвета оформления. На отдельной странице фон можно выключить в настройках страницы."),
+    return this.section("Общий фон",
+      h("p", { class: "pc-muted small" }, "Эта картинка стоит фоном на всех страницах."),
       h("div", { class: "pc-row wrap" },
         h("button", { class: "pc-btn small primary", type: "button", onclick: upload }, has ? "Заменить картинку" : "Загрузить картинку фона"),
         has ? h("button", { class: "pc-btn small danger", type: "button", onclick: () => { delete theme.bgImage; this.commit({ pages: true }); } }, "Убрать фон") : null),
@@ -1678,16 +1677,17 @@ class Editor {
       h("div", { class: "pc-panel-title" }, `Страница ${this.pageIndex + 1}${tpl ? " · " + tpl.name : ""}`),
       h("p", { class: "pc-muted small" }, "Нажми на элемент на странице, чтобы настроить его. Пустое место — настройки страницы."),
       this.portalColorSection() || "",
-      this.section("Страница",
+      this.newAvatar ? this.section("Аватарка", this.field(this.issue, { key: "title", label: "Название" }, () => this.renderTop())) : "",
+      this.newAvatar ? "" : this.section("Страница",
         mag ? pf({ key: "rubricId", label: "Рубрика", type: "select", full: true, options: [["", "Без рубрики"], ...this.issue.rubrics.map(r => [r.id, `${r.emoji} ${r.name}`])] }) : null,
         pf({ key: "title", label: mag ? "Название для содержания" : "Название страницы (видно только в списке слева)", placeholder: mag ? "Например: Арт недели" : "Например: Наказания" }),
         h("div", { class: "pc-row wrap" },
           mag ? pf({ key: "showHeader", label: "Шапка журнала", type: "checkbox", full: true }) : null,
           mag ? pf({ key: "showFooter", label: "Номер страницы", type: "checkbox", full: true }) : null,
           pf({ key: "hideDecor", label: "Без украшений и водяного знака", type: "checkbox", full: true }))),
-      this.section("Фон страницы",
-        bg.mode !== "image" ? h("button", { class: "pc-btn small primary", type: "button", onclick: () => this.pickPageBackground() }, "🌄 Загрузить свой фон для этой страницы") : null,
-        this.field(bg, { key: "mode", label: "Фон", type: "select", full: true, options: [["theme", "Как в оформлении выпуска"], ["color", "Один цвет"], ["gradient", "Градиент"], ["image", "Картинка"]] }, () => { this.renderCanvas(); this.renderPanel(); }),
+      !this.hasPageBackground ? "" : this.section("Фон",
+        bg.mode !== "image" ? h("button", { class: "pc-btn small primary", type: "button", onclick: () => this.pickPageBackground() }, "🌄 Загрузить картинку") : null,
+        this.field(bg, { key: "mode", label: "Фон", type: "select", full: true, options: [["theme", this.newAvatar ? "Обычный" : "Как в оформлении"], ["color", "Один цвет"], ["gradient", "Градиент"], ["image", "Картинка"]] }, () => { this.renderCanvas(); this.renderPanel(); }),
         ...bgFields,
         this.issue.pages.length > 1 || bg.mode !== "theme" ? h("button", { class: "pc-btn small", type: "button", title: "Такой же фон (картинка, видимость, затемнение) на всех страницах и на новых", onclick: () => this.backgroundToAllPages() }, "🔁 Этот фон на все страницы") : null),
       this.section("Ещё",
@@ -1703,7 +1703,7 @@ class Editor {
   async saveAsTemplate() {
     const name = await modal("Мой шаблон", (body, close) => {
       const input = h("input", { type: "text", value: this.page.title || "Мой шаблон", maxlength: 40 });
-      body.append(h("p", {}, "Страница сохранится как шаблон. Его можно будет выбрать в «Добавить страницу» в любом выпуске."), h("label", { class: "pc-field" }, h("span", {}, "Название"), input),
+      body.append(h("p", {}, "Страница сохранится как шаблон. Его можно будет выбрать в «Добавить страницу» в любой работе."), h("label", { class: "pc-field" }, h("span", {}, "Название"), input),
         h("div", { class: "pc-row end" }, h("button", { class: "pc-btn primary", type: "button", onclick: () => close(input.value.trim() || "Мой шаблон") }, "Сохранить")));
     });
     if (!name) return;
@@ -1752,7 +1752,7 @@ class Editor {
     const themeGrid = h("div", { class: "pc-theme-grid" });
     for (const t of Object.values(THEMES)) {
       themeGrid.append(h("button", { type: "button", class: "pc-theme-card" + (theme.id === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: async () => {
-        if (!await confirmBox(`Применить оформление «${t.name}»? Цвета, шрифты и украшения выпуска поменяются на всех страницах. Свои цвета у отдельных элементов останутся.`, "Применить")) return;
+        if (!await confirmBox(`Применить оформление «${t.name}»? Цвета, шрифты и украшения поменяются на всех страницах. Свои цвета у отдельных элементов останутся.`, "Применить")) return;
         issue.theme = { ...themeData(t), ...(theme.bgImage ? { bgImage: theme.bgImage } : {}) };
         this.commit({ pages: true });
       } }, h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
@@ -1779,8 +1779,8 @@ class Editor {
         h("div", { class: "pc-grid2" }, f(issue, { key: "number", label: "Номер выпуска" }), f(issue, { key: "date", label: "Дата", placeholder: "02.12.2026" })),
         f(issue, { key: "title", label: "Главный заголовок (тема выпуска)" })),
       this.section("Готовые оформления", themeGrid),
-      this.ownBackgroundSection(),
-      this.section("Цвета выпуска", h("p", { class: "pc-muted small" }, "Меняются сразу на всех страницах, где элемент использует цвет выпуска."), colorInputs),
+      theme.bgImage?.assetId ? this.ownBackgroundSection() : "",
+      this.section("Цвета", h("p", { class: "pc-muted small" }, "Меняются сразу на всех страницах."), colorInputs),
       this.section("Шрифты",
         this.field(theme.fonts, { key: "heading", label: "Заголовки", type: "select", options: fontOptions }, redrawAll),
         this.field(theme.fonts, { key: "body", label: "Обычный текст", type: "select", options: fontOptions }, redrawAll)),
