@@ -64,7 +64,7 @@ export function emojiPicker() {
   return modal("Мои эмодзи", (body, close) => {
     const grid = h("div", { class: "pc-emoji-grid" });
     const status = h("p", { class: "pc-muted small" });
-    const search = h("input", { type: "search", placeholder: "Поиск по названию файла", class: "pc-emoji-search" });
+    const search = h("input", { type: "search", placeholder: "Поиск по названию", class: "pc-emoji-search" });
     let pack = [];
     const draw = async () => {
       const q = search.value.trim().toLowerCase();
@@ -72,7 +72,7 @@ export function emojiPicker() {
       grid.innerHTML = "";
       status.textContent = pack.length
         ? `В наборе: ${pack.length}. Нажми на эмодзи, чтобы поставить его на страницу.${shown.length < (q ? pack.filter(e => e.name.toLowerCase().includes(q)).length : pack.length) ? " Показаны первые 600, ищи по названию." : ""}`
-        : "Набор пуст. Загрузи ZIP или папку с картинками эмодзи (PNG, WebP, GIF, JPG). Набор сохранится в этом браузере.";
+        : "Набор пуст. Загрузи архив или папку с картинками эмодзи.";
       for (const e of shown) {
         const img = h("img", { alt: e.name, loading: "lazy" });
         assetUrl(e.assetId).then(url => { img.src = url; });
@@ -92,7 +92,7 @@ export function emojiPicker() {
     search.addEventListener("input", draw);
     body.append(
       h("div", { class: "pc-row wrap" },
-        h("button", { class: "pc-btn small primary", type: "button", onclick: () => run(async p => { const f = await pickFile(".zip,application/zip"); return f ? importEmojiZip(f, p) : null; }) }, "📦 Загрузить ZIP"),
+        h("button", { class: "pc-btn small primary", type: "button", onclick: () => run(async p => { const f = await pickFile(".zip,application/zip"); return f ? importEmojiZip(f, p) : null; }) }, "📦 Загрузить архив"),
         h("button", { class: "pc-btn small", type: "button", onclick: () => run(async p => { const files = await pickFolder(); return files.length ? addItems(fromFiles(files), p) : null; }) }, "📁 Загрузить папку"),
         h("button", { class: "pc-btn small", type: "button", onclick: () => run(async p => { const files = await pickFile("image/*", true); return files.length ? addItems(fromFiles(files), p) : null; }) }, "🖼 Загрузить картинки"),
         h("span", { class: "pc-fill" }),

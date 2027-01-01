@@ -6,7 +6,7 @@ import { renderPage, prepareAssets } from "./render.js";
 import { store, uid } from "./store.js";
 import { bridgeMenu, pickAndImport } from "../../bridge/ui.js";
 import { signIcon } from "./icons.js";
-import { $, h, homeLogo, toast, modal, confirmBox, pickFile, formatTime, formatBytes, scaledPage } from "./ui.js";
+import { $, h, homeLogo, toast, modal, confirmBox, pickFile, formatTime, scaledPage } from "./ui.js";
 
 export async function renderHome(root, { openIssue }) {
   root.className = "pc-home";
@@ -41,7 +41,7 @@ export async function renderHome(root, { openIssue }) {
   const header = h("header", { class: "pc-home-head" }, h("a", { class: "pc-btn ghost", href: "index.html", title: "Все инструменты" }, "← Все инструменты"), homeLogo(), nav);
   const actions = h("div", { class: "pc-home-actions" },
     h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel),
-    h("button", { class: "pc-btn", type: "button", title: "Файл проекта .pkxdp (или старый .zip), файл от ИИ .json", onclick: () => pickAndImport() }, "⬆ Импорт проекта"),
+    h("button", { class: "pc-btn", type: "button", onclick: () => pickAndImport() }, "⬆ Импорт проекта"),
     tool.aiType ? bridgeMenu({ typeId: tool.id === "magazine" ? ["post", tool.aiType] : tool.aiType }) : null);
 
   const grid = h("div", { class: "pc-issue-grid" });
@@ -76,14 +76,12 @@ export async function renderHome(root, { openIssue }) {
         }, "danger"))));
   }
 
-  const usage = await store.usage();
   root.append(header,
     h("section", { class: "pc-home-intro" },
       h("div", {}, h("h1", {}, tool.homeTitle),
-        h("p", {}, tool.intro + " Всё сохраняется само в этом браузере. Для надёжности и чтобы работать с другого компьютера, скачивай «Файл проекта» в меню «Экспорт».")),
+        h("p", {}, tool.intro)),
       actions),
-    shown.length ? grid : h("div", { class: "pc-empty" }, h("p", {}, issues.length ? "Здесь пока пусто." : tool.empty), h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel)),
-    h("footer", { class: "pc-home-foot pc-muted" }, usage ? `Занято в браузере: ${formatBytes(usage.usage)} из ${formatBytes(usage.quota)}` : ""));
+    shown.length ? grid : h("div", { class: "pc-empty" }, h("p", {}, issues.length ? "Здесь пока пусто." : tool.empty), h("button", { class: "pc-btn primary", type: "button", onclick: () => create() }, "＋ " + tool.newLabel)));
   // on a phone the sections scroll sideways: show the open one
   const active = nav.querySelector(".active");
   if (active) nav.scrollLeft = active.offsetLeft - nav.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;

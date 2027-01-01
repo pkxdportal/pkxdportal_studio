@@ -87,7 +87,7 @@ export async function worksPanel(editor, panel) {
         await saveWork({ id: uid("work_"), status: "new", source: "manual", createdAt: Date.now() }, data);
         editor.renderPanel();
       } }, "＋ Добавить работу"),
-      h("button", { class: "pc-btn small", type: "button", onclick: async () => { await importWorks(); editor.renderPanel(); } }, "Импорт (JSON / от ИИ)")),
+      h("button", { class: "pc-btn small", type: "button", onclick: async () => { await importWorks(); editor.renderPanel(); } }, "Импорт от ИИ")),
     h("div", { class: "pc-subtabs" }, tab("new", "Новые"), tab("used", "Использованные"), tab("all", "Все")),
     shown.length ? list : h("p", { class: "pc-muted" }, filter === "new" ? "Новых работ нет." : "Пусто.")
   );
