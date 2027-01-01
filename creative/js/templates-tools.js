@@ -10,12 +10,12 @@ const RULES_UI = {
   ru: {
     penalties: { eyebrow: "ПРАВИЛА ЧАТОВ", title: "Наказания", subtitle: "Три уровня. Решение зависит от нарушения и контекста.", tags: ["НАРУШЕНИЕ", "ПРЕДУПРЕЖДЕНИЕ", "НАВСЕГДА"] },
     filters: { eyebrow: "НАСТРОЙ ЧАТ ПОД СЕБЯ", chips: ["Мат", "Оскорбления", "Шипперство", "ЛГБТ-темы"], open: "Открой бота", bot: "@pkxdportal_zornik_bot" },
-    important: { eyebrow: "ПЕРЕД ОТПРАВКОЙ СООБЩЕНИЯ", title: "Что важно знать", subtitle: "Короткие условия, которые дополняют основные наказания.", where: "ГДЕ", outside: "ДЕЙСТВИЯ ВНЕ ПОРТАЛА", appealAsk: "Нужно снять наказание?", appeal: "Некоторые наказания можно снять по ссылке", footer: "Сохрани карточки, чтобы правила всегда были под рукой" }
+    important: { eyebrow: "ПЕРЕД ОТПРАВКОЙ СООБЩЕНИЯ", title: "Что важно знать", subtitle: "Короткие условия, которые дополняют основные наказания.", where: "FAQ", outside: "ДЕЙСТВИЯ ВНЕ ПОРТАЛА", appealAsk: "Нужно снять наказание?", appeal: "Некоторые наказания можно снять по ссылке", footer: "Сохрани карточки, чтобы правила всегда были под рукой" }
   },
   en: {
-    penalties: { eyebrow: "CHAT RULES", title: "Punishments", subtitle: "Three levels. The decision depends on the violation and context.", tags: ["VIOLATION", "WARNING", "FOREVER"] },
+    penalties: { eyebrow: "CHAT RULES", title: "Penalties", subtitle: "Three levels. The decision depends on the violation and context.", tags: ["VIOLATION", "WARNING", "PERMANENT"] },
     filters: { eyebrow: "SET UP THE CHAT FOR YOU", chips: ["Swearing", "Insults", "Shipping", "LGBT topics"], open: "Open the bot", bot: "@pkxdportal_zornik_bot" },
-    important: { eyebrow: "BEFORE YOU SEND A MESSAGE", title: "Good to know", subtitle: "Short conditions that complement the main punishments.", where: "WHERE", outside: "ACTIONS OUTSIDE THE PORTAL", appealAsk: "Need a punishment removed?", appeal: "Some punishments can be appealed via the link", footer: "Save these cards to keep the rules at hand" }
+    important: { eyebrow: "BEFORE YOU SEND A MESSAGE", title: "Good to know", subtitle: "Short conditions that complement the main punishments.", where: "FAQ", outside: "ACTIONS OUTSIDE THE PORTAL", appealAsk: "Need a punishment removed?", appeal: "Some punishments can be appealed via the link", footer: "Save these cards to keep the rules at hand" }
   }
 };
 
@@ -23,7 +23,6 @@ const rulesCopy = lang => window.PKXDRulesData?.copy?.[lang] || window.PKXDRules
 
 const txt = (text, x, y, w, h, extra = {}) => el("text", { name: "Текст", text, x, y, w, h, font: "body", size: 30, weight: 600, color: "@text", lineHeight: 1.2, ...extra });
 const box = (x, y, w, h, extra = {}) => el("shape", { name: "Плашка", x, y, w, h, fill: "@surface", radius: 28, ...extra });
-const bar = (x, y, h, color) => el("shape", { name: "Полоска", x, y, w: 8, h, fill: color, radius: 4 });
 const chip = (text, x, y, w, h, extra = {}) => txt(text, x, y, w, h, { name: "Плашка с текстом", size: 22, weight: 800, align: "center", valign: "middle", bg: "@primary", color: "#ffffff", radius: h / 2, padding: 4, ...extra });
 
 // Logo, name and page counter on top; note and channel at the bottom.
@@ -39,117 +38,123 @@ function brandFrame(size, note = "") {
 }
 // Square cards (1080 x 1080, like the old rules editor) get a tighter layout than tall ones.
 const isSquare = size => size.h < 1250;
-const contentTop = size => isSquare(size) ? 276 : 370;
-const titleBlock = (eyebrow, title, subtitle, size) => {
-  const W = size.w, sq = isSquare(size);
-  return [
-    txt(eyebrow, 60, sq ? 128 : 150, W - 120, 32, { name: "Надзаголовок", size: sq ? 20 : 24, weight: 800, color: "@primary", letterSpacing: 5 }),
-    txt(title, 60, sq ? 156 : 186, W - 120, sq ? 84 : 110, { name: "Заголовок", font: "heading", size: sq ? 74 : 92, weight: 400, lineHeight: 1.05 }),
-    txt(subtitle, 60, sq ? 232 : 298, W - 120, 40, { name: "Подзаголовок", size: sq ? 24 : 30, weight: 600, color: "@muted" })
-  ];
+/* ---------- rules ---------- */
+// The layout repeats the first rules editor pixel by pixel on 1080 x 1080; taller cards stretch the boxes.
+const rtxt = (text, x, y, w, h, extra = {}) => txt(text, x, y, w, h, { weight: 800, ...extra });
+const plate = (x, y, w, h, name, extra = {}) => box(x, y, w, h, { name, fill: "@surface:0.92", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)", radius: 20, edge: "", ...extra });
+const tint = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
+// Width of a small label: bold capitals and digits of Exo 2.
+const labelWidth = (text, size, pad) => Math.round([...text].reduce((sum, c) => sum + (/[ШЩЖМЮФWM]/.test(c) ? 0.9 : /[шщжмюфwm]/.test(c) ? 0.84 : /[IlJ1ijt.,: ]/.test(c) ? 0.33 : /[А-ЯA-Z]/.test(c) ? 0.69 : 0.585), 0) * size + pad * 2);
+
+// Largest size at which a note fits into its narrow box.
+const noteFit = (text, room, lang) => {
+  let size = text.length > 80 && room > 200 ? 23 : 25;
+  while (size > 14 && Math.ceil(text.length * size * (lang === "en" ? 0.64 : 0.6) / 187) * size * 1.16 > room) size -= 0.5;
+  return size;
 };
-// Splits the free height between rows in the given proportions.
-function rows(size, parts, gap = 18) {
-  const top = contentTop(size), bottom = size.h - 100;
-  const free = bottom - top - gap * (parts.length - 1);
-  const total = parts.reduce((a, b) => a + b, 0);
-  let y = top;
-  return parts.map(part => { const h = Math.round(free * part / total); const r = { y, h }; y += h + gap; return r; });
+
+function rulesFrame(page, size, { eyebrow, title, subtitle, note, first }) {
+  const W = size.w, H = size.h, up = first ? 0 : 7;
+  page.elements.push(
+    el("image", { name: "Значок Портала", src: BADGE, x: 48, y: 40, w: 44, h: 44, fit: "contain", radius: 0, shadow: false }),
+    rtxt("PK XD PORTAL", 103, 50, 400, 24, { name: "Название", font: "Orbitron", size: 19, weight: 900, letterSpacing: 3.23, lineHeight: 1.26, opacity: 0.9 }),
+    rtxt("{page} / {pages}", W - 176, 40, 128, 44, { name: "Номер карточки", font: "Orbitron", size: 18, weight: 900, letterSpacing: 2.16, align: "center", valign: "middle", color: "rgba(255,255,255,0.72)", bg: "rgba(255,255,255,0.06)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", radius: 22 }),
+    rtxt(eyebrow, 48, 109, W - 96, 21, { name: "Надзаголовок", size: 17, weight: 900, color: "@primary", glow: "@primary:0.43", glowSize: 18, letterSpacing: 3.06, lineHeight: 1.2, uppercase: true }),
+    rtxt(title, 48, 136 - up, W - 96, 68, { name: "Заголовок", font: "heading", size: 70, weight: 900, letterSpacing: -3.15, lineHeight: 0.97 }),
+    rtxt(subtitle, 48, 214 - up * 2.43, W - 96, 28, { name: "Подзаголовок", size: 22, weight: 700, lineHeight: 1.24, opacity: 0.78 }),
+    rtxt(note, 48, H - 53, W - 300, 24, { name: "Подпись снизу", size: 19, lineHeight: 1.2, opacity: 0.67 }),
+    rtxt("t.me/pkxdportal", W - 268, H - 53, 220, 24, { name: "Канал", size: 19, weight: 900, lineHeight: 1.2, align: "right", color: "#ffffff" })
+  );
 }
 
 function rulesPenalties(page, size, lang) {
-  const ui = RULES_UI[lang].penalties, copy = rulesCopy(lang);
-  const W = size.w, sq = isSquare(size);
-  page.elements.push(...brandFrame(size, copy?.penalties.footer || ""), ...titleBlock(ui.eyebrow, ui.title, ui.subtitle, size));
-  const sections = (copy?.penalties.sections || []).slice(0, 3);
-  rows(size, [1, 1, 1.15], sq ? 14 : 22).forEach(({ y, h: cardH }, i) => {
-    const s = sections[i];
-    if (!s) return;
-    const items = s.items.map(x => "• " + x).join("\n");
-    const fit = Math.floor((cardH - 30) / (s.items.length * 1.3 + (s.items.some(x => x.length > 34) ? 1 : 0)));
-    const itemSize = Math.max(17, Math.min(sq ? 24 : 28, fit));
-    const noteBox = sq ? 250 : 250;
+  const ui = RULES_UI[lang].penalties, copy = rulesCopy(lang), W = size.w, more = Math.max(0, size.h - 1080) / 3;
+  rulesFrame(page, size, { ...ui, note: copy?.penalties.footer || "", first: true });
+  (copy?.penalties.sections || []).slice(0, 3).forEach((s, i) => {
+    const h = Math.round(241 + more), y = Math.round(261 + i * (255 + more)), many = s.items.length > 4;
+    const itemSize = many ? (more ? 24 : 20) : more ? 28 : 24, noteSize = noteFit(s.note, h - 50, lang);
     page.elements.push(
-      box(60, y, W - 120, cardH, { name: `Карточка ${i + 1}` }),
-      bar(60, y, cardH, s.color),
-      txt(String(i + 1).padStart(2, "0"), 90, y + (sq ? 14 : 22), 80, 30, { name: "Номер", size: sq ? 22 : 26, weight: 800, color: s.color }),
-      chip(ui.tags[i] || "", 90, y + (sq ? 44 : 60), 190, sq ? 28 : 34, { name: "Метка", size: sq ? 14 : 17, bg: s.color, color: "#1a1020" }),
-      txt(s.name, 90, y + (sq ? 76 : 102), 250, sq ? 60 : 76, { name: "Наказание", font: "heading", size: sq ? 50 : 62, weight: 400 }),
-      txt(s.duration, 90, y + (sq ? 136 : 180), 230, sq ? 60 : 70, { name: "Срок", size: sq ? 22 : 28, weight: 800, color: s.color, lineHeight: 1.1 }),
-      txt(items, 340, y + 16, W - 120 - 280 - noteBox - 30, cardH - 28, { name: "Нарушения", size: itemSize, weight: 700, lineHeight: 1.28, valign: "middle" }),
-      box(W - 60 - noteBox - 14, y + 14, noteBox, cardH - 28, { name: "Пояснение (фон)", fill: "@bg", radius: 20 }),
-      txt(s.note, W - 60 - noteBox, y + 24, noteBox - 28, cardH - 48, { name: "Пояснение", size: Math.max(15, Math.min(sq ? 20 : 25, Math.floor((cardH - 48) / Math.ceil(s.note.length / 17) / 1.25))), weight: 600, color: "@muted", lineHeight: 1.25, valign: "middle" })
+      plate(48, y, W - 96, h, `Карточка ${i + 1}`, { radius: 22, borderColor: tint(s.color, 0.34), edge: s.color, edgeGlow: tint(s.color, 0.4) }),
+      rtxt(String(i + 1).padStart(2, "0"), 71, y + 20, 80, 20, { name: "Номер", font: "Orbitron", size: 18, weight: 900, color: s.color, letterSpacing: 2.88, lineHeight: 1.05 }),
+      rtxt(ui.tags[i] || "", 71, y + 47, labelWidth(ui.tags[i] || "", 13.7, 10), 26, { name: "Метка", size: 13, weight: 900, color: s.color, letterSpacing: 0.7, lineHeight: 1.05, align: "center", valign: "middle", bg: tint(s.color, 0.1), borderWidth: 1, borderColor: tint(s.color, 0.34), radius: 13 }),
+      rtxt(s.name, 71, y + 82, 175, 49, { name: "Наказание", font: "heading", size: 52, weight: 900, letterSpacing: -1.82, lineHeight: 0.94 }),
+      rtxt(s.duration, 71, y + 137, 162, 60, { name: "Срок", size: 27, weight: 900, color: s.color, lineHeight: 1.08 }),
+      rtxt(s.items.join("\n"), 247, y + 21, 528, h - 40, { name: "Нарушения", size: itemSize, bullets: s.color, lineGap: many ? 3 : 5, lineHeight: many ? 1.07 : 1.12, opacity: 0.94 }),
+      box(793, y + 20, W - 860, h - 40, { name: "Пояснение (фон)", fill: "rgba(255,255,255,0.05)", borderWidth: 1, borderColor: tint(s.color, 0.22), radius: 17 }),
+      rtxt(s.note, 810, y + 38, W - 893, h - 70, { name: "Пояснение", size: noteSize, weight: 700, lineHeight: 1.16, color: "#ffffff", opacity: 0.82 })
     );
   });
 }
 
 function rulesFilters(page, size, lang) {
-  const ui = RULES_UI[lang].filters, copy = rulesCopy(lang)?.filters;
-  const W = size.w, sq = isSquare(size);
+  const ui = RULES_UI[lang].filters, copy = rulesCopy(lang)?.filters, W = size.w, more = Math.max(0, size.h - 1080) / 3;
   if (!copy) return;
-  page.elements.push(...brandFrame(size, copy.footer), ...titleBlock(ui.eyebrow, copy.title, copy.subtitle, size));
-  const [intro, chips, bot, ...steps] = rows(size, [sq ? 0.75 : 0.85, sq ? 0.42 : 0.5, sq ? 0.95 : 1.3, 1, 1, 1], sq ? 12 : 18);
+  rulesFrame(page, size, { eyebrow: ui.eyebrow, title: copy.title, subtitle: copy.subtitle, note: copy.footer });
   page.elements.push(
-    box(60, intro.y, W - 120, intro.h, { name: "Вступление (фон)" }), bar(60, intro.y, intro.h, "@primary"),
-    txt(copy.intro, 90, intro.y + 6, W - 170, intro.h - 12, { name: "Вступление", size: sq ? 21 : 26, weight: 700, valign: "middle" })
+    plate(48, 242, W - 96, 90, "Вступление (фон)", { radius: 19, borderColor: "rgba(255,255,255,0.12)", edge: "@primary", edgeWidth: 4, edgeGlow: "@primary:0.43" }),
+    rtxt(copy.intro, 73, 261, W - 160, 54, { name: "Вступление", size: 22.5, lineHeight: 1.14, opacity: 0.9 })
   );
-  let x = 60;
+  let x = 48;
   ui.chips.forEach(name => {
-    const w = 34 + name.length * (sq ? 13 : 16);
-    page.elements.push(chip(name, x, chips.y, w, chips.h, { name: "Фильтр", bg: "@surface", size: sq ? 19 : 24 }));
-    x += w + 10;
+    const w = labelWidth(name, 20, 15);
+    page.elements.push(rtxt(name, x, 345, w, 38, { name: "Фильтр", size: 20, lineHeight: 1, align: "center", valign: "middle", color: "rgba(255,255,255,0.78)", bg: "rgba(255,255,255,0.055)", borderWidth: 1, borderColor: "rgba(255,255,255,0.11)", radius: 19 }));
+    x += w + 8;
   });
-  const icon = Math.min(80, bot.h - 30);
   page.elements.push(
-    box(60, bot.y, W - 120, bot.h, { name: "Бот (фон)" }),
-    el("image", { name: "Значок бота", src: BADGE, x: 84, y: bot.y + (bot.h - icon) / 2, w: icon, h: icon, fit: "contain", radius: 20, shadow: false }),
-    txt(ui.open, 104 + icon, bot.y + bot.h / 2 - (sq ? 34 : 42), 400, 30, { name: "Открой бота", size: sq ? 19 : 24, weight: 600, color: "@muted" }),
-    txt(ui.bot, 104 + icon, bot.y + bot.h / 2 - (sq ? 8 : 10), 480, 44, { name: "Бот", size: sq ? 28 : 36, weight: 800 }),
-    txt(copy.botPath, 680, bot.y + 12, W - 760, bot.h - 24, { name: "Путь в боте", size: sq ? 18 : 22, weight: 800, color: "@primary", bg: "@bg", radius: 16, padding: 8, valign: "middle", lineHeight: 1.25 })
+    plate(48, 395, W - 96, 114, "Бот (фон)", { borderColor: "@primary:0.36" }),
+    box(67, 412, 68, 68, { name: "Рамка бота", fill: "@primary", fill2: "@secondary", radius: 18 }),
+    el("image", { name: "Значок бота", src: "assets/rules/zornik.webp", x: 70, y: 415, w: 62, h: 62, radius: 15, shadow: false }),
+    rtxt(ui.open, 151, 412, 620, 22, { name: "Открой бота", size: 17.5, weight: 700, letterSpacing: 0.5, lineHeight: 1.08, color: "rgba(255,255,255,0.58)" }),
+    rtxt(ui.bot, 151, 433, 620, 34, { name: "Бот", size: 27, weight: 700, letterSpacing: -0.54, lineHeight: 1.05 }),
+    rtxt(copy.botPath, 793, 412, W - 860, 80, { name: "Путь в боте", size: 17, weight: 900, lineHeight: 1.15, color: "@primary", valign: "middle", bg: "rgba(255,255,255,0.055)", borderWidth: 1, borderColor: "@primary:0.36", radius: 13, padding: 8 })
   );
-  copy.steps.forEach((s, i) => {
-    const { y, h: stepH } = steps[i];
+  copy.steps.slice(0, 3).forEach((s, i) => {
+    const h = Math.round(154 + more), y = Math.round(523 + i * (167 + more));
     page.elements.push(
-      box(60, y, W - 120, stepH, { name: `Шаг ${i + 1}` }), bar(60, y, stepH, "@primary"),
-      chip(String(i + 1).padStart(2, "0"), 90, y + (sq ? 16 : 28), 58, 40, { name: "Номер шага", bg: "@bg", color: "@primary", size: 20, radius: 12 }),
-      txt(s.title, 170, y + (sq ? 10 : 22), W - 280, sq ? 44 : 56, { name: "Шаг", font: "heading", size: sq ? 32 : 42, weight: 400 }),
-      txt(s.text, 170, y + (sq ? 54 : 84), W - 280, stepH - (sq ? 60 : 100), { name: "Пояснение", size: sq ? 22 : 30, weight: 600, color: "@muted" })
+      plate(48, y, W - 96, h, `Шаг ${i + 1}`, { radius: 21, edge: "@primary:0.65", edgeWidth: 3 }),
+      rtxt(String(i + 1).padStart(2, "0"), 71, y + 20, 52, 52, { name: "Номер шага", font: "Orbitron", size: 17, weight: 900, letterSpacing: 1.36, align: "center", valign: "middle", color: "@primary", bg: "@primary:0.11", borderWidth: 1, borderColor: "@primary:0.36", radius: 15 }),
+      rtxt(s.title, 147, y + 21, W - 218, 42, { name: "Шаг", size: 39, weight: 900, lineHeight: 1.02 }),
+      rtxt(s.text, 147, y + 68, W - 218, h - 78, { name: "Пояснение", size: 31, weight: 700, lineHeight: 1.1, color: "#ffffff", opacity: 0.75 })
     );
   });
 }
 
 function rulesImportant(page, size, lang) {
-  const ui = RULES_UI[lang].important, copy = rulesCopy(lang)?.important;
-  const W = size.w, sq = isSquare(size);
+  const ui = RULES_UI[lang].important, copy = rulesCopy(lang)?.important, W = size.w, more = Math.max(0, size.h - 1080);
   if (!copy) return;
-  page.elements.push(...brandFrame(size, ui.footer), ...titleBlock(ui.eyebrow, ui.title, ui.subtitle, size));
-  const half = (W - 120 - 20) / 2;
-  const [where, outside, pair, appeal] = rows(size, [0.55, 1.55, 1, 0.8], sq ? 14 : 20);
+  rulesFrame(page, size, { ...ui, note: ui.footer });
+  const big = Math.round(309 + more * 0.5), pairY = 338 + big, pairH = Math.round(220 + more * 0.5), half = (W - 108) / 2;
   page.elements.push(
-    box(60, where.y, W - 120, where.h, { name: "Где (фон)" }),
-    chip(ui.where, 84, where.y + where.h / 2 - 16, 76, 32, { name: "Метка", size: 15 }),
-    txt(copy.scope, 178, where.y, W - 260, where.h, { name: "Где действуют", size: sq ? 24 : 30, weight: 800, valign: "middle" }),
-    box(60, outside.y, W - 120, outside.h, { name: "Вне Портала (фон)" }), bar(60, outside.y, outside.h, "@secondary"),
-    txt(ui.outside, 90, outside.y + 16, W - 180, 30, { name: "Метка", size: sq ? 18 : 22, weight: 800, color: "@primary", letterSpacing: 3 }),
-    txt(copy.outside, 90, outside.y + (sq ? 48 : 60), W - 180, outside.h - (sq ? 58 : 76), { name: "Вне Портала", size: sq ? 25 : 32, weight: 800, lineHeight: 1.28 }),
-    box(60, pair.y, half, pair.h, { name: "Важно 1 (фон)" }),
-    chip("!", 82, pair.y + 20, 44, 44, { name: "Значок", radius: 12, size: 24 }),
-    txt(copy.important[0] || "", 142, pair.y + 16, half - 100, pair.h - 28, { name: "Важно 1", size: sq ? 24 : 30, weight: 800, lineHeight: 1.2 }),
-    box(80 + half, pair.y, half, pair.h, { name: "Важно 2 (фон)" }),
-    chip("✓", 102 + half, pair.y + 20, 44, 44, { name: "Значок", radius: 12, size: 24 }),
-    txt(copy.important[1] || "", 162 + half, pair.y + 16, half - 100, pair.h - 28, { name: "Важно 2", size: sq ? 24 : 30, weight: 800, lineHeight: 1.2 }),
-    box(60, appeal.y, W - 120, appeal.h, { name: "Обжалование (фон)" }), bar(60, appeal.y, appeal.h, "@primary"),
-    txt(ui.appealAsk, 90, appeal.y + 12, 600, 30, { name: "Вопрос", size: sq ? 19 : 24, weight: 800, color: "@primary" }),
-    txt(ui.appeal, 90, appeal.y + (sq ? 40 : 50), W - 520, appeal.h - (sq ? 46 : 60), { name: "Обжалование", size: sq ? 24 : 30, weight: 800, lineHeight: 1.15 }),
-    chip(copy.appealLink, W - 410, appeal.y + appeal.h / 2 - 26, 330, 52, { name: "Ссылка", size: sq ? 20 : 23 })
+    plate(48, 242, W - 96, 70, "Где (фон)", { radius: 19, borderColor: "@primary:0.36" }),
+    rtxt(ui.where, 67, 261, 42, 27, { name: "Метка", size: 11, weight: 900, letterSpacing: 0.33, lineHeight: 1.1, uppercase: true, align: "center", valign: "middle", color: "#06101a", bg: "@primary", radius: 11 }),
+    rtxt(copy.scope, 121, 260, W - 190, 34, { name: "Где действуют", size: 29, lineHeight: 1.12, color: "#ffffff" }),
+    plate(48, 325, W - 96, big, "Вне Портала (фон)", { borderColor: "rgba(255,255,255,0.11)", edge: "@secondary", edgeWidth: 4, edgeGlow: "@primary:0.43" }),
+    rtxt(ui.outside, 75, 350, W - 150, 22, { name: "Метка", size: 19, weight: 900, color: "@primary", letterSpacing: 1.9, lineHeight: 1.08, uppercase: true }),
+    rtxt(copy.outside, 75, 381, W - 150, big - 74, { name: "Вне Портала", size: 38, weight: 800, lineHeight: 1.1, color: "#ffffff", opacity: 0.91 })
+  );
+  ["!", "✓"].forEach((sign, i) => {
+    const x = 48 + i * (half + 12);
+    page.elements.push(
+      plate(x, pairY, half, pairH, `Важно ${i + 1} (фон)`),
+      rtxt(sign, x + 22, pairY + 21, 52, 52, { name: "Значок", size: 21, weight: 900, align: "center", valign: "middle", color: "#06101a", bg: "@primary", radius: 15 }),
+      rtxt(copy.important[i] || "", x + 90, pairY + 21, half - 112, pairH - 40, { name: `Важно ${i + 1}`, size: 32, lineHeight: 1.1 })
+    );
+  });
+  const y = size.h - 200;
+  page.elements.push(
+    plate(48, y, W - 96, 132, "Обжалование (фон)", { borderColor: "@primary:0.36", edge: "@primary", edgeWidth: 4, edgeGap: 0 }),
+    rtxt(ui.appealAsk, 72, y + 20, 660, 20, { name: "Вопрос", size: 18, lineHeight: 1.08, color: "@primary" }),
+    rtxt(ui.appeal, 72, y + 43, 666, 74, { name: "Обжалование", size: 34, weight: 900, lineHeight: 1.04, color: "#ffffff" }),
+    rtxt(copy.appealLink, W - 324, y + 20, 255, 45, { name: "Ссылка", size: 19, weight: 900, lineHeight: 1.08, align: "center", valign: "middle", color: "#08101b", bg: "@primary", radius: 13 })
   );
 }
 
 function rulesText(page, size) {
-  const top = contentTop(size), hh = size.h - 100 - top;
-  page.elements.push(...brandFrame(size, ""), ...titleBlock("ПРАВИЛА ЧАТОВ", "Заголовок", "Короткое пояснение под заголовком.", size),
-    box(60, top, size.w - 120, hh, { name: "Плашка" }), bar(60, top, hh, "@primary"),
-    txt("• Пункт правил\n• Ещё один пункт\n• И ещё один", 96, top + 30, size.w - 190, hh - 60, { name: "Пункты", size: 34, weight: 700, lineHeight: 1.45 }));
+  const hh = size.h - 329;
+  rulesFrame(page, size, { eyebrow: "ПРАВИЛА ЧАТОВ", title: "Заголовок", subtitle: "Короткое пояснение под заголовком.", note: "", first: true });
+  page.elements.push(
+    plate(48, 261, size.w - 96, hh, "Плашка", { radius: 22, borderColor: "@primary:0.34", edge: "@primary", edgeGlow: "@primary:0.4" }),
+    rtxt("Пункт правил\nЕщё один пункт\nИ ещё один", 80, 290, size.w - 160, hh - 58, { name: "Пункты", size: 34, bullets: "@primary", lineGap: 12, lineHeight: 1.2 }));
 }
 
 /* ---------- chests ---------- */

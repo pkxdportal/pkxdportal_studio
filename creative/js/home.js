@@ -1,5 +1,5 @@
 // PORTAL CREATIVE home: list of issues, create / duplicate / delete / base a new issue on an old one.
-import { THEMES, DEFAULT_RUBRICS, newIssue, clone, today, migrateIssue } from "./model.js";
+import { THEMES, themesFor, DEFAULT_RUBRICS, newIssue, clone, today, migrateIssue } from "./model.js";
 import { currentTool, TOOLS } from "./tools.js";
 import { buildPage } from "./templates.js";
 import { TOOL_TEMPLATES } from "./templates-tools.js";
@@ -113,7 +113,7 @@ function newIssueDialog(issues, nextNumber, base) {
     const drawThemes = () => {
       themes.innerHTML = "";
       if (baseSelect.value) { themes.append(h("p", { class: "pc-muted" }, "Оформление возьмётся из выбранного выпуска. Поменять можно потом во вкладке «Оформление».")); return; }
-      for (const t of Object.values(THEMES)) themes.append(h("button", { type: "button", class: "pc-theme-card" + (themeId === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: () => { themeId = t.id; drawThemes(); } },
+      for (const t of themesFor("magazine")) themes.append(h("button", { type: "button", class: "pc-theme-card" + (themeId === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: () => { themeId = t.id; drawThemes(); } },
         h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
     };
     baseSelect.addEventListener("change", () => { if (!baseSelect.value && !themeId) themeId = "standard"; drawThemes(); keepRow.hidden = !baseSelect.value; });
@@ -172,7 +172,7 @@ function newToolDialog(tool) {
     const themes = h("div", { class: "pc-theme-grid" });
     const drawThemes = () => {
       themes.innerHTML = "";
-      for (const t of Object.values(THEMES)) themes.append(h("button", { type: "button", class: "pc-theme-card" + (themeId === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: () => { themeId = t.id; drawThemes(); } },
+      for (const t of themesFor(tool.id)) themes.append(h("button", { type: "button", class: "pc-theme-card" + (themeId === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: () => { themeId = t.id; drawThemes(); } },
         h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
     };
     drawThemes();

@@ -27,7 +27,7 @@ test("fonts of the interface are in the studio and do not replace the fonts of t
 });
 
 test("every page takes its look from the design system", () => {
-  for (const page of ["index.html", "creative.html", "ai-bridge.html", "studio-app.html"]) assert.match(read(page), /href="design\/portal-ui\.css/, page);
+  for (const page of ["index.html", "creative.html", "ai-bridge.html"]) assert.match(read(page), /href="design\/portal-ui\.css/, page);
 });
 
 test("a known sign in front of a button label becomes an icon, other text stays", async () => {

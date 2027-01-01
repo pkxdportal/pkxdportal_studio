@@ -59,6 +59,12 @@ export const THEMES = {
     colors: { primary: "#ff5cc8", secondary: "#9b6bff", accent: "#ffe36a", bg: "#1a0b2e", bg2: "#3a1452", surface: "#2a1243", text: "#ffffff", muted: "#e2cdf5" },
     fonts: { heading: "Russo One", body: "Exo 2" }, decor: "none"
   },
+  // Look of the rules cards (the same as in the first rules editor): portal picture, watermark over the cards.
+  rules: {
+    id: "rules", name: "Правила", emoji: "🛡️", watermark: true, watermarkTop: true, corners: "#090b20", bgSrc: "assets/rules/back.webp", tools: ["rules"],
+    colors: { primary: "#ff79dc", secondary: "#9174ff", accent: "#ffe36a", bg: "#120a22", bg2: "#1c0f38", surface: "#30144e", text: "#f8fbff", muted: "#cfc8da" },
+    fonts: { heading: "Exo 2", body: "Exo 2" }, decor: "none"
+  },
   fire: {
     id: "fire", name: "Огонь", emoji: "🔥", watermark: true,
     colors: { primary: "#ff6a3d", secondary: "#ff2e63", accent: "#ffd166", bg: "#1e0a0a", bg2: "#4a1410", surface: "#3a1512", text: "#ffffff", muted: "#ffd9c8" },
@@ -80,6 +86,9 @@ export const THEMES = {
     fonts: { heading: "Unbounded", body: "Rubik" }, decor: "confetti"
   }
 };
+
+// Looks offered in a section (some belong to one section only).
+export const themesFor = toolId => Object.values(THEMES).filter(t => !t.tools || t.tools.includes(toolId));
 
 export const DECOR_SETS = [
   { id: "none", label: "Без украшений" },
@@ -109,7 +118,12 @@ export function today() {
 
 export function resolveColor(value, theme) {
   if (typeof value !== "string" || !value) return "transparent";
-  if (value[0] === "@") return theme.colors[value.slice(1)] || "#ff00ff";
+  if (value[0] === "@") {
+    const [name, alpha] = value.slice(1).split(":"), color = theme.colors[name] || "#ff00ff";
+    if (!alpha) return color;
+    const n = parseInt(color.slice(1), 16); // "@primary:0.3" = theme colour, 30% visible
+    return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Number(alpha) || 0})`;
+  }
   return value.replace(/["'<>;{}]/g, "");
 }
 export function resolveFont(value, theme) {
@@ -118,7 +132,7 @@ export function resolveFont(value, theme) {
   return value || theme.fonts.body;
 }
 
-export const themeData = t => ({ id: t.id, colors: clone(t.colors), fonts: clone(t.fonts), decor: t.decor, watermark: !!t.watermark, watermarkChecked: true });
+export const themeData = t => ({ id: t.id, colors: clone(t.colors), fonts: clone(t.fonts), decor: t.decor, watermark: !!t.watermark, watermarkChecked: true, ...(t.bgSrc ? { bgSrc: t.bgSrc } : {}), ...(t.watermarkTop ? { watermarkTop: true } : {}), ...(t.corners ? { corners: t.corners } : {}) });
 
 export function newIssue({ number = 1, title = "Выпуск", themeId = "standard", rubrics = DEFAULT_RUBRICS, tool = "magazine", size = null } = {}) {
   const theme = clone(THEMES[themeId] || THEMES.standard);

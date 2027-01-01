@@ -23,7 +23,7 @@ export const TOOLS = {
     homeTitle: "Карточки правил", subtitle: "Правила чатов PK XD PORTAL",
     intro: "Карточки с правилами чатов на русском и английском. Любой текст можно поправить прямо на карточке.",
     one: "набор", newLabel: "Новые карточки", back: "← Наборы", empty: "Ещё нет ни одного набора карточек.",
-    size: { w: 1080, h: 1080 }, sizes: [[1080, 1080, "1080 × 1080 (как раньше)"], [1080, 1350, "1080 × 1350 (вытянутая)"]], theme: "portal",
+    size: { w: 1080, h: 1080 }, sizes: [[1080, 1080, "1080 × 1080 (как раньше)"], [1080, 1350, "1080 × 1350 (вытянутая)"]], theme: "rules",
     features: { language: true },
     firstPages: ["rules-penalties", "rules-filters", "rules-important"]
   },

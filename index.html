@@ -150,7 +150,6 @@
       </nav>
       <section class="pkxd-app-panel" data-pkxd-app-panel></section>
       <footer class="foot ui-muted ui-small">
-        <span>Старые версии редакторов: <a href="studio-app.html#rules">правила</a> · <a href="studio-app.html#chests">сундуки</a> · <a href="studio-app.html#avatars">аватарки</a></span>
         <a href="https://t.me/pkxdportal" target="_blank" rel="noopener">t.me/pkxdportal</a>
       </footer>
     </main>
@@ -178,7 +177,7 @@
         if (await PKXDEditorAccess.unlock(field.value)) {
           field.value = "";
           const next = new URLSearchParams(location.search).get("next");
-          if (next && /^(creative\.html(\?tool=\w+)?|spoiler\.html|ai-bridge\.html|studio-app\.html(#\w+)?)$/.test(next)) location.assign(next);
+          if (next && /^(creative\.html(\?tool=\w+)?|spoiler\.html|ai-bridge\.html)$/.test(next)) location.assign(next);
           else update();
         } else {
           error.textContent = "Неверный пароль.";

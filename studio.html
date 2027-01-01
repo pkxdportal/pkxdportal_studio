@@ -8,10 +8,11 @@
   <link rel="icon" type="image/png" href="assets/app/sign-tab.png">
   <script src="editor-access.js"></script>
   <script>
-    // Old login address. Login now lives on the home page.
+    // Old addresses of the studio: open the same section of the new one.
     (function () {
-      var target = location.hash === "#creative" ? "creative.html" : "studio-app.html" + (/^#\w+$/.test(location.hash) ? location.hash : "");
-      if (window.PKXDEditorAccess && PKXDEditorAccess.isUnlocked()) location.replace(target);
+      var tool = { "#rules": "rules", "#chests": "chests", "#avatars": "avatar", "#creative": "magazine" }[location.hash];
+      var target = tool ? "creative.html?tool=" + tool : "index.html";
+      if (!tool || (window.PKXDEditorAccess && PKXDEditorAccess.isUnlocked())) location.replace(target);
       else location.replace("index.html?next=" + encodeURIComponent(target));
     })();
   </script>

@@ -4,8 +4,8 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "658145a65b7e";
-const DATE = "2027-01-01T18:37:08Z"; // when this version was signed (update-manifest.json)
+const VERSION = "232d971001de";
+const DATE = "2027-01-01T18:56:09Z"; // when this version was signed (update-manifest.json)
 // fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
 const ACCESS = "2d61aaaf2556";
 const FILES = [
@@ -48,6 +48,8 @@ const FILES = [
     "assets/portal-badge.png",
     "assets/portal-bg.webp",
     "assets/portal-watermark.webp",
+    "assets/rules/back.webp",
+    "assets/rules/zornik.webp",
     "bridge/bridge.css",
     "bridge/format.js",
     "bridge/glossary-ui.js",
@@ -91,30 +93,23 @@ const FILES = [
     "creative.html",
     "design/portal-ui.css",
     "editor-access.js",
-    "editors/avatar-editor.html",
     "editors/avatar-portal.webp",
     "editors/avatar-sample.webp",
     "index.html",
     "manifest.webmanifest",
-    "official-rules.js",
-    "portal-i18n.js",
     "pwa.js",
     "rules-data.js",
-    "rules-update.js",
     "spoiler/js/telegram.js",
     "spoiler/js/templates.js",
     "spoiler.html",
     "studio-app.html",
-    "studio-engine.html",
     "studio.html",
     "vendor/html2canvas.min.js",
     "vendor/mp4-muxer/LICENSE",
     "vendor/mp4-muxer/mp4-muxer.mjs"
   ];
 const FONTS = [
-    "https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Comfortaa:wght@400;700&family=Exo+2:wght@400;600;700;800;900&family=Montserrat:wght@400;600;700;800;900&family=Nunito:wght@700;900&family=Orbitron:wght@700;900&family=Press+Start+2P&family=Rubik:wght@400;500;600;700;800;900&family=Russo+One&family=Unbounded:wght@400;600;700;800;900&display=swap",
-    "https://fonts.googleapis.com/css2?family=Exo+2:wght@400..900&family=Orbitron:wght@400..900&display=swap",
-    "https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap"
+    "https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Comfortaa:wght@400;700&family=Exo+2:wght@400;600;700;800;900&family=Montserrat:wght@400;600;700;800;900&family=Nunito:wght@700;900&family=Orbitron:wght@700;900&family=Press+Start+2P&family=Rubik:wght@400;500;600;700;800;900&family=Russo+One&family=Unbounded:wght@400;600;700;800;900&display=swap"
   ];
 const APP_CACHE = "pkxd-studio-" + VERSION;
 const FONT_CACHE = "pkxd-studio-fonts";

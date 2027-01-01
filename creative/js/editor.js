@@ -1,5 +1,5 @@
 // PORTAL CREATIVE issue editor: page list (left), canvas (centre), settings (right).
-import { THEMES, FONTS, TOKENS, DECOR_SETS, DEFAULT_RUBRICS, clone, el, rubricOf, creditsText, resolveColor, pageSize, themeData, migrateIssue } from "./model.js";
+import { THEMES, themesFor, FONTS, TOKENS, DECOR_SETS, DEFAULT_RUBRICS, clone, el, rubricOf, creditsText, resolveColor, pageSize, themeData, migrateIssue } from "./model.js";
 import { TEMPLATES, templatesFor, buildPage } from "./templates.js";
 import { toolOf } from "./tools.js";
 import { chromaKey } from "./imagefx.js";
@@ -1416,11 +1416,11 @@ class Editor {
     for (const t of TOKENS) {
       row.append(h("button", { type: "button", class: "pc-swatch" + (value === t.id ? " on" : ""), title: t.label + " (цвет оформления)", style: `background:${theme.colors[t.id.slice(1)]}`, onclick: () => set(t.id) }));
     }
-    const custom = h("input", { type: "color", title: "Свой цвет", value: /^#[0-9a-f]{6}$/i.test(value) ? value : /^@/.test(value) ? resolveColor(value, theme) : "#ffffff" });
+    const custom = h("input", { type: "color", title: "Свой цвет", value: /^#[0-9a-f]{6}$/i.test(value) ? value : /^@/.test(value) ? resolveColor(value.split(":")[0], theme) : "#ffffff" });
     custom.addEventListener("input", () => { target[key] = custom.value; after(custom.value); clearTimeout(this.fieldTimer); this.fieldTimer = setTimeout(() => this.commit({ canvas: false }), 400); });
     custom.addEventListener("change", () => this.renderPanel());
     row.append(custom);
-    wrap.append(row, h("small", { class: "pc-muted" }, /^@/.test(value) ? `Цвет оформления: «${TOKENS.find(t => t.id === value)?.label}». Поменяется вместе с ним.` : value ? "Свой цвет" : "Без цвета"));
+    wrap.append(row, h("small", { class: "pc-muted" }, /^@/.test(value) ? `Цвет оформления: «${TOKENS.find(t => t.id === value.split(":")[0])?.label}». Поменяется вместе с ним.` : value ? "Свой цвет" : "Без цвета"));
     return wrap;
   }
 
@@ -1452,6 +1452,7 @@ class Editor {
           f({ key: "letterSpacing", label: "Разрядка", type: "number", min: -10, max: 40 })),
         this.tool.id === "avatar" ? f({ key: "arc", label: "Изгиб по кругу", type: "range", min: -180, max: 180, step: 5, format: v => (v || 0) + "°" }) : null,
         f({ key: "color", label: "Цвет текста", type: "color" }),
+        this.tool.id === "rules" || item.bullets ? f({ key: "bullets", label: "Точки перед строками", type: "color", allowEmpty: true }) : null,
         f({ key: "bg", label: "Плашка под текстом", type: "color", allowEmpty: true }),
         h("div", { class: "pc-grid2" }, f({ key: "padding", label: "Отступ плашки", type: "number", min: 0, max: 80 }), f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 200 })),
         h("div", { class: "pc-row wrap" }, f({ key: "uppercase", label: "ЗАГЛАВНЫЕ", type: "checkbox" }), f({ key: "italic", label: "Курсив", type: "checkbox" }), f({ key: "shadow", label: "Тень", type: "checkbox" }), f({ key: "stroke", label: "Обводка", type: "checkbox" }))),
@@ -1523,7 +1524,8 @@ class Editor {
         f({ key: "fill2", label: "Второй цвет (градиент)", type: "color", allowEmpty: true }),
         h("div", { class: "pc-grid2" }, f({ key: "angle", label: "Угол градиента", type: "number", min: 0, max: 360 }), f({ key: "radius", label: "Скругление", type: "number", min: 0, max: 600 })),
         h("div", { class: "pc-grid2" }, f({ key: "borderWidth", label: "Рамка", type: "number", min: 0, max: 60 })),
-        f({ key: "borderColor", label: "Цвет рамки", type: "color" })));
+        f({ key: "borderColor", label: "Цвет рамки", type: "color" }),
+        item.edge !== undefined ? f({ key: "edge", label: "Полоска слева", type: "color", allowEmpty: true }) : null));
     }
     if (item.type === "ring") {
       blocks.push(this.section("Рамка",
@@ -1750,7 +1752,7 @@ class Editor {
     const redrawAll = () => { this.renderCanvas(); this.renderPages(); this.renderTop(); };
     const f = (target, spec) => this.field(target, spec, () => { redrawAll(); });
     const themeGrid = h("div", { class: "pc-theme-grid" });
-    for (const t of Object.values(THEMES)) {
+    for (const t of themesFor(this.tool.id)) {
       themeGrid.append(h("button", { type: "button", class: "pc-theme-card" + (theme.id === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: async () => {
         if (!await confirmBox(`Применить оформление «${t.name}»? Цвета, шрифты и украшения поменяются на всех страницах. Свои цвета у отдельных элементов останутся.`, "Применить")) return;
         issue.theme = { ...themeData(t), ...(theme.bgImage ? { bgImage: theme.bgImage } : {}) };
@@ -1814,6 +1816,7 @@ class Editor {
     const rebuild = async lang => {
       if (!await confirmBox(`Пересобрать карточки «Наказания», «Что скрывать» и «Важно» из официальных правил (${lang === "en" ? "английский" : "русский"})? Твои правки на этих трёх карточках пропадут. Отменить можно кнопкой ↶.`, "Пересобрать")) return;
       issue.lang = lang;
+      if (issue.theme.id === "portal") issue.theme = { ...themeData(THEMES.rules), ...(issue.theme.bgImage ? { bgImage: issue.theme.bgImage } : {}) };
       let replaced = 0;
       issue.pages = issue.pages.map(p => /^rules-(penalties|filters|important)$/.test(p.template) ? (replaced++, buildPage(p.template, issue)) : p);
       if (!replaced) issue.pages.unshift(...["rules-penalties", "rules-filters", "rules-important"].map(id => buildPage(id, issue)));

@@ -53,6 +53,7 @@ function ringUrl(item, theme) {
 export async function prepareAssets(issue) {
   const ids = new Set(), statics = new Set();
   if (issue.theme?.bgImage?.assetId) ids.add(issue.theme.bgImage.assetId);
+  if (issue.theme?.bgSrc) statics.add(issue.theme.bgSrc);
   for (const page of issue.pages) {
     if (page.background?.assetId) ids.add(page.background.assetId);
     for (const item of page.elements) { if (item.assetId) ids.add(item.assetId); else if (item.src) statics.add(item.src); }
@@ -99,6 +100,8 @@ function bgImageLayer(issue, page) {
   let src = null;
   if (bg.mode === "image" && bg.assetId && cachedAssetUrl(bg.assetId)) src = { ...bg, url: cachedAssetUrl(bg.assetId), opacity: bg.opacity ?? 1, dim: bg.dim ?? 0.35 };
   else if (bg.mode !== "image" && common?.assetId && !page.hideBgImage && cachedAssetUrl(common.assetId)) src = { ...common, url: cachedAssetUrl(common.assetId), opacity: common.opacity ?? 0.5, dim: 0 };
+  // picture that belongs to the look itself (rules cards)
+  if (!src && issue.theme.bgSrc && !["image", "color", "gradient"].includes(bg.mode)) return `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:url('${staticUrl(issue.theme.bgSrc)}') center/cover no-repeat"></div>`;
   if (!src) return "";
   const opacity = Math.max(0, Math.min(1, Number(src.opacity)));
   const dim = Math.max(0, Math.min(0.9, Number(src.dim) || 0));
@@ -159,7 +162,8 @@ function textCss(item, theme) {
   if (item.glow) { const g = resolveColor(item.glow, theme), r = item.glowSize ?? 24; shadows.push(`0 0 ${r}px ${g}`, `0 0 ${r * 2}px ${g}`); }
   if (item.shadow) shadows.push("0 4px 18px rgba(0,0,0,.55)", "0 2px 4px rgba(0,0,0,.4)");
   const justify = { top: "flex-start", middle: "center", bottom: "flex-end" }[item.valign] || "flex-start";
-  return `color:${color};background:${bg};font-family:'${resolveFont(item.font, theme)}';font-size:${item.size}px;font-weight:${item.weight};line-height:${item.lineHeight};letter-spacing:${item.letterSpacing}px;text-align:${item.align};${item.uppercase ? "text-transform:uppercase;" : ""}${item.italic ? "font-style:italic;" : ""}padding:${item.padding}px ${item.padding ? item.padding * 1.6 : 0}px;border-radius:${item.radius}px;justify-content:${justify};${shadows.length ? `text-shadow:${shadows.join(",")};` : ""}`;
+  const border = item.borderWidth ? `border:${item.borderWidth}px solid ${resolveColor(item.borderColor, theme)};` : "";
+  return `${border}color:${color};background:${bg};font-family:'${resolveFont(item.font, theme)}';font-size:${item.size}px;font-weight:${item.weight};line-height:${item.lineHeight};letter-spacing:${item.letterSpacing}px;text-align:${item.align};${item.uppercase ? "text-transform:uppercase;" : ""}${item.italic ? "font-style:italic;" : ""}padding:${item.padding}px ${item.padding ? item.padding * 1.6 : 0}px;border-radius:${item.radius}px;justify-content:${justify};${shadows.length ? `text-shadow:${shadows.join(",")};` : ""}`;
 }
 
 // CSS filters of a picture: colour correction and glow around its outline.
@@ -199,6 +203,12 @@ function elementHtml(item, issue, pageIndex, mode) {
     case "text": {
       const content = mode === "edit" && item._editing ? esc(item.text) : esc(fillPlaceholders(item.text, issue, pageIndex));
       if (item.arc && !(mode === "edit" && item._editing)) return `<div ${attrs} style="${base}${textCss(item, theme)}">${arcText(fillPlaceholders(item.text, issue, pageIndex).replace(/\s+/g, " ").trim(), item, theme)}</div>`;
+      // list: every line gets a coloured dot, wrapped lines keep the indent
+      if (item.bullets && !(mode === "edit" && item._editing)) {
+        const dot = Math.round(item.size / 4), indent = Math.round(item.size * 0.66), color = resolveColor(item.bullets, theme);
+        const lines = content.split("\n").map(line => `<div style="position:relative;padding-left:${indent}px;margin-bottom:${item.lineGap ?? 5}px;min-height:${item.lineHeight}em">${line ? `<span style="position:absolute;left:0;top:${(item.size * item.lineHeight / 2 - dot * 0.75).toFixed(1)}px;width:${dot}px;height:${dot}px;border-radius:50%;background:${color}"></span>` : ""}${line}</div>`).join("");
+        return `<div ${attrs} style="${base}${textCss(item, theme)}"><div class="pc-text-inner">${lines}</div></div>`;
+      }
       return `<div ${attrs} style="${base}${textCss(item, theme)}"><div class="pc-text-inner">${content}</div></div>`;
     }
     case "image": {
@@ -213,7 +223,9 @@ function elementHtml(item, issue, pageIndex, mode) {
       if (item.shape === "vignette") bg = `radial-gradient(ellipse at center, transparent 48%, ${fill} 100%)`;
       const radius = item.shape === "circle" ? "50%" : item.shape === "pill" ? "9999px" : item.radius + "px";
       const border = item.borderWidth ? `border:${item.borderWidth}px solid ${resolveColor(item.borderColor, theme)};` : "";
-      return `<div ${attrs} style="${base}background:${bg};border-radius:${radius};${border}"></div>`;
+      // coloured strip along the left side of a card
+      const edge = item.edge ? `<div style="position:absolute;left:0;top:${item.edgeGap ?? 14}px;bottom:${item.edgeGap ?? 14}px;width:${item.edgeWidth ?? 5}px;border-radius:0 99px 99px 0;background:${resolveColor(item.edge, theme)}${item.edgeGlow ? `;box-shadow:0 0 18px ${resolveColor(item.edgeGlow, theme)}` : ""}"></div>` : "";
+      return `<div ${attrs} style="${base}background:${bg};border-radius:${radius};${border}${item.edge ? "overflow:hidden;" : ""}">${edge}</div>`;
     }
     case "ring":
       return `<div ${attrs} style="${base}background:url('${ringUrl(item, theme)}') center/100% 100% no-repeat;${item.glow ? `filter:drop-shadow(0 0 ${item.glow}px ${resolveColor(item.color, theme)});` : ""}"></div>`;
@@ -283,11 +295,14 @@ export function renderPage(issue, pageIndex, mode = "view") {
   root.dataset.pageId = page.id;
   // spoiler, rules and chest cards keep the watermark on an own background picture too
   const watermark = issue.theme.watermark && !page.hideDecor && (page.background?.mode !== "image" || WATERMARK_ON_IMAGE.has(issue.tool))
-    ? `<div class="pc-watermark" style="background-image:url('${staticUrl("assets/portal-watermark.webp?v=2")}')"></div>` : "";
-  root.innerHTML = bgImageLayer(issue, page) + watermark + decorLayer(issue, pageIndex, page)
+    ? `<div class="pc-watermark" style="${issue.theme.watermarkTop ? "opacity:.05;" : ""}background-image:url('${staticUrl("assets/portal-watermark.webp?v=2")}')"></div>` : "";
+  root.innerHTML = bgImageLayer(issue, page) + (issue.theme.watermarkTop ? "" : watermark) + decorLayer(issue, pageIndex, page)
     + page.elements.map(item => elementHtml(item, issue, pageIndex, mode)).join("")
     + (page.showHeader ? headerHtml(issue, page, pageIndex) : "")
-    + (page.showFooter ? footerHtml(issue, pageIndex) : "");
+    + (page.showFooter ? footerHtml(issue, pageIndex) : "")
+    + (issue.theme.watermarkTop ? watermark : "")
+    // rounded card corners with a thin light line
+    + (issue.theme.corners ? `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;border-radius:42px;border:1px solid rgba(255,255,255,.13);box-shadow:0 0 0 30px ${resolveColor(issue.theme.corners, issue.theme)}"></div>` : "");
   return root;
 }
 
