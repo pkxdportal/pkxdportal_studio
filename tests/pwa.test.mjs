@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { buildServiceWorker, appFiles } from "../tools/build-sw.mjs";
+import { buildServiceWorker, appFiles, stalePages } from "../tools/build-sw.mjs";
 
 const root = new URL("../", import.meta.url);
 
@@ -54,4 +54,12 @@ test("sw.js knows the password fingerprint, so a new password updates the app wi
   assert.match(accessId(), /^[0-9a-f]{12}$/);
   assert.ok(readFileSync(new URL("sw.js", root), "utf8").includes(`const ACCESS = "${accessId()}"`));
   assert.ok(readFileSync(new URL("pwa.js", root), "utf8").includes('"pkxd-access"'));
+});
+
+test("modules are loaded by fingerprint, so an update never mixes old and new scripts", () => {
+  assert.deepEqual(stalePages(), [], "run: node tools/build-sw.mjs");
+  const html = readFileSync(new URL("creative.html", root), "utf8");
+  const { imports } = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/)[1]);
+  for (const f of ["creative/js/ui.js", "creative/js/store.js", "bridge/ui.js", "vendor/mp4-muxer/mp4-muxer.mjs"]) assert.match(imports["./" + f], /\?v=[0-9a-f]{8}$/, f);
+  assert.ok(html.indexOf("importmap") < html.indexOf('type="module"'));
 });

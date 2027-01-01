@@ -4,8 +4,8 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "5e81fe3fbeb0";
-const DATE = "2026-12-16T21:19:05Z"; // when this version was signed (update-manifest.json)
+const VERSION = "e140dd4798ff";
+const DATE = "2027-01-01T14:26:02Z"; // when this version was signed (update-manifest.json)
 // fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
 const ACCESS = "2d61aaaf2556";
 const FILES = [
@@ -21,6 +21,18 @@ const FILES = [
     "assets/app/icon-192.png",
     "assets/app/icon-512.png",
     "assets/app/icon-maskable-512.png",
+    "assets/fonts/play-cyrillic-400-normal.woff2",
+    "assets/fonts/play-cyrillic-700-normal.woff2",
+    "assets/fonts/play-latin-400-normal.woff2",
+    "assets/fonts/play-latin-700-normal.woff2",
+    "assets/fonts/rubik-cyrillic-400-normal.woff2",
+    "assets/fonts/rubik-cyrillic-500-normal.woff2",
+    "assets/fonts/rubik-cyrillic-700-normal.woff2",
+    "assets/fonts/rubik-latin-400-normal.woff2",
+    "assets/fonts/rubik-latin-500-normal.woff2",
+    "assets/fonts/rubik-latin-700-normal.woff2",
+    "assets/fonts/russo-one-cyrillic-400-normal.woff2",
+    "assets/fonts/russo-one-latin-400-normal.woff2",
     "assets/portal-badge.png",
     "assets/portal-bg.webp",
     "assets/portal-watermark.webp",
@@ -49,6 +61,7 @@ const FILES = [
     "creative/js/emoji-pack.js",
     "creative/js/export.js",
     "creative/js/home.js",
+    "creative/js/icons.js",
     "creative/js/imagefx.js",
     "creative/js/model.js",
     "creative/js/post-cards.js",
@@ -63,6 +76,7 @@ const FILES = [
     "creative/js/video.js",
     "creative/js/works.js",
     "creative.html",
+    "design/portal-ui.css",
     "editor-access.js",
     "editors/avatar-editor.html",
     "editors/avatar-portal.webp",
@@ -87,9 +101,7 @@ const FILES = [
 const FONTS = [
     "https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Comfortaa:wght@400;700&family=Exo+2:wght@400;600;700;800;900&family=Montserrat:wght@400;600;700;800;900&family=Press+Start+2P&family=Rubik:wght@400;500;600;700;800;900&family=Russo+One&family=Unbounded:wght@400;600;700;800;900&display=swap",
     "https://fonts.googleapis.com/css2?family=Exo+2:wght@400..900&family=Orbitron:wght@400..900&display=swap",
-    "https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap",
-    "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=Russo+One&display=swap",
-    "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Russo+One&display=swap"
+    "https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap"
   ];
 const APP_CACHE = "pkxd-studio-" + VERSION;
 const FONT_CACHE = "pkxd-studio-fonts";

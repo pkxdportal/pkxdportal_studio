@@ -63,5 +63,5 @@ export async function glossaryPanel(host) {
 }
 
 export function glossaryEditor() {
-  return modal("📖 Словарь названий PK XD", body => { glossaryPanel(body); }, { wide: true });
+  return modal("Словарь названий PK XD", body => { glossaryPanel(body); }, { wide: true });
 }

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>PORTAL 2027 — дизайн-система</title>
+  <!-- A sample sheet of design/portal-ui.css for people. Not a part of the app (tools/ is not in sw.js). -->
+  <link rel="stylesheet" href="../design/portal-ui.css">
+  <style>
+    .ds { max-width: 1160px; margin: 0 auto; padding: 28px 20px 48px; }
+    .ds h2 { margin: 36px 0 14px; }
+    .ds .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .ds .colors div { border-radius: var(--p-r-m); min-height: 104px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: flex-end; box-shadow: inset 0 0 0 1px var(--p-line-2); }
+    .ds .colors b { font: 700 15px/1.3 var(--p-font-head); }
+    .ds .colors small { font-size: 12.5px; }
+    .ds .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .ds .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .ds .type p { margin: 8px 0 0; }
+    .ds .ui-dialog h2 { margin: 0; }
+    @media (max-width: 720px) { .ds { padding: 18px 14px 32px; } .ds .two { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body class="ui">
+  <main class="ds">
+    <h1>Дизайн-система PORTAL 2027</h1>
+    <p class="ui-muted">Из этих деталей собираются все страницы студии.</p>
+
+    <h2>Цвета</h2>
+    <div class="colors">
+      <div style="background:#6200df"><b>Фиолетовый</b><small>#6200DF · выбранное, большая карточка</small></div>
+      <div style="background:#2a0060"><b>Ночь</b><small>#2A0060 · фон страниц</small></div>
+      <div style="background:#00fff9;color:#0f0e17"><b>Бирюзовый</b><small>#00FFF9 · главная кнопка</small></div>
+      <div style="background:#0f0e17"><b>Чернила</b><small>#0F0E17 · панели и карточки</small></div>
+      <div style="background:#ffffff;color:#0f0e17"><b>Белый</b><small>#FFFFFF · основной текст</small></div>
+      <div style="background:#797881;color:#0f0e17"><b>Серый</b><small>#797881 · рамки полей</small></div>
+      <div style="background:#b9b6c6;color:#0f0e17"><b>Светло-серый</b><small>#B9B6C6 · мелкий текст</small></div>
+      <div style="background:#4ff0a5;color:#0f0e17"><b>Готово</b><small>#4FF0A5</small></div>
+      <div style="background:#ffd35c;color:#0f0e17"><b>Внимание</b><small>#FFD35C</small></div>
+      <div style="background:#ff8095;color:#0f0e17"><b>Ошибка</b><small>#FF8095</small></div>
+    </div>
+
+    <h2>Шрифты</h2>
+    <div class="two type">
+      <div class="ui-panel"><h1>Сундуки и правила</h1><p class="ui-muted">Play: заголовки и кнопки</p><p>Обычный текст набран Rubik: он легче читается в мелких подписях и панелях редактора.</p></div>
+      <div class="ui-panel"><h1>Chests and Rules</h1><p class="ui-muted">Play: headings and buttons</p><p>Body text is set in Rubik: it stays easy to read in small labels and editor panels.</p></div>
+    </div>
+
+    <h2>Кнопки</h2>
+    <div class="ui-panel row">
+      <button class="btn primary" type="button">Создать пост</button>
+      <button class="btn violet" type="button">Импорт проекта</button>
+      <button class="btn" type="button">Дублировать</button>
+      <button class="btn ghost" type="button">Отмена</button>
+      <button class="btn danger" type="button">Удалить</button>
+      <button class="btn" type="button" disabled>Недоступно</button>
+      <button class="btn small" type="button">Маленькая</button>
+    </div>
+
+    <h2>Меню разделов</h2>
+    <nav class="ui-tabs" aria-label="Пример меню"><button class="active" type="button">Посты</button><button type="button">Правила</button><button type="button">Сундуки</button><button type="button">Спойлеры</button><button type="button">Аватарки</button></nav>
+
+    <h2>Поля и окна</h2>
+    <div class="two">
+      <div class="ui-panel">
+        <label><span class="ui-muted ui-small">Название</span><input class="ui-field" value="Зимние постройки" style="margin:4px 0 14px"></label>
+        <label><span class="ui-muted ui-small">Заголовок выпуска</span><input class="ui-field" placeholder="Например: Новый год в PK XD" style="margin:4px 0 14px"></label>
+        <div class="ui-toast" role="status">Копия создана</div>
+      </div>
+      <div class="ui-dialog"><h2>Удалить «Зимние постройки»?</h2><p>Это нельзя отменить. Если сомневаешься, сначала скачай файл проекта.</p><div class="actions"><button class="btn ghost" type="button">Отмена</button><button class="btn danger" type="button">Удалить навсегда</button></div></div>
+    </div>
+  </main>
+</body>
+</html>

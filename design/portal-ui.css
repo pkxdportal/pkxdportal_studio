@@ -1,0 +1,156 @@
+/* PORTAL 2027 — the design system of the studio: fonts, colours, buttons, cards, fields.
+   Every page of the studio takes its look from here. Change a colour once, in :root.
+   It styles the interface only. The cards people make (.pc-page) have their own fonts and colours
+   and must not depend on this file: export.js copies their styles from creative.css. */
+
+/* Fonts live in the studio itself, so they work offline and come with a .pkxdu update file.
+   Own family names: the cards use "Rubik" and "Russo One" from Google Fonts and must not change. */
+@font-face { font-family: "Portal Head"; font-weight: 400; font-display: swap; src: url("../assets/fonts/play-cyrillic-400-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Portal Head"; font-weight: 400; font-display: swap; src: url("../assets/fonts/play-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Portal Head"; font-weight: 700; font-display: swap; src: url("../assets/fonts/play-cyrillic-700-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Portal Head"; font-weight: 700; font-display: swap; src: url("../assets/fonts/play-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Portal Text"; font-weight: 400; font-display: swap; src: url("../assets/fonts/rubik-cyrillic-400-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Portal Text"; font-weight: 400; font-display: swap; src: url("../assets/fonts/rubik-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Portal Text"; font-weight: 500; font-display: swap; src: url("../assets/fonts/rubik-cyrillic-500-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Portal Text"; font-weight: 500; font-display: swap; src: url("../assets/fonts/rubik-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Portal Text"; font-weight: 700; font-display: swap; src: url("../assets/fonts/rubik-cyrillic-700-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Portal Text"; font-weight: 700; font-display: swap; src: url("../assets/fonts/rubik-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Portal Logo"; font-weight: 400; font-display: swap; src: url("../assets/fonts/russo-one-cyrillic-400-normal.woff2") format("woff2"); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: "Portal Logo"; font-weight: 400; font-display: swap; src: url("../assets/fonts/russo-one-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+:root {
+  color-scheme: dark;
+
+  /* palette */
+  --p-violet: #6200df;        /* main violet: selected things, the big card */
+  --p-violet-hi: #7d26f2;     /* violet under the pointer */
+  --p-violet-soft: #b794ff;   /* violet for thin lines and links on dark */
+  --p-night: #2a0060;         /* page background */
+  --p-night-deep: #190039;    /* bottom of the page */
+  --p-cyan: #00fff9;          /* the one accent: main button, focus, icons */
+  --p-cyan-dark: #00b3bd;     /* lower edge of the main button */
+  --p-ink: #0f0e17;           /* panels, and text on cyan */
+  --p-ink-2: #1a1826;         /* fields and buttons on a panel */
+  --p-ink-3: #262336;         /* the same under the pointer */
+  --p-white: #ffffff;
+  --p-gray: #797881;          /* lines and disabled things only: too dark for small text */
+  --p-gray-text: #b9b6c6;     /* secondary text, readable on ink and on night */
+  --p-line: rgba(183, 148, 255, .2);
+  --p-line-2: rgba(183, 148, 255, .42);
+  --p-ok: #4ff0a5;
+  --p-warn: #ffd35c;
+  --p-danger: #ff8095;
+
+  /* type */
+  --p-font: "Portal Text", "Segoe UI", Roboto, Arial, sans-serif;
+  --p-font-head: "Portal Head", "Segoe UI", Roboto, Arial, sans-serif;
+  --p-font-logo: "Portal Logo", "Portal Head", Arial, sans-serif;
+
+  /* shape and motion */
+  --p-r-s: 10px;
+  --p-r-m: 14px;
+  --p-r-l: 24px;
+  --p-shadow: 0 18px 50px rgba(8, 0, 24, .5);
+  --p-glow: 0 0 0 1px rgba(0, 255, 249, .5), 0 8px 34px rgba(0, 255, 249, .16);
+  --p-ease: cubic-bezier(.2, .8, .3, 1);
+}
+
+/* ---------------- page ---------------- */
+.ui, .ui *, .ui *::before, .ui *::after { box-sizing: border-box; }
+html:has(> .ui) { background: var(--p-night-deep); }
+body.ui {
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  background: linear-gradient(180deg, var(--p-night), var(--p-night-deep)) no-repeat;
+  color: var(--p-white); font: 15px/1.5 var(--p-font);
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+:where(.ui) :is(button, input, select, textarea) { font: inherit; color: inherit; }
+:where(.ui) :is(h1, h2, h3) { font-family: var(--p-font-head); font-weight: 700; line-height: 1.15; margin: 0; text-wrap: balance; }
+:where(.ui) h1 { font-size: clamp(28px, 4vw, 40px); }
+:where(.ui) h2 { font-size: 22px; }
+:where(.ui) h3 { font-size: 18px; }
+:where(.ui) a { color: var(--p-cyan); text-underline-offset: 3px; }
+.ui [hidden] { display: none !important; }
+:where(.ui, .pc) :focus-visible { outline: 2px solid var(--p-cyan); outline-offset: 3px; }
+.ui-muted { color: var(--p-gray-text); }
+.ui-small { font-size: 13px; }
+.ui-fill { flex: 1; }
+.ui-logo { font: 24px/1 var(--p-font-logo); letter-spacing: .5px; white-space: nowrap; }
+.ui-logo span { color: var(--p-cyan); }
+
+/* ---------------- icons ---------------- */
+.ico { flex: none; width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.25em; }
+
+/* ---------------- buttons: .btn on the start page, .pc-btn in the builders ---------------- */
+.btn, .pc-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 9px 18px; border: 0; border-radius: var(--p-r-m);
+  background: var(--p-ink-3); color: var(--p-white); box-shadow: inset 0 0 0 1px var(--p-line-2);
+  font: 700 15px/1.2 var(--p-font-head); text-decoration: none; cursor: pointer;
+  transition: background .18s, box-shadow .18s, transform .12s var(--p-ease);
+}
+:is(.btn, .pc-btn):hover { background: var(--p-violet); }
+:is(.btn, .pc-btn):active { transform: translateY(2px); }
+:is(.btn, .pc-btn):disabled { opacity: .45; cursor: default; transform: none; }
+/* the main action of a screen: one per screen */
+:is(.btn, .pc-btn).primary { background: var(--p-cyan); color: var(--p-ink); box-shadow: inset 0 -4px 0 var(--p-cyan-dark); padding-bottom: 12px; }
+:is(.btn, .pc-btn).primary:hover { background: #7dfffb; }
+:is(.btn, .pc-btn).primary:active { box-shadow: inset 0 -1px 0 var(--p-cyan-dark); }
+:is(.btn, .pc-btn).violet { background: var(--p-violet); box-shadow: inset 0 -4px 0 #4300a0; padding-bottom: 12px; }
+:is(.btn, .pc-btn).violet:hover { background: var(--p-violet-hi); }
+:is(.btn, .pc-btn).ghost { background: transparent; box-shadow: none; }
+:is(.btn, .pc-btn).ghost:hover { background: rgba(183, 148, 255, .16); }
+:is(.btn, .pc-btn).danger { color: var(--p-danger); box-shadow: inset 0 0 0 1px rgba(255, 128, 149, .5); }
+:is(.btn, .pc-btn).danger:hover { background: #4b1228; }
+:is(.btn, .pc-btn).small { min-height: 34px; padding: 6px 12px; font-size: 13.5px; border-radius: var(--p-r-s); }
+:is(.btn, .pc-btn).small.primary { box-shadow: inset 0 -3px 0 var(--p-cyan-dark); padding-bottom: 8px; }
+
+/* ---------------- fields ---------------- */
+.ui-field {
+  width: 100%; min-height: 48px; padding: 11px 14px; border: 1px solid var(--p-gray); border-radius: var(--p-r-m);
+  background: var(--p-ink-2); color: var(--p-white); font-size: 16px; outline: none; transition: border-color .18s, box-shadow .18s;
+}
+.ui-field::placeholder { color: var(--p-gray-text); }
+.ui-field:focus { border-color: var(--p-cyan); box-shadow: 0 0 0 3px rgba(0, 255, 249, .2); }
+.ui-error { color: var(--p-danger); font-size: 14px; }
+
+/* ---------------- panels and cards ---------------- */
+.ui-panel { background: var(--p-ink); border-radius: var(--p-r-l); padding: 22px; }
+.ui a.ui-card {
+  position: relative; display: flex; color: var(--p-white); text-decoration: none;
+  background: var(--p-ink); border-radius: var(--p-r-l); padding: 20px;
+  transition: transform .25s var(--p-ease), box-shadow .25s, background .25s;
+}
+.ui a.ui-card:hover { transform: translateY(-3px); box-shadow: var(--p-glow); }
+.ui a.ui-card:active { transform: translateY(0); }
+
+/* icon on a plate shaped like the head of the PORTAL badge */
+.ui-icon { flex: none; position: relative; display: grid; place-items: center; width: 56px; height: 52px; color: var(--p-cyan); }
+.ui-icon::before { content: ""; position: absolute; inset: 0; background: var(--p-violet); clip-path: polygon(27% 0, 73% 0, 100% 45%, 79% 100%, 21% 100%, 0 45%); transition: background .25s; }
+.ui-icon svg { position: relative; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui a:hover > .ui-icon::before { background: var(--p-violet-hi); }
+
+/* ---------------- tabs, dialog, message ---------------- */
+.ui-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--p-r-m); background: var(--p-ink); max-width: 100%; overflow-x: auto; }
+.ui .ui-tabs > * { min-height: 38px; padding: 7px 14px; border: 0; border-radius: var(--p-r-s); background: transparent; color: var(--p-gray-text); font: 700 14px/1.2 var(--p-font-head); display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background .18s, color .18s; }
+.ui .ui-tabs > :hover { color: var(--p-white); background: var(--p-ink-3); }
+.ui .ui-tabs > .active { background: var(--p-violet); color: var(--p-white); }
+.ui-dialog { width: min(520px, 100%); padding: 24px; border: 0; border-radius: var(--p-r-l); background: var(--p-ink); color: var(--p-white); box-shadow: inset 0 0 0 1px var(--p-line-2), var(--p-shadow); }
+.ui-dialog p { margin: 8px 0 20px; color: var(--p-gray-text); }
+.ui-dialog .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+.ui-toast { display: inline-flex; gap: 10px; align-items: center; padding: 12px 18px; border-radius: var(--p-r-m); background: var(--p-ink-3); box-shadow: inset 0 0 0 1px var(--p-line-2), var(--p-shadow); }
+.ui-toast::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--p-ok); }
+.ui-toast.error::before { background: var(--p-danger); }
+
+/* the portal: turns slowly behind the badge */
+.ui-portal { position: relative; display: grid; place-items: center; aspect-ratio: 1; }
+.ui-portal > * { grid-area: 1 / 1; }
+.ui-portal .swirl { width: 100%; height: 100%; animation: ui-turn 60s linear infinite; }
+.ui-portal .badge { width: 54%; height: auto; filter: drop-shadow(0 2px 10px rgba(15, 14, 23, .7)); }
+@keyframes ui-turn { to { transform: rotate(-360deg); } }
+@keyframes ui-in { from { opacity: 0; transform: translateY(14px); } }
+.ui-in { animation: ui-in .45s var(--p-ease) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.ui, .pc) *, :is(.ui, .pc) *::before, :is(.ui, .pc) *::after { animation: none !important; transition: none !important; }
+}

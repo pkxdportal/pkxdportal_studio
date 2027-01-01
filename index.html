@@ -10,140 +10,151 @@
   <meta property="og:image" content="https://pkxdportal.github.io/pkxdportal_studio/assets/portal-badge.png">
   <link rel="icon" href="assets/portal-badge.png?v=2">
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#0b0918">
+  <meta name="theme-color" content="#2a0060">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="Студия">
   <link rel="apple-touch-icon" href="assets/app/apple-touch-icon.png">
   <script src="pwa.js" defer></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Russo+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="design/portal-ui.css?v=20270101a">
   <script src="editor-access.js"></script>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0b0918; --panel: #141024; --panel-2: #1b1530; --line: #34294a; --line-2: #4a3a66;
-      --text: #f6f3ff; --muted: #a99fc4; --danger: #ff6f8a;
-      --grad: linear-gradient(120deg, #e45fc3, #866bea);
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; min-height: 100%; }
-    body {
-      background:
-        radial-gradient(circle at 12% -10%, rgba(228, 95, 195, .22), transparent 42%),
-        radial-gradient(circle at 95% 110%, rgba(134, 107, 234, .25), transparent 45%),
-        var(--bg);
-      color: var(--text); font: 15px/1.5 "Rubik", "Segoe UI", Arial, sans-serif;
-      min-height: 100vh;
-    }
-    button, input { font: inherit; color: inherit; }
-    .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 16px 48px; }
-    header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
-    header img { width: 54px; height: 54px; border-radius: 16px; }
-    .brand { display: flex; flex-direction: column; }
-    .brand b { font: 28px/1 "Russo One", sans-serif; letter-spacing: 1px; }
-    .brand b span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .brand small { color: var(--muted); margin-top: 4px; }
-    .fill { flex: 1; }
-    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 18px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2); cursor: pointer; text-decoration: none; font-weight: 500; }
-    .btn:hover { background: #271d42; border-color: #6a54a0; }
-    .btn.primary { background: var(--grad); border-color: transparent; color: #fff; font-weight: 700; }
-    .btn.primary:hover { filter: brightness(1.08); }
-    .btn:disabled { opacity: .5; cursor: default; }
-    h1 { font: clamp(28px, 4vw, 40px)/1.1 "Russo One", sans-serif; margin: 34px 0 8px; }
-    .lead { color: var(--muted); margin: 0 0 26px; max-width: 640px; }
+    /* only the layout of this page; the look comes from design/portal-ui.css */
+    .wrap { max-width: 1160px; margin: 0 auto; padding: 20px 20px 40px; }
+    .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 56px; }
+    .top img { width: 48px; height: 48px; }
+    .top .btn.ghost { margin-right: -18px; }
 
-    .login { max-width: 430px; margin: 9vh auto 0; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; text-align: center; }
-    .login img { width: 84px; height: 84px; border-radius: 22px; }
-    .login h1 { margin: 16px 0 6px; font-size: 28px; }
-    .login p { color: var(--muted); margin: 0 0 20px; }
-    .login input { width: 100%; padding: 13px 14px; font-size: 17px; background: #0d0b18; border: 1px solid var(--line-2); border-radius: 12px; outline: none; }
-    .login input:focus { border-color: #b46cf0; }
-    .login .btn { width: 100%; margin-top: 12px; }
-    .error { color: var(--danger); min-height: 22px; margin: 8px 0 0 !important; font-size: 14px; }
+    .login { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); align-items: center; gap: clamp(28px, 7vw, 96px); max-width: 980px; min-height: min(660px, calc(100dvh - 140px)); margin: 0 auto; }
+    .login .ui-portal { width: min(100%, 440px); justify-self: center; }
+    .login .ui-panel { padding: 28px; }
+    .login h1 { font-size: 30px; }
+    .login p { margin: 10px 0 20px; }
+    .login .btn { width: 100%; min-height: 50px; font-size: 17px; }
+    .login .ui-error { min-height: 21px; margin: 8px 0; }
 
-    .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .tool { position: relative; display: flex; gap: 18px; align-items: center; padding: 22px; min-height: 150px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); color: var(--text); text-decoration: none; overflow: hidden; transition: transform .15s, border-color .15s, background .15s; }
-    .tool::after { content: ""; position: absolute; right: -60px; top: -60px; width: 190px; height: 190px; border-radius: 50%; background: var(--accent); opacity: .13; filter: blur(10px); transition: opacity .2s; }
-    .tool:hover { transform: translateY(-2px); border-color: var(--accent); background: #191330; }
-    .tool:hover::after { opacity: .24; }
-    .tool-icon { flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 18px; font-size: 34px; background: color-mix(in srgb, var(--accent) 22%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
-    .tool-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .tool-text b { font: 21px/1.15 "Russo One", sans-serif; letter-spacing: .3px; }
-    .tool-text span { color: var(--muted); }
-    .tool-text i { font-style: normal; font-weight: 700; color: var(--accent); margin-top: 6px; font-size: 13px; letter-spacing: 1px; }
-    .tool.big { grid-column: 1 / -1; min-height: 170px; }
-    .tool.big .tool-text b { font-size: 26px; }
-    .old { margin: 22px 0 0; color: var(--muted); font-size: 13px; }
-    .old a { color: #d6a8ff; }
-    .pkxd-app-panel { margin-top: 26px; padding: 14px 16px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); font-size: 14px; }
+    .home-head { margin: 26px 0 22px; }
+    .home-head p { margin: 8px 0 0; }
+    .tools { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+    .ui a.tool { flex-direction: column; gap: 14px; }
+    .tool:not(.posts, .bridge) > span:last-child { margin-top: auto; }
+    .tool b { display: block; font: 700 21px/1.2 var(--p-font-head); margin-bottom: 4px; }
+    .tool span span { display: block; color: var(--p-gray-text); }
+    .ui a.posts { grid-row: span 2; justify-content: flex-end; padding: 26px; overflow: hidden; background: linear-gradient(170deg, #7a1ff5, var(--p-violet) 45%, #4a00b0); }
+    .posts .ui-portal { width: min(250px, 74%); margin: 0 auto auto; }
+    .posts b { font-size: 32px; }
+    .posts span span { color: #ece2ff; }
+    .posts .btn { align-self: flex-start; }
+    .ui a.bridge { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 18px; }
+    .bridge > svg { flex: none; width: 24px; height: 24px; margin-left: auto; fill: none; stroke: var(--p-cyan); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+
+    .pkxd-app-panel { margin-top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px 24px; flex-wrap: wrap; padding: 18px 20px; border-radius: var(--p-r-l); background: rgba(15, 14, 23, .45); }
     .pkxd-app-panel:empty { display: none; }
-    footer { margin-top: 34px; color: var(--muted); font-size: 13px; display: flex; gap: 14px; flex-wrap: wrap; }
-    footer a { color: #d6a8ff; }
-    [hidden] { display: none !important; }
-    @media (max-width: 700px) {
-      .tools { grid-template-columns: 1fr; }
-      .tool { padding: 18px; min-height: 0; }
-      .tool-icon { width: 56px; height: 56px; font-size: 28px; }
-      header .btn { width: 100%; }
+    .pkxd-app-version { margin: 0; flex: 1 1 260px; color: var(--p-gray-text); }
+    .pkxd-app-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+    .foot { display: flex; gap: 8px 24px; flex-wrap: wrap; justify-content: space-between; margin-top: 24px; }
+
+    @media (max-width: 900px) {
+      .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ui a.posts { grid-row: auto; grid-column: 1 / -1; min-height: 240px; padding-right: 42%; }
+      .posts .ui-portal { position: absolute; width: min(300px, 46%); right: -24px; top: 50%; translate: 0 -50%; }
+    }
+    @media (max-width: 720px) {
+      .login { grid-template-columns: 1fr; gap: 20px; min-height: 0; max-width: 420px; padding-top: 8px; }
+      .login .ui-portal { width: 200px; }
+    }
+    @media (max-width: 560px) {
+      .wrap { padding: 12px 14px 32px; }
+      .top { min-height: 48px; }
+      .top img { width: 40px; height: 40px; }
+      .top .btn.ghost { margin-right: -12px; }
+      .top .ui-logo { font-size: 20px; }
+      .top [data-pkxd-install] { order: 5; width: 100%; }
+      .home-head { margin: 18px 0 16px; }
+      .tools { gap: 12px; }
+      .ui a.tool { padding: 16px; gap: 10px; }
+      .tool:not(.posts, .bridge) > span:last-child { margin-top: 0; }
+      .tool b { font-size: 18px; }
+      .tool span span { font-size: 14px; line-height: 1.4; overflow-wrap: break-word; }
+      .ui a.posts { padding: 20px 38% 20px 20px; min-height: 210px; }
+      .posts b { font-size: 28px; }
+      .ui a.bridge { gap: 14px; }
+      .pkxd-app-buttons, .pkxd-app-buttons .btn { width: 100%; }
+    }
+    @media (max-width: 350px) {
+      .tools { grid-template-columns: minmax(0, 1fr); }
+      .top .ui-logo { font-size: 17px; }
     }
   </style>
 </head>
-<body>
+<body class="ui">
   <div class="wrap">
-    <header>
+    <header class="top">
       <img src="assets/portal-badge.png" alt="">
-      <div class="brand"><b>PK XD <span>PORTAL</span></b><small>Студия команды</small></div>
-      <span class="fill"></span>
-      <button class="btn" type="button" data-pkxd-install hidden>📲 Установить приложение</button>
-      <button id="logout" class="btn" type="button" hidden>Выйти</button>
+      <div class="ui-logo">PK XD <span>PORTAL</span></div>
+      <span class="ui-fill"></span>
+      <button class="btn" type="button" data-pkxd-install hidden>Установить приложение</button>
+      <button id="logout" class="btn ghost" type="button" hidden>Выйти</button>
     </header>
 
     <section id="loginView" class="login" hidden>
-      <img src="assets/portal-badge.png" alt="">
-      <h1>Вход для команды</h1>
-      <p>Введи пароль, и откроются журнал, правила, сундуки, аватарки и спойлеры.</p>
-      <form id="loginForm">
-        <input id="password" type="password" placeholder="Пароль" autocomplete="off" spellcheck="false" required>
-        <p id="error" class="error" role="alert" aria-live="polite"></p>
-        <button class="btn primary" type="submit">Войти</button>
-      </form>
+      <div class="ui-portal" aria-hidden="true">
+        <img class="swirl" src="assets/portal-bg.webp" alt="">
+        <img class="badge" src="assets/portal-badge.png" alt="">
+      </div>
+      <div class="ui-panel ui-in">
+        <h1>Вход для команды</h1>
+        <p class="ui-muted">Введи пароль, и откроются посты, правила, сундуки, аватарки и спойлеры.</p>
+        <form id="loginForm">
+          <input id="password" class="ui-field" type="password" placeholder="Пароль" aria-label="Пароль" autocomplete="off" spellcheck="false" required>
+          <p id="error" class="ui-error" role="alert" aria-live="polite"></p>
+          <button class="btn primary" type="submit">Войти</button>
+        </form>
+      </div>
     </section>
 
     <main id="toolsView" hidden>
-      <h1>Инструменты</h1>
-      <p class="lead">Всё сохраняется прямо в этом браузере. Картинки скачиваются в PNG, готовые для Telegram.</p>
+      <div class="home-head">
+        <h1>Что создаём?</h1>
+        <p class="ui-muted">Всё сохраняется прямо в этом браузере. Картинки скачиваются в PNG, готовые для Telegram.</p>
+      </div>
       <nav class="tools" aria-label="Инструменты">
-        <a class="tool big" href="creative.html" style="--accent:#ffb35c">
-          <span class="tool-icon" aria-hidden="true">📝</span>
-          <span class="tool-text"><b>Посты</b><span>Обычные посты для канала и выпуски Creative Portal из работ участников.</span><i>СОЗДАТЬ ПОСТ →</i></span>
+        <a class="ui-card tool posts ui-in" href="creative.html">
+          <span class="ui-portal" aria-hidden="true">
+            <img class="swirl" src="assets/portal-bg.webp" alt="">
+            <img class="badge" src="assets/portal-badge.png" alt="">
+          </span>
+          <span><b>Посты</b><span>Обычные посты для канала и выпуски Creative Portal из работ участников.</span></span>
+          <span class="btn primary">Создать пост</span>
         </a>
-        <a class="tool" href="creative.html?tool=rules" style="--accent:#ff6fd2">
-          <span class="tool-icon" aria-hidden="true">🛡️</span>
-          <span class="tool-text"><b>Правила</b><span>Карточки правил чатов из официального текста, на русском или английском.</span><i>ОТКРЫТЬ →</i></span>
+        <a class="ui-card tool ui-in" style="animation-delay:.05s" href="creative.html?tool=rules">
+          <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 2.5v6c0 4.6-3 7.8-7.5 9.5-4.5-1.7-7.5-4.9-7.5-9.5v-6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+          <span><b>Правила</b><span>Карточки правил чатов из официального текста, на русском или английском.</span></span>
         </a>
-        <a class="tool" href="creative.html?tool=chests" style="--accent:#5fe0a8">
-          <span class="tool-icon" aria-hidden="true">🎁</span>
-          <span class="tool-text"><b>Сундуки</b><span>Серии карточек с пронумерованными окнами для фото.</span><i>СОЗДАТЬ →</i></span>
+        <a class="ui-card tool ui-in" style="animation-delay:.1s" href="creative.html?tool=chests">
+          <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11V9a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2z"/><path d="M3 11v8h18v-8"/><path d="M10 9.5h4v4.5h-4z"/></svg></span>
+          <span><b>Сундуки</b><span>Серии карточек с пронумерованными окнами для фото.</span></span>
         </a>
-        <a class="tool" href="creative.html?tool=avatar" style="--accent:#5fc8ff">
-          <span class="tool-icon" aria-hidden="true">🧑‍🎨</span>
-          <span class="tool-text"><b>Аватарки</b><span>Фон, портал, рамка, фото без фона, свечение и надпись.</span><i>СОЗДАТЬ →</i></span>
+        <a class="ui-card tool ui-in" style="animation-delay:.15s" href="creative.html?tool=avatar">
+          <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/></svg></span>
+          <span><b>Аватарки</b><span>Фон, портал, рамка, фото без фона, свечение и надпись.</span></span>
         </a>
-        <a class="tool" href="creative.html?tool=spoiler" style="--accent:#ffd479">
-          <span class="tool-icon" aria-hidden="true">📰</span>
-          <span class="tool-text"><b>Спойлеры</b><span>Карточки-картинки со спойлерами PK XD: фото внутри карточек и готовый текст поста для Telegram.</span><i>СОЗДАТЬ →</i></span>
+        <a class="ui-card tool ui-in" style="animation-delay:.2s" href="creative.html?tool=spoiler">
+          <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></svg></span>
+          <span><b>Спойлеры</b><span>Карточки со спойлерами PK XD и готовый текст поста для Telegram.</span></span>
         </a>
-        <a class="tool" href="ai-bridge.html" style="--accent:#8c6bff">
-          <span class="tool-icon" aria-hidden="true">🤖</span>
-          <span class="tool-text"><b>AI Bridge</b><span>Инструкции для ChatGPT и Claude, импорт их файлов и словарь названий PK XD.</span><i>ОТКРЫТЬ →</i></span>
+        <a class="ui-card tool bridge ui-in" style="animation-delay:.25s" href="ai-bridge.html">
+          <span class="ui-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M10 4l1.7 5.3L17 11l-5.3 1.7L10 18l-1.7-5.3L3 11l5.3-1.7z"/><path d="M18.5 15v5M16 17.5h5M18.5 3.5v3M17 5h3"/></svg></span>
+          <span><b>AI Bridge</b><span>Инструкции для ChatGPT и Claude, импорт их файлов и словарь названий PK XD.</span></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
       </nav>
-      <p class="old">Старые версии редакторов (пока новые не проверены): <a href="studio-app.html#rules">правила</a> · <a href="studio-app.html#chests">сундуки</a> · <a href="studio-app.html#avatars">аватарки</a></p>
       <section class="pkxd-app-panel" data-pkxd-app-panel></section>
-      <footer><span>PK XD PORTAL</span><a href="https://t.me/pkxdportal" target="_blank" rel="noopener">t.me/pkxdportal</a></footer>
+      <footer class="foot ui-muted ui-small">
+        <span>Старые версии редакторов: <a href="studio-app.html#rules">правила</a> · <a href="studio-app.html#chests">сундуки</a> · <a href="studio-app.html#avatars">аватарки</a></span>
+        <a href="https://t.me/pkxdportal" target="_blank" rel="noopener">t.me/pkxdportal</a>
+      </footer>
     </main>
   </div>
 

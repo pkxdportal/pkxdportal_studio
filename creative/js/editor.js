@@ -11,6 +11,7 @@ import { store, uid, importImageFile, assetUrl, cachedAssetUrl } from "./store.j
 import { renderPagePng, exportIssueZip, exportPackage, download, pageFileName, issueBaseName } from "./export.js";
 import { bridgeMenu } from "../../bridge/ui.js";
 import { postTextDialog } from "./spoiler-post.js";
+import { signIcon } from "./icons.js";
 import { $, $$, h, toast, modal, confirmBox, pickFile, copyText, scaledPage, contextMenu } from "./ui.js";
 import { worksPanel, placeWork } from "./works.js";
 import { CHART_TYPES, tableFromText, tableToText, chartFromText, chartToText } from "./datavis.js";
@@ -95,7 +96,7 @@ class Editor {
     this.zoomLabel = h("button", { class: "pc-btn ghost small", type: "button", title: "Вместить страницу (Ctrl+0)", onclick: () => this.fitZoom() }, "100%");
     const top = h("header", { class: "pc-topbar" },
       h("button", { class: "pc-btn ghost pc-back", type: "button", title: this.tool.back, onclick: () => this.exit() }, h("span", { class: "pc-m-only" }, "←"), h("span", { class: "pc-m-hide" }, this.tool.back)),
-      h("div", { class: "pc-top-title" }, h("strong", {}, this.tool.id === "magazine" ? this.issue.magazine : `${this.tool.icon} ${this.tool.name}`), h("span", { id: "pcTopIssue" })),
+      h("div", { class: "pc-top-title" }, h("strong", {}, this.tool.id === "magazine" ? this.issue.magazine : [signIcon(this.tool.icon), " " + this.tool.name]), h("span", { id: "pcTopIssue" })),
       this.saveState,
       h("span", { class: "pc-fill" }),
       h("button", { class: "pc-btn ghost", type: "button", title: "Отменить (Ctrl+Z)", onclick: () => this.undo(), id: "pcUndo" }, "↶"),
@@ -156,7 +157,7 @@ class Editor {
 
     // phone: a bar at the bottom opens the panels as sheets under the page (see creative.css «phone»)
     this.pageLabel = h("span", { class: "pc-nav-page" });
-    const navBtn = (sheet, icon, label) => h("button", { type: "button", dataset: { sheet }, onclick: () => this.openSheet(this.sheet === sheet ? null : sheet) }, h("b", {}, icon), h("span", {}, label));
+    const navBtn = (sheet, icon, label) => h("button", { type: "button", dataset: { sheet }, onclick: () => this.openSheet(this.sheet === sheet ? null : sheet) }, h("b", {}, signIcon(icon)), h("span", {}, label));
     this.mobNav = h("nav", { class: "pc-mobnav" },
       h("button", { type: "button", class: "pc-nav-arrow", title: "Предыдущая страница", onclick: () => this.pageIndex > 0 && this.goPage(this.pageIndex - 1) }, "‹"),
       navBtn("pages", "📄", "Страницы"),
@@ -1633,7 +1634,7 @@ class Editor {
     [...this.page.elements].reverse().forEach(item => {
       const label = item.name || (item.type === "text" ? String(item.text).slice(0, 28) : item.type === "credit" ? item.nick : item.type === "link" ? item.label : item.type);
       const row = h("div", { class: "pc-layer" + (this.selected.includes(item.id) ? " on" : "") + (item.hidden ? " hidden" : ""), draggable: "true", dataset: { id: item.id } },
-        h("span", { class: "pc-layer-icon" }, names[item.type] || "•"),
+        h("span", { class: "pc-layer-icon" }, signIcon(names[item.type] || "•")),
         h("span", { class: "pc-layer-name" }, label || "—"),
         h("button", { type: "button", title: item.hidden ? "Показать" : "Скрыть", onclick: e => { e.stopPropagation(); item.hidden = !item.hidden; this.commit(); } }, item.hidden ? "🙈" : "👁"),
         h("button", { type: "button", title: item.locked ? "Разблокировать" : "Закрепить (нельзя случайно сдвинуть)", onclick: e => { e.stopPropagation(); item.locked = !item.locked; this.commit(); } }, item.locked ? "🔒" : "🔓"));

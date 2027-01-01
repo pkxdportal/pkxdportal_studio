@@ -1,4 +1,5 @@
 // Small UI helpers shared by the home page and the editor.
+import { withIcon, signIcon } from "./icons.js";
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
@@ -13,9 +14,13 @@ export function h(tag, attrs = {}, ...children) {
     else if (key === "dataset") Object.assign(node.dataset, value);
     else node.setAttribute(key, value === true ? "" : value);
   }
-  for (const child of children.flat()) if (child !== null && child !== undefined && child !== false) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  // the sign in front of a button label becomes an icon (icons.js)
+  const hasIcon = tag === "button" || (tag === "a" && /\bpc-btn\b/.test(node.className));
+  for (const child of children.flat().flatMap(c => hasIcon && typeof c === "string" ? withIcon(c) : [c])) if (child !== null && child !== undefined && child !== false) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   return node;
 }
+
+export const homeLogo = () => h("a", { class: "pc-home-brand", href: "index.html" }, h("img", { class: "pc-home-badge", src: "assets/portal-badge.png", alt: "" }), h("span", { class: "ui-logo" }, "PK XD ", h("span", {}, "PORTAL")));
 
 let toastTimer = null;
 export function toast(message, kind = "ok") {
@@ -115,7 +120,7 @@ export function contextMenu(x, y, items) {
     if (!item) continue;
     if (item === "-") { if (menu.lastChild && !menu.lastChild.classList.contains("pc-ctx-sep")) menu.append(h("div", { class: "pc-ctx-sep" })); continue; }
     menu.append(h("button", { type: "button", role: "menuitem", class: item.danger ? "danger" : "", disabled: item.disabled, onclick: () => { closeContextMenu(); item.action(); } },
-      h("span", { class: "pc-ctx-icon" }, item.icon || ""), h("span", {}, item.label), item.hint ? h("kbd", {}, item.hint) : null));
+      h("span", { class: "pc-ctx-icon" }, signIcon(item.icon)), h("span", {}, item.label), item.hint ? h("kbd", {}, item.hint) : null));
   }
   if (menu.lastChild?.classList.contains("pc-ctx-sep")) menu.lastChild.remove();
   document.body.append(menu);
