@@ -4,8 +4,8 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "37b95041b517";
-const DATE = "2027-01-01T16:04:29Z"; // when this version was signed (update-manifest.json)
+const VERSION = "f63dcbe61fd7";
+const DATE = "2027-01-01T16:28:10Z"; // when this version was signed (update-manifest.json)
 // fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
 const ACCESS = "2d61aaaf2556";
 const FILES = [
@@ -21,6 +21,16 @@ const FILES = [
     "assets/app/icon-192.png",
     "assets/app/icon-512.png",
     "assets/app/icon-maskable-512.png",
+    "assets/avatar/badge.webp",
+    "assets/avatar/channel-frame.webp",
+    "assets/avatar/look-channel.webp",
+    "assets/avatar/look-hero.webp",
+    "assets/avatar/look-party.webp",
+    "assets/avatar/look-scene.webp",
+    "assets/avatar/party-back.webp",
+    "assets/avatar/portal-back.webp",
+    "assets/avatar/portal-front.webp",
+    "assets/avatar/winter-scene.webp",
     "assets/fonts/play-cyrillic-400-normal.woff2",
     "assets/fonts/play-cyrillic-700-normal.woff2",
     "assets/fonts/play-latin-400-normal.woff2",
@@ -55,6 +65,7 @@ const FILES = [
     "bridge/zip.js",
     "creative/creative.css",
     "creative/js/app.js",
+    "creative/js/avatar-style.js",
     "creative/js/bridge-adapter.js",
     "creative/js/datavis.js",
     "creative/js/decor.js",
@@ -100,7 +111,7 @@ const FILES = [
     "vendor/mp4-muxer/mp4-muxer.mjs"
   ];
 const FONTS = [
-    "https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Comfortaa:wght@400;700&family=Exo+2:wght@400;600;700;800;900&family=Montserrat:wght@400;600;700;800;900&family=Press+Start+2P&family=Rubik:wght@400;500;600;700;800;900&family=Russo+One&family=Unbounded:wght@400;600;700;800;900&display=swap",
+    "https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Comfortaa:wght@400;700&family=Exo+2:wght@400;600;700;800;900&family=Montserrat:wght@400;600;700;800;900&family=Nunito:wght@700;900&family=Orbitron:wght@700;900&family=Press+Start+2P&family=Rubik:wght@400;500;600;700;800;900&family=Russo+One&family=Unbounded:wght@400;600;700;800;900&display=swap",
     "https://fonts.googleapis.com/css2?family=Exo+2:wght@400..900&family=Orbitron:wght@400..900&display=swap",
     "https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap"
   ];

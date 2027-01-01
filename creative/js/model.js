@@ -15,6 +15,8 @@ export const FONTS = [
   { id: "Rubik", label: "Rubik (простой)" },
   { id: "Montserrat", label: "Montserrat" },
   { id: "Comfortaa", label: "Comfortaa (мягкий)" },
+  { id: "Orbitron", label: "Orbitron (как на аватарке канала, английские буквы)" },
+  { id: "Nunito", label: "Nunito (как имя на аватарке бота)" },
   { id: "Press Start 2P", label: "Press Start 2P (пиксели)" },
   { id: "Caveat", label: "Caveat (рукописный)" }
 ];

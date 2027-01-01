@@ -47,12 +47,12 @@ export const TOOLS = {
   },
   avatar: {
     id: "avatar", name: "Аватарки", icon: "🧑‍🎨", accent: "#5fc8ff",
-    homeTitle: "Аватарки", subtitle: "Фон, портал, рамка, фото и надпись",
-    intro: "Фото без фона, свечение, полосы и рамка.",
+    homeTitle: "Аватарки", subtitle: "Персонаж, портал, свечение и надпись",
+    intro: "Выбери вид и добавь персонажа. Обводка, свечение и цвет появятся сами.",
     one: "аватарка", newLabel: "Новая аватарка", back: "← Аватарки", empty: "Ещё нет ни одной аватарки.",
     size: { w: 1080, h: 1080 }, sizes: null, theme: "portal",
     features: {},
-    firstPages: ["avatar-portal"]
+    firstPages: ["avatar-hero"], pickFirst: true
   }
 };
 
