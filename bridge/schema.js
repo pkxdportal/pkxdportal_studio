@@ -144,39 +144,36 @@ function validateObject(fields, value, path, ctx, open = false) {
 function structuredCloneSafe(value) { return value && typeof value === "object" ? JSON.parse(JSON.stringify(value)) : value; }
 
 /* ---------- documentation for the AI instructions ---------- */
-const TYPE_LABEL = { string: "текст", text: "текст (можно несколько строк)", integer: "целое число", number: "число", boolean: "true / false", url: "ссылка https://", asset: "id файла", enum: "одно из значений", array: "список", object: "объект", variant: "объект" };
-
-function typeLabel(spec) {
-  if (spec.type === "enum") return "одно из: " + spec.enum.map(v => "`" + v + "`").join(", ");
-  if (spec.type === "array") return `список (${spec.of.type === "object" || spec.of.type === "variant" ? "объекты" : TYPE_LABEL[spec.of.type]}${spec.max ? `, до ${spec.max}` : ""})`;
-  let label = TYPE_LABEL[spec.type];
-  if (spec.max && (spec.type === "string" || spec.type === "text")) label += `, до ${spec.max} символов`;
-  return label;
+// One short line per field instead of wide tables: shorter and easier for any chat.
+// Fields and kinds with "hidden: true" are still read from files but not offered to the AI.
+function limits(spec) {
+  const out = [spec.required ? "обязательно" : ""];
+  if (spec.type === "enum") out.push("одно из: " + spec.enum.map(v => "`" + v + "`").join(", "));
+  if ((spec.type === "string" || spec.type === "text") && spec.max) out.push(`до ${spec.max} знаков`);
+  if (spec.type === "integer" || spec.type === "number") out.push("число");
+  if (spec.type === "boolean") out.push("`true` или `false`");
+  if (spec.type === "url") out.push("ссылка https://");
+  if (spec.type === "asset") out.push("id картинки");
+  if (spec.type === "array") out.push(spec.max ? `список, до ${spec.max}` : "список");
+  if (spec.type === "object") out.push("объект");
+  if (spec.default !== undefined && spec.default !== "" && typeof spec.default !== "object" && spec.type !== "boolean") out.push(`обычно \`${spec.default}\``);
+  return out.filter(Boolean).join("; ");
 }
 
-// Markdown table rows for a group of fields, nested objects get their own tables.
-export function describeFields(fields, title, out = []) {
-  out.push(`**${title}**`, "", "| Поле | Тип | Обязательно | Что писать |", "| --- | --- | --- | --- |");
-  const nested = [];
+export function describeFields(fields, depth = 0, out = []) {
   for (const [name, spec] of Object.entries(fields)) {
-    const desc = (spec.desc || "").replace(/\|/g, "\\|");
-    const def = spec.default !== undefined && spec.default !== "" && typeof spec.default !== "object" ? `${desc && !/[.!?]$/.test(desc) ? "." : ""} По умолчанию: \`${spec.default}\`.` : "";
-    out.push(`| \`${name}\` | ${typeLabel(spec)} | ${spec.required ? "да" : "нет"} | ${desc}${def} |`);
-    if (spec.type === "object") nested.push([`${title} → ${name}`, spec.fields]);
-    if (spec.type === "array" && spec.of.type === "object" && Object.keys(spec.of.fields).length) nested.push([`${title} → ${name}[ ]`, spec.of.fields]);
+    if (spec.hidden) continue;
+    const inner = spec.type === "object" ? spec.fields : spec.type === "array" && spec.of.type === "object" ? spec.of.fields : null;
+    out.push(`${"  ".repeat(depth)}- \`${name}\` (${limits(spec)}): ${spec.desc || ""}${inner ? (spec.type === "array" ? ". У каждого:" : ". Внутри:") : ""}`);
+    if (inner) describeFields(inner, depth + 1, out);
   }
-  out.push("");
-  for (const [t, f] of nested) describeFields(f, t, out);
   return out;
 }
 
-export function describeVariant(spec, title, out = []) {
-  out.push(`**${title}** — у каждого элемента есть поле \`${spec.key}\`, оно говорит, что это за элемент:`, "");
-  for (const [kind, variant] of Object.entries(spec.variants)) out.push(`- \`${kind}\` — ${variant.desc}`);
-  out.push("");
+export function describeVariant(spec, out = []) {
   for (const [kind, variant] of Object.entries(spec.variants)) {
-    const fields = { [spec.key]: { type: "string", required: true, desc: `всегда \`"${kind}"\`` }, ...(spec.common || {}), ...variant.fields };
-    describeFields(fields, `${title}: \`${kind}\``, out);
+    if (variant.hidden) continue;
+    out.push(`**\`{"${spec.key}": "${kind}"}\`**: ${variant.desc}`, ...describeFields(variant.fields), "");
   }
   return out;
 }

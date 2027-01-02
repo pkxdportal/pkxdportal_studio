@@ -6,10 +6,16 @@
 import { spoilerType } from "./types/spoiler.js";
 import { creativeType, creativeIssueType } from "./types/creative.js";
 import { postType } from "./types/post.js";
+import { avatarType } from "./types/avatar.js";
+import { rulesType } from "./types/rules.js";
+import { chestsType } from "./types/chests.js";
 
 export const TYPES = {
-  [spoilerType.id]: spoilerType,
   [postType.id]: postType,
+  [spoilerType.id]: spoilerType,
+  [rulesType.id]: rulesType,
+  [chestsType.id]: chestsType,
+  [avatarType.id]: avatarType,
   [creativeType.id]: creativeType,
   [creativeIssueType.id]: creativeIssueType
 };

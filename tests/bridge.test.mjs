@@ -51,7 +51,7 @@ test("examples of every AI type are valid files", async () => {
     assert.equal(r.ok, true, type.id + ": " + JSON.stringify(r.errors));
     assert.equal(r.type, type.id);
     assert.deepEqual(r.warnings, []);
-    assert.ok(r.missing.length > 0, "example pictures are listed as missing (chat cannot attach them)");
+    if (type.example.assets.length) assert.ok(r.missing.length > 0, "example pictures are listed as missing (chat cannot attach them)");
   }
 });
 
@@ -277,10 +277,18 @@ test("the section has one name everywhere and no dictionary screen", () => {
 test("instructions describe every field of the schema, the version, glossary and style", () => {
   const style = { name: "Мой стиль", description: "Описание", media: "per-block", ai: { emoji: "none", length: "medium", notes: "Без слова апдейт" } };
   const md = buildInstructions(TYPES.spoiler, { style, glossary: [{ term: "Bloop", ru: "Блуп", avoid: ["Бульк"] }] });
-  for (const field of Object.keys(TYPES.spoiler.schema)) assert.ok(md.includes("`" + field + "`"), field);
-  for (const kind of Object.keys(TYPES.spoiler.schema.blocks.of.variants)) assert.ok(md.includes("`" + kind + "`"), kind);
-  assert.match(md, /`pkxdp` версии 1/);
-  assert.match(md, /\| Bloop \| \*\*Блуп\*\* \| Бульк/);
+  for (const type of aiTypes()) {
+    const text = buildInstructions(type);
+    for (const [field, spec] of Object.entries(type.schema)) {
+      assert.equal(text.includes("- `" + field + "` ("), !spec.hidden, `${type.id} ${field}`);
+      if (spec.of?.type !== "variant") continue;
+      for (const [kind, variant] of Object.entries(spec.of.variants)) assert.equal(text.includes(`{"kind": "${kind}"}`), !variant.hidden, `${type.id} ${kind}`);
+    }
+    assert.match(text, new RegExp(`"type": "${type.id}", "schemaVersion": ${type.version}`));
+    assert.ok(text.length < 10000, `${type.id}: ${text.length} signs, long files confuse weaker chats`);
+    assert.ok(text.includes(type.ai.summary) === false && type.ai.summary && type.ai.ask);
+  }
+  assert.match(md, /Bloop → \*\*Блуп\*\*, а не «Бульк»/);
   assert.match(md, /Мой стиль/);
   assert.match(md, /Без слова апдейт/);
   assert.match(md, /Эмодзи не нужны/);

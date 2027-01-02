@@ -38,16 +38,16 @@ export async function copyInstructions(typeId, opts = {}) {
 export function showExample(typeId) {
   const type = getType(typeId);
   const text = exampleJson(type);
-  return modal(`Пример файла: ${type.name}`, body => {
+  return modal(`Пример файла: ${type.name}`, (body, close) => {
     const area = h("textarea", { class: "pc-credits br-code", rows: 22, readonly: true });
     area.value = text;
     body.append(
       h("p", { class: "pc-muted" }, "Так должен выглядеть файл, который присылает нейросеть. Пример выдуманный."),
       area,
-      h("div", { class: "pc-row end" },
+      h("div", { class: "pc-row end wrap" },
         h("button", { class: "pc-btn", type: "button", onclick: () => downloadBlob(new Blob([text], { type: "application/json" }), `${type.id}.example.pkxdp.json`) }, "⬇ Скачать пример"),
         h("button", { class: "pc-btn", type: "button", onclick: async () => { await copyText(text); toast("Скопировано"); } }, "📋 Копировать"),
-        h("button", { class: "pc-btn primary", type: "button", onclick: () => importFlow(new TextEncoder().encode(text), { fileName: "example.json" }) }, "Открыть пример в Studio")));
+        h("button", { class: "pc-btn primary", type: "button", onclick: () => { close(); importFlow(new TextEncoder().encode(text), { fileName: "example.json" }); } }, "Открыть пример в Studio")));
   }, { wide: true });
 }
 

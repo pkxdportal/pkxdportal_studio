@@ -3,7 +3,8 @@ import { THEMES, themesFor, FONTS, TOKENS, DECOR_SETS, DEFAULT_RUBRICS, clone, e
 import { TEMPLATES, templatesFor, buildPage } from "./templates.js";
 import { toolOf } from "./tools.js";
 import { chromaKey } from "./imagefx.js";
-import { PORTAL_COLORS, portalCss, portalCharacter, removePlainBackground, placeCharacter, withPad, withoutPad, trimmedPlace, wholePlace } from "./avatar-style.js";
+import { PORTAL_COLORS, portalCss, withoutPad, wholePlace } from "./avatar-style.js";
+import { cutOut, paintCharacter } from "./avatar-look.js";
 import { DECOR } from "./decor.js";
 import { renderPage, renderElementInto, prepareAssets, prepareAsset, assetSize } from "./render.js";
 import { emojiPicker } from "./emoji-pack.js";
@@ -980,11 +981,7 @@ class Editor {
 
   // New character picture: a plain background is removed, then the look is applied.
   async setCharacter(item, asset) {
-    let source = asset, original = null;
-    if (!asset.alpha) {
-      const clean = await removePlainBackground(asset.blob);
-      if (clean) { source = await importImageFile(new File([clean], "no-bg.png", { type: "image/png" })); original = asset.id; }
-    }
+    const { source, original } = await cutOut(asset);
     if (!source.alpha) {
       this.dropPortalStyle(item);
       if (item.slotBox) Object.assign(item, item.slotBox);
@@ -1000,19 +997,7 @@ class Editor {
     toast("Персонаж готов");
   }
 
-  // Draws the look on the picture. fill: put the character into its place on the template.
-  async applyPortalStyle(item, sourceId, fill = false) {
-    const asset = await store.getAsset(sourceId);
-    if (!asset) throw new Error("Картинка не найдена");
-    const hue = this.portalHue;
-    const made = await portalCharacter(asset.blob, { hue });
-    const styled = await importImageFile(new File([made.blob], "portal-style.png", { type: "image/png" }));
-    await prepareAsset(styled.id);
-    let place;
-    if (fill && item.slotBox) place = placeCharacter(item.slotBox, made.ratio);
-    else place = item.portalStyle ? withoutPad(item, item.portalStyle.pad) : trimmedPlace(item, made.size, made.trim);
-    Object.assign(item, withPad(place, made.pad), { assetId: styled.id, fit: "contain", posX: 50, posY: 50, zoom: 1, radius: 0, shadow: false, portalStyle: { hue, pad: made.pad, trim: made.trim, source: { assetId: sourceId } } });
-  }
+  applyPortalStyle(item, sourceId, fill = false) { return paintCharacter(item, sourceId, this.portalHue, fill); }
 
   // Back to the picture as it was before the look; the character stays where it stands.
   dropPortalStyle(item) {
