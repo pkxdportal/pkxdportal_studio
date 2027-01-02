@@ -7,7 +7,7 @@ import { renderPage, prepareAssets } from "./render.js";
 import { store, uid } from "./store.js";
 import { bridgeMenu, pickAndImport } from "../../bridge/ui.js";
 import { signIcon } from "./icons.js";
-import { $, h, homeLogo, toast, modal, confirmBox, pickFile, formatTime, scaledPage } from "./ui.js";
+import { $, h, themeCard, selectTheme, homeLogo, toast, modal, confirmBox, pickFile, formatTime, scaledPage } from "./ui.js";
 
 export async function renderHome(root, { openIssue }) {
   root.className = "pc-home";
@@ -113,8 +113,7 @@ function newIssueDialog(issues, nextNumber, base) {
     const drawThemes = () => {
       themes.innerHTML = "";
       if (baseSelect.value) { themes.append(h("p", { class: "pc-muted" }, "Оформление возьмётся из выбранного выпуска. Поменять можно потом во вкладке «Оформление».")); return; }
-      for (const t of themesFor("magazine")) themes.append(h("button", { type: "button", class: "pc-theme-card" + (themeId === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: () => { themeId = t.id; drawThemes(); } },
-        h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
+      for (const t of themesFor("magazine")) themes.append(themeCard(t, themeId === t.id, () => { themeId = t.id; selectTheme(themes, themeId); }));
     };
     baseSelect.addEventListener("change", () => { if (!baseSelect.value && !themeId) themeId = "standard"; drawThemes(); keepRow.hidden = !baseSelect.value; });
     const row = (label, input) => h("label", { class: "pc-field" }, h("span", {}, label), input);
@@ -172,8 +171,7 @@ function newToolDialog(tool) {
     const themes = h("div", { class: "pc-theme-grid" });
     const drawThemes = () => {
       themes.innerHTML = "";
-      for (const t of themesFor(tool.id)) themes.append(h("button", { type: "button", class: "pc-theme-card" + (themeId === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: () => { themeId = t.id; drawThemes(); } },
-        h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
+      for (const t of themesFor(tool.id)) themes.append(themeCard(t, themeId === t.id, () => { themeId = t.id; selectTheme(themes, themeId); }));
     };
     drawThemes();
     let first = tool.firstPages?.[0];

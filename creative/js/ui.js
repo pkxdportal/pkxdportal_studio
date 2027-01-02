@@ -20,6 +20,34 @@ export function h(tag, attrs = {}, ...children) {
   return node;
 }
 
+// Display assets live outside the issue data, so older projects and exports stay unchanged.
+export function themeCard(t, selected, onclick) {
+  const { bg, bg2, primary, secondary, accent, text } = t.colors;
+  const picture = h("img", { alt: "", draggable: "false",
+    src: "assets/themes/" + t.id + ".webp",
+    onerror: e => e.currentTarget.replaceWith(h("span", { class: "pc-theme-fallback" }, t.emoji)) });
+  return h("button", {
+    type: "button", class: "pc-theme-card" + (selected ? " on" : ""),
+    dataset: { theme: t.id }, "aria-pressed": String(selected), onclick,
+    style: `--t-bg:${bg};--t-sky:${bg2};--t-a:${primary};--t-b:${secondary};--t-c:${accent};color:${text}`
+  },
+    h("span", { class: "pc-theme-art", "aria-hidden": "true" }, picture),
+    h("span", { class: "pc-theme-label" }, h("b", {}, t.name),
+      h("i", { "aria-hidden": "true" }, ...[primary, secondary, accent].map(color => h("em", { style: "background:" + color }))),
+    ),
+    h("span", { class: "pc-theme-check", "aria-hidden": "true" }, signIcon("✓"))
+  );
+}
+
+// Moves the tick without drawing the cards again: no flicker, and the keyboard focus stays where it was.
+export function selectTheme(grid, id) {
+  for (const card of $$(".pc-theme-card", grid)) {
+    const on = card.dataset.theme === id;
+    card.classList.toggle("on", on);
+    card.setAttribute("aria-pressed", String(on));
+  }
+}
+
 export const homeLogo = () => h("a", { class: "pc-home-brand", href: "index.html" }, h("img", { class: "pc-home-badge", src: "assets/portal-badge.png", alt: "" }), h("span", { class: "ui-logo" }, "PK XD ", h("span", {}, "PORTAL")));
 
 let toastTimer = null;
