@@ -45,7 +45,7 @@ export async function postTextDialog(editor) {
         h("p", { class: len <= LIMIT_CAPTION ? "pc-muted small" : "sp-warn small" }, len <= LIMIT_CAPTION
           ? `${len} символов: можно отправить подписью к альбому карточек.`
           : `${len} символов — длиннее подписи к фото (${LIMIT_CAPTION}). Отправь карточки альбомом, а текст следующим сообщением${post.messages.length > 1 ? ` (получится ${post.messages.length} сообщения)` : ""}.`),
-        hits.length ? h("div", { class: "br-glossary-hits" }, h("b", {}, "Словарь: "), hits.slice(0, 8).map(x => `«${x.found}» → «${x.ru}» (${x.where})`).join("; "), " ",
+        hits.length ? h("div", { class: "br-glossary-hits" }, h("b", {}, "Ошибки в названиях: "), hits.slice(0, 8).map(x => `«${x.found}» → «${x.ru}» (${x.where})`).join("; "), " ",
           h("button", { class: "pc-btn small", type: "button", onclick: () => { for (const t of cardTexts(issue)) t.item.text = fixText(t.item.text, glossary); editor.commit({ pages: true }); draw(); toast("Исправлено на карточках. Падежи проверь глазами."); } }, "Исправить на карточках")) : "",
         area,
         h("div", { class: "pc-row end" },

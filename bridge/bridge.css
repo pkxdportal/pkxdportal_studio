@@ -1,4 +1,4 @@
-/* PORTAL AI Bridge: windows shared by all builders (import report, missing files, glossary). */
+/* AI section: windows shared by all builders (import report, missing files). */
 .br-code { font: 12.5px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre; }
 .br-steps { padding-left: 22px; line-height: 1.7; }
 .br-link, .br-menu-link { color: var(--accent); }
@@ -20,24 +20,12 @@ details > summary { cursor: pointer; color: var(--muted); margin: 8px 0; }
 .br-missing-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .br-missing-info span { color: var(--muted); font-size: 13px; }
 .br-missing-info a { color: var(--accent); font-size: 12px; }
-.br-gloss { display: grid; gap: 6px; margin: 10px 0; }
-.br-gloss-row { display: grid; grid-template-columns: 1fr 1fr 1.2fr 1.4fr 32px; gap: 6px; align-items: center; }
-.br-gloss-row.head span { font-size: 12px; color: var(--muted); }
-.br-gloss-row input { width: 100%; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel-2); outline: none; }
-.br-gloss-row input:focus { border-color: var(--accent); }
-.sp-search { padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); outline: none; min-width: 0; flex: 1; }
 @media (max-width: 760px) {
-  .br-gloss-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; padding-bottom: 12px; }
-  .br-gloss-row > :nth-child(3) { grid-area: 2 / 1 / auto / span 3; }
-  .br-gloss-row > :nth-child(4) { grid-area: 3 / 1 / auto / span 3; }
-  .br-gloss-row > :nth-child(5) { grid-area: 1 / 3; }
-  .sp-search { flex: 1 1 100%; }
-  .br-gloss-row.head { display: none; }
   .br-missing-row { grid-template-columns: 48px 1fr; }
   .br-missing-row button { grid-column: 1 / -1; }
 }
 
-/* shared small pieces (AI Bridge page, glossary, spoiler post text) */
+/* shared small pieces (AI page, spoiler post text) */
 .sp-warn { color: var(--p-warn); }
 .sp-warn.small { font-size: 12px; margin: 0 4px 10px; }
 .sp-style-label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }

@@ -1,4 +1,4 @@
-// PORTAL AI Bridge: the common project file of PK XD PORTAL Studio.
+// AI section: the common project file of PK XD PORTAL Studio.
 //
 //   name.pkxdp  = ZIP archive:  manifest.json, project.json, assets/<files>, preview.png (optional)
 //   name.json   = one JSON file: the manifest fields + "project": {...}  (for chats that cannot make ZIP)
@@ -307,7 +307,7 @@ async function readLegacyCreative(report, data, get) {
     manifest.assets.push({ id: asset.id, path: String(asset.file || ""), name: String(asset.name || asset.id), kind: "image" });
   }
   report.archive = { get };
-  report.warnings.push({ path: "файл", message: "старый файл проекта (до AI Bridge), открываю как обычно" });
+  report.warnings.push({ path: "файл", message: "старый файл проекта, открываю как обычно" });
   return finish(report, manifest, data.issue);
 }
 

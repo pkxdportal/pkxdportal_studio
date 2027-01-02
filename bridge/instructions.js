@@ -1,9 +1,10 @@
-// PORTAL AI Bridge: builds the instruction file for ChatGPT, Claude or any other chat.
+// AI section: builds the instruction file for ChatGPT, Claude or any other chat.
 // Everything about fields is generated from the same schema that checks imported files,
 // so the instructions never get out of date when a builder changes.
 import { FORMAT, FORMAT_VERSION, MANIFEST_FIELDS, LIMITS } from "./format.js";
 import { describeFields, describeVariant } from "./schema.js";
 import { glossaryMarkdown, DEFAULT_GLOSSARY } from "./glossary.js";
+import { SECTION_NAME } from "./names.js";
 
 const fileBase = type => type.id;
 
@@ -79,7 +80,7 @@ export function buildInstructions(type, { style = null, glossary = DEFAULT_GLOSS
     "- [ ] Названия сверены со словарём.",
     "- [ ] Нет фактов, которых нет в материалах. Слухи отмечены отдельно.",
     "- [ ] Всё, в чём ты не уверен, записано в `notes`.", "",
-    "---", `PK XD PORTAL Studio · AI Bridge · ${type.instructionsFile} · формат ${FORMAT} ${FORMAT_VERSION} · схема ${type.id} ${type.version}`, "");
+    "---", `PK XD PORTAL Studio · ${SECTION_NAME} · ${type.instructionsFile} · формат ${FORMAT} ${FORMAT_VERSION} · схема ${type.id} ${type.version}`, "");
   return out.join("\n");
 }
 

@@ -1,4 +1,4 @@
-// PORTAL AI Bridge: small ZIP reader and writer without libraries.
+// AI section: small ZIP reader and writer without libraries.
 // Reads "stored" and "deflate" archives (Windows, Python zipfile, ChatGPT and Claude make deflate),
 // writes "stored" archives (pictures are already compressed).
 // Works in the browser and in Node 18+ (tests).

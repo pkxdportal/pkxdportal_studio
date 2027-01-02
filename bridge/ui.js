@@ -1,4 +1,4 @@
-// PORTAL AI Bridge: buttons and windows shared by every builder.
+// AI section: buttons and windows shared by every builder.
 //   bridgeMenu()  - "🤖 ИИ" dropdown: download / copy instructions, example, import file, paste answer
 //   importFlow()  - check a file, show problems, ask for missing pictures, save, open the right builder
 import { h, modal, toast, pickFile, copyText } from "../creative/js/ui.js";
@@ -7,6 +7,7 @@ import { readPackage, sniffMime, ASSET_TYPES, LIMITS } from "./format.js";
 import { getType, TYPES } from "./registry.js";
 import { buildInstructions, exampleJson } from "./instructions.js";
 import { checkTexts, fixText } from "./glossary.js";
+import { SECTION_NAME } from "./names.js";
 import { db } from "./storage.js";
 
 export function downloadBlob(blob, filename) {
@@ -51,7 +52,7 @@ export function showExample(typeId) {
 }
 
 export function howItWorks() {
-  return modal("Как работает AI Bridge", body => body.append(
+  return modal(`Как работает ${SECTION_NAME}`, body => body.append(
     h("ol", { class: "br-steps" },
       h("li", {}, "Нажми «Скачать инструкции для ИИ»."),
       h("li", {}, "Открой ChatGPT, Claude или другую нейросеть (можно новый чат). Отправь файл инструкций и материалы: текст спойлера, скриншоты, фото."),
@@ -60,7 +61,7 @@ export function howItWorks() {
       h("li", {}, "Studio проверит файл и попросит загрузить фото, которые нейросеть не смогла вложить."),
       h("li", {}, "Проверь, поправь, если надо, и экспортируй.")),
     h("p", { class: "pc-muted" }, "Если в файле ошибка, он просто не откроется. Твои проекты останутся как были."),
-    h("p", {}, h("a", { href: "ai-bridge.html", class: "br-link" }, "Открыть раздел AI Bridge →"))));
+    h("p", {}, h("a", { href: "ai-bridge.html", class: "br-link" }, `Открыть раздел «${SECTION_NAME}» →`))));
 }
 
 export function pasteDialog() {
@@ -160,7 +161,7 @@ export async function importFlow(input, { fileName = "", navigate = true } = {})
       h("p", { class: "pc-muted small" }, `Файлов в проекте: ${report.assets.length}, из них загружено: ${report.assets.filter(a => a.status === "ok").length}.`),
       report.project.notes ? h("div", { class: "br-notes" }, h("b", {}, "Заметки нейросети: "), report.project.notes) : "",
       hits.length ? h("div", { class: "br-glossary-hits" },
-        h("b", {}, "Словарь: найдены неверные названия"),
+        h("b", {}, "Ошибки в названиях из игры"),
         h("ul", {}, hits.slice(0, 20).map(hit => h("li", {}, `«${hit.found}» → нужно «${hit.ru}» (${hit.where})`))),
         h("label", { class: "pc-check" }, fix, "Исправить точные совпадения автоматически")) : "",
       report.warnings.length ? h("details", {}, h("summary", {}, `Замечания при проверке (${report.warnings.length}) — не мешают открыть`), problemList(report.warnings, "warn")) : "",
@@ -233,8 +234,8 @@ export function bridgeMenu({ typeId, getStyle = null, label = "🤖 ИИ" }) {
     item("📥 Вставить ответ ИИ", () => pasteDialog()),
     h("hr"),
     item("❔ Как это работает", () => howItWorks()),
-    h("a", { href: "ai-bridge.html", class: "br-menu-link" }, "Все инструкции и словарь →"));
-  const box = h("div", { class: "pc-dropdown" }, h("button", { class: "pc-btn", type: "button", title: `AI Bridge: ${ids.map(id => getType(id).name).join(", ")}`, onclick: e => { e.stopPropagation(); const open = box.classList.contains("open"); close(); box.classList.toggle("open", !open); } }, label), menu);
+    h("a", { href: "ai-bridge.html", class: "br-menu-link" }, "Все инструкции →"));
+  const box = h("div", { class: "pc-dropdown" }, h("button", { class: "pc-btn", type: "button", title: `${SECTION_NAME}: ${ids.map(id => getType(id).name).join(", ")}`, onclick: e => { e.stopPropagation(); const open = box.classList.contains("open"); close(); box.classList.toggle("open", !open); } }, label), menu);
   return box;
 }
 
