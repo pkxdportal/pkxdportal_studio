@@ -18,7 +18,14 @@ export const DECOR = {
   arrow: { label: "Стрелка", svg: '<path fill="none" stroke="%C%" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M8 70C30 30 60 26 84 36M70 20l16 16-20 10"/>' },
   quote: { label: "Кавычки", svg: '<path fill="%C%" d="M8 56C8 30 22 16 42 12v14c-10 4-16 12-16 20h16v40H8zM56 56c0-26 14-40 34-44v14c-10 4-16 12-16 20h16v40H56z"/>' },
   bubble: { label: "Облачко", svg: '<path fill="%C%" d="M50 8c26 0 46 16 46 38S76 84 50 84c-6 0-12-1-18-3L10 94l8-18C9 69 4 58 4 46 4 24 24 8 50 8z"/>' },
-  circle: { label: "Круг", svg: '<circle cx="50" cy="50" r="48" fill="%C%"/>' }
+  circle: { label: "Круг", svg: '<circle cx="50" cy="50" r="48" fill="%C%"/>' },
+  // drawn details over 3D pictures, like in comics
+  drops: { label: "Капли", svg: '<g fill="%C%" stroke="#1a0b2e" stroke-width="3" stroke-linejoin="round"><path d="M26 10c10 14 15 23 15 31a15 15 0 0 1-30 0c0-8 5-17 15-31z"/><path d="M68 34c11 16 17 26 17 35a17 17 0 0 1-34 0c0-9 6-19 17-35z"/></g>' },
+  rays: { label: "Лучи удивления", svg: '<g stroke="%C%" stroke-width="9" stroke-linecap="round"><path d="M50 8v26M17 20l17 21M83 20L66 41M5 54l24 7M95 54l-24 7"/></g>' },
+  motion: { label: "Линии движения", svg: '<g fill="none" stroke="%C%" stroke-width="7" stroke-linecap="round"><path d="M10 22c26-10 50-10 74 0M20 46c20-7 38-7 56 0M30 70c13-5 25-5 38 0"/></g>' },
+  burst: { label: "Вспышка", svg: '<path fill="%C%" stroke="#1a0b2e" stroke-width="3" stroke-linejoin="round" d="M50 4l10 20 18-13-2 22 21-1-14 17 14 17-21-1 2 22-18-13-10 20-10-20-18 13 2-22-21 1 14-17L3 32l21 1-2-22 18 13z"/>' },
+  tailLeft: { label: "Хвостик облачка влево", svg: '<path fill="%C%" d="M22 0h66C80 40 56 74 12 92 28 62 30 30 22 0z"/><path fill="none" stroke="#1a0b2e" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" d="M22 8c6 26 4 56-10 84 44-18 66-46 75-84"/>' },
+  tailRight: { label: "Хвостик облачка вправо", svg: '<path fill="%C%" d="M78 0H12c8 40 32 74 76 92-16-30-18-62-10-92z"/><path fill="none" stroke="#1a0b2e" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" d="M78 8c-6 26-4 56 10 84C44 74 22 46 13 8"/>' }
 };
 
 export function decorUrl(key, color) {
