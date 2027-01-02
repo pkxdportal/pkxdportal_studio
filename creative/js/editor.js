@@ -1322,7 +1322,9 @@ class Editor {
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
       if (mod && key === "s") { e.preventDefault(); this.dirty = true; this.saveNow().then(() => toast("Сохранено")); return; }
-      if (typing) return;
+      // a slider keeps the focus after it is moved: undo and redo must still work there
+      const undoOnSlider = e.target.type === "range" && mod && /^[zяyн]$/.test(key);
+      if (typing && !undoOnSlider) return;
       if (mod && (key === "z" || key === "я")) { e.preventDefault(); e.shiftKey ? this.redo() : this.undo(); return; }
       if (mod && (key === "y" || key === "н")) { e.preventDefault(); this.redo(); return; }
       if (mod && (key === "d" || key === "в")) { e.preventDefault(); this.duplicateSelected(); return; }
@@ -1465,6 +1467,11 @@ class Editor {
       if (this.tool.id === "avatar" && item.assetId) blocks.push(this.section("Наш стиль",
         h("button", { class: "pc-btn small" + (item.portalStyle ? "" : " primary"), type: "button", onclick: () => this.togglePortalStyle(item) }, item.portalStyle ? "Убрать обводку и свечение" : "✨ Обводка и свечение"),
         this.portalColorSection()));
+      // the colour appears when the outline is switched on; the slider itself stays until it is released
+      const hadOutline = !!item.outline;
+      const outline = f({ key: "outline", label: "Обводка как у наклейки", type: "range", min: 0, max: 16, format: v => (v || 0) + " px" });
+      outline.addEventListener("input", () => { if (item.outline && !item.outlineColor) item.outlineColor = "#ffffff"; });
+      outline.addEventListener("change", () => { if (!!item.outline !== hadOutline) this.renderPanel(); });
       blocks.push(this.section("Картинка",
         h("div", { class: "pc-row" },
           h("button", { class: "pc-btn small primary", type: "button", onclick: () => this.replaceImage(item) }, item.assetId ? "Заменить картинку" : "Загрузить картинку"),
@@ -1485,9 +1492,11 @@ class Editor {
           f({ key: "saturate", label: "Насыщенность", type: "range", min: 0, max: 250, format: pct }),
           f({ key: "hue", label: "Оттенок", type: "range", min: -180, max: 180, format: v => v + "°" }),
           f({ key: "blur", label: "Размытие", type: "range", min: 0, max: 30, format: v => v + " px" }),
+          outline,
+          item.outline ? f({ key: "outlineColor", label: "Цвет обводки", type: "color" }) : null,
           f({ key: "glow", label: "Свечение по контуру", type: "color", allowEmpty: true }),
           item.glow ? f({ key: "glowSize", label: "Сила свечения", type: "range", min: 4, max: 120, format: v => v + " px" }) : null,
-          h("button", { class: "pc-btn small ghost", type: "button", onclick: () => { Object.assign(item, { brightness: 100, contrast: 100, saturate: 100, hue: 0, blur: 0, glow: "" }); this.commit(); } }, "Сбросить эффекты")));
+          h("button", { class: "pc-btn small ghost", type: "button", onclick: () => { Object.assign(item, { brightness: 100, contrast: 100, saturate: 100, hue: 0, blur: 0, glow: "", outline: 0 }); this.commit(); } }, "Сбросить эффекты")));
     }
     if (item.type === "video") {
       const pct = v => v + "%";
@@ -1629,7 +1638,8 @@ class Editor {
     const pct = v => Math.round((v || 0) * 100) + "%";
     return [
       this.field(target, { key: "opacity", label: "Видимость фона", type: "range", min: 0, max: 1, step: 0.05, format: pct }, redraw),
-      page ? this.field(target, { key: "dim", label: "Затемнение", type: "range", min: 0, max: 0.9, step: 0.05, format: pct }, redraw) : null,
+      this.field(target, { key: "dim", label: "Затемнение", type: "range", min: 0, max: 0.9, step: 0.05, format: pct }, redraw),
+      this.field(target, { key: "blur", label: "Размытие фона", type: "range", min: 0, max: 40, format: v => (v || 0) + " px" }, redraw),
       this.field(target, { key: "fit", label: "Как вписать", type: "select", full: true, options: [["cover", "Заполнить всю страницу"], ["contain", "Целиком, без обрезки"], ["stretch", "Растянуть"]] }, () => { redraw(); this.renderPanel(); }),
       target.fit !== "stretch" ? this.field(target, { key: "posX", label: "Сдвиг фона влево ↔ вправо", type: "range", min: 0, max: 100, step: 1, format: v => Math.round(v ?? 50) + "%" }, redraw) : null,
       target.fit !== "stretch" ? this.field(target, { key: "posY", label: "Сдвиг фона вверх ↕ вниз", type: "range", min: 0, max: 100, step: 1, format: v => Math.round(v ?? 50) + "%" }, redraw) : null,

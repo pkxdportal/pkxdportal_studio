@@ -2,6 +2,7 @@
 // They use the same elements as the magazine, so everything stays editable.
 import { el, newPage } from "./model.js";
 import { SPOILER_TEMPLATES, buildSpoilerPage } from "./spoiler-cards.js";
+import { POST_EXTRA_TEMPLATES } from "./templates-post.js";
 
 const BADGE = "assets/portal-badge.png";
 
@@ -247,6 +248,7 @@ export const TOOL_TEMPLATES = {
     { id: "post-photo", name: "Картинка и текст", icon: "🖼️", hint: "Большая картинка, заголовок и пара строк", build: withFrame(postPhoto) },
     { id: "post-text", name: "Только текст", icon: "📝", hint: "Крупный заголовок и текст", build: withFrame(postText) },
     { id: "post-brand", name: "Шапка и низ", icon: "🔮", hint: "Только значок Портала и ссылка на канал", build: (p, s) => p.elements.push(...brandFrame(s).filter(e => e.name !== "Номер карточки" && e.name !== "Подпись снизу")) },
+    ...POST_EXTRA_TEMPLATES,
     { id: "blank", name: "Пустая", icon: "⬜", hint: "Чистая страница, всё собираешь сам", build: () => {} }
   ],
   spoiler: SPOILER_TEMPLATES,

@@ -99,7 +99,7 @@ function bgImageLayer(issue, page) {
   const bg = page.background || {}, common = issue.theme.bgImage;
   let src = null;
   if (bg.mode === "image" && bg.assetId && cachedAssetUrl(bg.assetId)) src = { ...bg, url: cachedAssetUrl(bg.assetId), opacity: bg.opacity ?? 1, dim: bg.dim ?? 0.35 };
-  else if (bg.mode !== "image" && common?.assetId && !page.hideBgImage && cachedAssetUrl(common.assetId)) src = { ...common, url: cachedAssetUrl(common.assetId), opacity: common.opacity ?? 0.5, dim: 0 };
+  else if (bg.mode !== "image" && common?.assetId && !page.hideBgImage && cachedAssetUrl(common.assetId)) src = { ...common, url: cachedAssetUrl(common.assetId), opacity: common.opacity ?? 0.5, dim: common.dim ?? 0 };
   // picture that belongs to the look itself (rules cards)
   if (!src && issue.theme.bgSrc && !["image", "color", "gradient"].includes(bg.mode)) return `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:url('${staticUrl(issue.theme.bgSrc)}') center/cover no-repeat"></div>`;
   if (!src) return "";
@@ -113,7 +113,8 @@ function bgImageLayer(issue, page) {
     const scale = base * (src.zoom || 1);
     place = `${src.posX ?? 50}% ${src.posY ?? 50}% / ${Math.round(meta.width * scale)}px ${Math.round(meta.height * scale)}px`;
   }
-  return `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:url('${src.url}') ${place} no-repeat;opacity:${opacity}"></div>`
+  const blur = Math.max(0, Math.min(40, Number(src.blur) || 0));
+  return `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:url('${src.url}') ${place} no-repeat;opacity:${opacity}${blur ? `;filter:blur(${blur}px);transform:scale(${(1 + blur * 4 / Math.min(size.w, size.h)).toFixed(3)})` : ""}"></div>`
     + (dim ? `<div class="pc-bgimage" style="position:absolute;inset:0;pointer-events:none;background:rgba(0,0,0,${dim})"></div>` : "");
 }
 
@@ -174,6 +175,8 @@ function imageFilter(item, theme) {
   if ((item.saturate ?? 100) !== 100) parts.push(`saturate(${item.saturate}%)`);
   if (item.hue) parts.push(`hue-rotate(${item.hue}deg)`);
   if (item.blur) parts.push(`blur(${item.blur}px)`);
+  // sticker outline: the same shadow on four sides follows the shape of a transparent picture
+  if (item.outline) { const c = resolveColor(item.outlineColor || "#ffffff", theme), o = item.outline; parts.push(`drop-shadow(${o}px 0 0 ${c})`, `drop-shadow(-${o}px 0 0 ${c})`, `drop-shadow(0 ${o}px 0 ${c})`, `drop-shadow(0 -${o}px 0 ${c})`); }
   if (item.glow) parts.push(`drop-shadow(0 0 ${item.glowSize ?? 30}px ${resolveColor(item.glow, theme)})`);
   return parts.length ? `filter:${parts.join(" ")};` : "";
 }
@@ -181,7 +184,7 @@ function imageFilter(item, theme) {
 function imageCss(item, theme) {
   const url = item.assetId ? cachedAssetUrl(item.assetId) : item.src ? staticUrl(item.src) : "";
   const border = item.borderWidth ? `border:${item.borderWidth}px solid ${resolveColor(item.borderColor, theme)};` : "";
-  const shadow = item.shadow ? "box-shadow:0 18px 40px rgba(0,0,0,.35);" : "";
+  const shadow = item.shadow && !item.outline ? "box-shadow:0 18px 40px rgba(0,0,0,.35);" : "";
   let bgSize = item.fit === "contain" ? "contain" : "cover";
   const meta = item.assetId ? assetMeta.get(item.assetId) : staticMeta.get(item.src);
   if (meta) {

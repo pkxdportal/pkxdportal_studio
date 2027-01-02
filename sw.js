@@ -4,8 +4,8 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "232d971001de";
-const DATE = "2027-01-01T18:56:09Z"; // when this version was signed (update-manifest.json)
+const VERSION = "08f47eca41d8";
+const DATE = "2027-01-02T12:51:25Z"; // when this version was signed (update-manifest.json)
 // fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
 const ACCESS = "2d61aaaf2556";
 const FILES = [
@@ -84,6 +84,7 @@ const FILES = [
     "creative/js/spoiler-cards.js",
     "creative/js/spoiler-post.js",
     "creative/js/store.js",
+    "creative/js/templates-post.js",
     "creative/js/templates-tools.js",
     "creative/js/templates.js",
     "creative/js/tools.js",
