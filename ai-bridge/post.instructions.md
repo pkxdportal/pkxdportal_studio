@@ -322,4 +322,4 @@ PK XD PORTAL Studio делает картинки для постов Telegram-�
 - [ ] Всё, в чём ты не уверен, записано в `notes`.
 
 ---
-PK XD PORTAL Studio · AI Bridge · post.instructions.md · формат pkxdp 1 · схема post 1
+PK XD PORTAL Studio · Помощник ИИ · post.instructions.md · формат pkxdp 1 · схема post 1

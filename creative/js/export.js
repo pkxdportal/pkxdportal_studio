@@ -287,7 +287,7 @@ function assetIdsOf(value, ids = new Set()) {
 }
 
 // Project file in the common Studio format (.pkxdp, see bridge/format.js). Import goes through
-// AI Bridge (bridge/ui.js -> bridge-adapter.js), which also reads the old project ZIP (project.json + images/).
+// AI section (bridge/ui.js -> bridge-adapter.js), which also reads the old project ZIP (project.json + images/).
 export async function exportPackage(issue) {
   const data = clone(issue);
   const assets = [];

@@ -1,11 +1,11 @@
-// Browser storage for the newer Studio tools (spoiler builder, glossary, AI Bridge settings).
+// Browser storage for the newer Studio tools (spoiler builder, glossary, AI section settings).
 // IndexedDB "pkxd-studio":
 //   projects  - projects of any type ({ id, type, ... })
 //   assets    - files as Blobs ({ id, blob, mime, name, size, createdAt })
 //   meta      - settings: glossary, custom spoiler styles, default style
 //   snapshots - saved versions of projects ({ id, projectId, at, label, data })
 // PORTAL CREATIVE keeps its own database "portal-creative" (unchanged).
-import { DEFAULT_GLOSSARY, normalizeGlossary } from "./glossary.js";
+import { withOwnWords } from "./glossary.js";
 
 const DB_NAME = "pkxd-studio";
 const DB_VERSION = 1;
@@ -81,8 +81,8 @@ export const db = {
     return snap;
   },
 
-  async glossary() { return normalizeGlossary(await this.getMeta("glossary", DEFAULT_GLOSSARY)); },
-  saveGlossary: list => db.setMeta("glossary", normalizeGlossary(list)),
+  // Built-in names plus the words that editors added in this browser while Studio had a dictionary screen (until 2027).
+  async glossary() { return withOwnWords(await this.getMeta("glossary", [])); },
 
   // Deletes files that no project and no saved version uses.
   async collectGarbage() {

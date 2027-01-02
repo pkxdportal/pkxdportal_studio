@@ -1,4 +1,4 @@
-// PORTAL AI Bridge: one description of the data format for both checking files and writing AI instructions.
+// AI section: one description of the data format for both checking files and writing AI instructions.
 // A field spec looks like { type, required, desc, max, enum, default, ... }.
 // Types: string, text (several lines), integer, number, boolean, url, asset, enum, array, object, variant.
 //  - array:   { of: spec, min, max }

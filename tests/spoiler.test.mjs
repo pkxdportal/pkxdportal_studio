@@ -176,7 +176,7 @@ test("post text is collected back from the cards, edits on the cards included", 
   assert.match(html, /Новый заголовок/);
 });
 
-test("text collected from cards is a valid AI Bridge spoiler file", async () => {
+test("text collected from cards is a valid AI spoiler file", async () => {
   const content = example();
   const back = spoilerFromIssue({ title: content.title, pages: cardsOf(content), spoiler: { sources: content.sources } });
   const r = await readPackage(new TextEncoder().encode(JSON.stringify({ format: "pkxdp", formatVersion: 1, type: "spoiler", schemaVersion: 1, project: back })));

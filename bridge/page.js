@@ -1,9 +1,9 @@
-// The AI Bridge page: how it works, instructions for every builder, the glossary and one import for all files.
+// The page of the AI section: how it works, instructions for every builder and one import for all files.
 import { h, homeLogo } from "../creative/js/ui.js";
 import { signIcon } from "../creative/js/icons.js";
 import { aiTypes } from "./registry.js";
 import { downloadInstructions, copyInstructions, showExample, importFlow, pasteDialog, pickAndImport } from "./ui.js";
-import { glossaryPanel } from "./glossary-ui.js";
+import { SECTION_NAME } from "./names.js";
 import { db } from "./storage.js";
 import { BUILT_IN_STYLES, normalizeStyle } from "../spoiler/js/templates.js";
 
@@ -39,13 +39,12 @@ async function render() {
   drop.addEventListener("dragleave", () => drop.classList.remove("over"));
   drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); const file = e.dataTransfer.files[0]; if (file) importFlow(file, { fileName: file.name }); });
 
-  const gloss = h("div", {});
   root.append(
     h("header", { class: "pc-home-head" },
       h("a", { class: "pc-btn ghost", href: "index.html" }, "← Все инструменты"),
       homeLogo()),
     h("section", { class: "pc-home-intro" },
-      h("div", {}, h("h1", {}, "PORTAL AI Bridge"),
+      h("div", {}, h("h1", {}, SECTION_NAME),
       h("p", {}, "Здесь ChatGPT и Claude помогают делать посты и спойлеры. Подойдёт обычный чат любой нейросети."))),
     h("div", { class: "ab-flow" },
       h("div", {}, h("b", {}, "1"), "Скачай инструкции нужного конструктора."),
@@ -53,9 +52,7 @@ async function render() {
       h("div", {}, h("b", {}, "3"), "Нейросеть пришлёт файл или текст с готовым проектом."),
       h("div", {}, h("b", {}, "4"), "Загрузи его сюда, добавь недостающие фото и проверь карточки.")),
     h("h2", {}, "Импорт"), drop,
-    h("h2", {}, "Инструкции для нейросетей"), types,
-    h("h2", {}, "Словарь названий PK XD"), gloss);
-  glossaryPanel(gloss);
+    h("h2", {}, "Инструкции для нейросетей"), types);
 }
 
 render().catch(err => { root.textContent = "Ошибка: " + err.message; });

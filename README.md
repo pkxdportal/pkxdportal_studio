@@ -6,7 +6,7 @@
 - Конструктор сундуков.
 - Редактор аватарок.
 - Спойлеры PK XD: карточки-картинки с фото и готовый текст поста для Telegram.
-- PORTAL AI Bridge: инструкции для ChatGPT и Claude, импорт их файлов, словарь названий PK XD.
+- Помощник ИИ: инструкции для ChatGPT и Claude и импорт их файлов.
 
 Постов и новостей на сайте больше нет (убраны в декабре 2026, остались в истории git).
 
@@ -22,7 +22,7 @@
 - `rules-data.js` — единственное место с текстом правил чатов (RU и EN).
 - `creative.html` и `creative/` — PORTAL CREATIVE (подробно в `creative/README.md`).
 - `creative.html?tool=spoiler` — спойлеры-карточки; `spoiler/` — сборка текста поста для Telegram (подробно в `spoiler/README.md`).
-- `ai-bridge.html` и `bridge/` — PORTAL AI Bridge и общий формат проектов `.pkxdp` (подробно в `bridge/README.md`).
+- `ai-bridge.html` и `bridge/` — раздел «Помощник ИИ» и общий формат проектов `.pkxdp` (подробно в `bridge/README.md`).
 - `ai-bridge/` — готовые файлы инструкций для нейросетей и примеры.
 - `tests/` — автотесты форматов и импорта (`npm test`, нужен только Node).
 - `assets/` — значок Портала (`portal-badge.png`), фон и водяной знак.

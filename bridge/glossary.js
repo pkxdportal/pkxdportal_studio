@@ -1,6 +1,6 @@
-// Dictionary of official PK XD names and terms. The editors add their own entries in Studio
-// (AI Bridge page or the spoiler builder); the list goes into every AI instruction file
-// and is used to check imported texts.
+// Dictionary of official PK XD names and terms. There is no screen for it in Studio: new words are
+// added here, then run `node tools/build-ai-files.mjs` and `node tools/build-sw.mjs`.
+// The list goes into every AI instruction file and is used to check imported texts.
 //   { term: "Glitch", ru: "Глитч", avoid: ["Глюк"], note: "имя персонажа, не переводить" }
 
 export const DEFAULT_GLOSSARY = [
@@ -25,6 +25,11 @@ export function normalizeGlossary(list) {
     out.push({ term, ru, avoid, note: clean(raw?.note, 200) });
   }
   return out;
+}
+
+// The built-in list goes first and wins, so new and corrected names reach every browser.
+export function withOwnWords(own) {
+  return normalizeGlossary([...DEFAULT_GLOSSARY, ...(Array.isArray(own) ? own : [])]);
 }
 
 export function glossaryMarkdown(list) {

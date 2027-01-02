@@ -100,7 +100,7 @@ async function saveWork(work, data) {
   await store.putWork(work);
 }
 
-// Import goes through AI Bridge: it reads the new works file from an AI (type "creative")
+// Import goes through AI section: it reads the new works file from an AI (type "creative")
 // and the old { "works": [...] } JSON, checks it and asks for pictures that are missing.
 async function importWorks() {
   await pickAndImport({ navigate: false });

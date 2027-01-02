@@ -1,4 +1,4 @@
-// Tests of PORTAL AI Bridge: project format, import checks, safety limits, instructions.
+// Tests of AI section: project format, import checks, safety limits, instructions.
 // Run: npm test   (or: node --test tests/*.test.mjs; Node 20+, no packages needed)
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,8 @@ import { readPackage, writePackage, writeJsonPackage, migrate, sniffMime, extrac
 import { readZip, writeZip, crc32 } from "../bridge/zip.js";
 import { TYPES, aiTypes } from "../bridge/registry.js";
 import { buildInstructions } from "../bridge/instructions.js";
-import { checkTexts, fixText, normalizeGlossary, DEFAULT_GLOSSARY } from "../bridge/glossary.js";
+import { SECTION_NAME } from "../bridge/names.js";
+import { checkTexts, fixText, normalizeGlossary, withOwnWords, DEFAULT_GLOSSARY } from "../bridge/glossary.js";
 import { staticFiles } from "../tools/build-ai-files.mjs";
 
 const enc = s => new TextEncoder().encode(typeof s === "string" ? s : JSON.stringify(s));
@@ -257,6 +258,20 @@ test("glossary finds wrong names in any word form and fixes exact ones", () => {
   assert.deepEqual(hits.map(h => h.found), ["Глюк", "Глюка"]);
   assert.equal(fixText("Глюк пришла, глюк", DEFAULT_GLOSSARY), "Глитч пришла, глюк");
   assert.deepEqual(normalizeGlossary([{ term: "A", ru: "Б", avoid: "В, Г" }, { term: "a", ru: "дубль" }, {}]), [{ term: "A", ru: "Б", avoid: ["В", "Г"], note: "" }]);
+});
+
+test("built-in names reach browsers with a saved list, own words stay", () => {
+  const list = withOwnWords([{ term: "glitch", ru: "Старое" }, { term: "Bloop", ru: "Блуп", avoid: ["Бульк"] }]);
+  assert.deepEqual(list.slice(0, DEFAULT_GLOSSARY.length), normalizeGlossary(DEFAULT_GLOSSARY));
+  assert.deepEqual(list.slice(DEFAULT_GLOSSARY.length).map(r => r.ru), ["Блуп"]);
+  assert.equal(withOwnWords(undefined).length, DEFAULT_GLOSSARY.length);
+});
+
+test("the section has one name everywhere and no dictionary screen", () => {
+  const read = f => readFileSync(new URL("../" + f, import.meta.url), "utf8");
+  assert.ok(read("index.html").includes(`<b>${SECTION_NAME}</b>`));
+  assert.ok(read("ai-bridge.html").includes(`<title>${SECTION_NAME} `));
+  for (const f of ["index.html", "ai-bridge.html", "bridge/page.js", "bridge/ui.js"]) assert.doesNotMatch(read(f), /AI Bridge|[Сс]ловар/, f);
 });
 
 test("instructions describe every field of the schema, the version, glossary and style", () => {

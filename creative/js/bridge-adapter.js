@@ -1,4 +1,4 @@
-// AI Bridge adapter of PORTAL CREATIVE. Saves a checked imported file into the journal's own database.
+// AI section adapter of PORTAL CREATIVE. Saves a checked imported file into the journal's own database.
 //   "creative"       - works from an AI: added to "Работы участников"; with issue data a new issue is created
 //   "creative-issue" - a whole project made by Studio (.pkxdp or the old project ZIP): a NEW copy is created
 //   "spoiler"        - spoiler from an AI: cards are built (cover, one card per news with its photos, quotes)

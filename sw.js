@@ -4,8 +4,8 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "fff27e98eda3";
-const DATE = "2027-01-02T14:05:02Z"; // when this version was signed (update-manifest.json)
+const VERSION = "2a9ae10c9ffe";
+const DATE = "2027-01-02T19:45:57Z"; // when this version was signed (update-manifest.json)
 // fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
 const ACCESS = "2d61aaaf2556";
 const FILES = [
@@ -62,7 +62,6 @@ const FILES = [
     "assets/themes/summer.webp",
     "bridge/bridge.css",
     "bridge/format.js",
-    "bridge/glossary-ui.js",
     "bridge/glossary.js",
     "bridge/instructions.js",
     "bridge/names.js",
