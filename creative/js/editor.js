@@ -13,7 +13,7 @@ import { renderPagePng, exportIssueZip, exportPackage, download, pageFileName, i
 import { bridgeMenu } from "../../bridge/ui.js";
 import { postTextDialog } from "./spoiler-post.js";
 import { signIcon } from "./icons.js";
-import { $, $$, h, toast, modal, confirmBox, pickFile, copyText, scaledPage, contextMenu } from "./ui.js";
+import { $, $$, h, themeCard, toast, modal, confirmBox, pickFile, copyText, scaledPage, contextMenu } from "./ui.js";
 import { worksPanel, placeWork } from "./works.js";
 import { CHART_TYPES, tableFromText, tableToText, chartFromText, chartToText } from "./datavis.js";
 import { importVideoFile, posterFrom, recordPageVideo, canRecordVideo, hasVideo } from "./video.js";
@@ -1763,11 +1763,11 @@ class Editor {
     const f = (target, spec) => this.field(target, spec, () => { redrawAll(); });
     const themeGrid = h("div", { class: "pc-theme-grid" });
     for (const t of themesFor(this.tool.id)) {
-      themeGrid.append(h("button", { type: "button", class: "pc-theme-card" + (theme.id === t.id ? " on" : ""), style: `background:linear-gradient(135deg, ${t.colors.bg2}, ${t.colors.bg});`, onclick: async () => {
+      themeGrid.append(themeCard(t, theme.id === t.id, async () => {
         if (!await confirmBox(`Применить оформление «${t.name}»? Цвета, шрифты и украшения поменяются на всех страницах. Свои цвета у отдельных элементов останутся.`, "Применить")) return;
         issue.theme = { ...themeData(t), ...(theme.bgImage ? { bgImage: theme.bgImage } : {}) };
         this.commit({ pages: true });
-      } }, h("span", { style: `color:${t.colors.primary}` }, t.emoji), h("b", { style: `color:${t.colors.text}` }, t.name), h("i", {}, ...["primary", "secondary", "accent"].map(k => h("em", { style: `background:${t.colors[k]}` })))));
+      }));
     }
     const colorInputs = h("div", { class: "pc-grid2" });
     const colorLabels = { primary: "Основной", secondary: "Второй", accent: "Акцент", text: "Текст", muted: "Приглушённый", surface: "Плашки", bg: "Фон 1", bg2: "Фон 2" };
