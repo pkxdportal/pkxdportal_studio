@@ -4,16 +4,22 @@
 // All files of the studio are kept on the device, so it opens and works without internet
 // (and without GitHub). When the site can be reached, a new version is downloaded in the
 // background; the page offers «Обновить» and switches only when the person agrees.
-const VERSION = "2a9ae10c9ffe";
-const DATE = "2027-01-02T19:45:57Z"; // when this version was signed (update-manifest.json)
+const VERSION = "4275ac2c8716";
+const DATE = "2027-01-02T20:11:15Z"; // when this version was signed (update-manifest.json)
 // fingerprint of the studio password (editor-access.js): when it changes, the app updates without asking
 const ACCESS = "2d61aaaf2556";
 const FILES = [
     "404.html",
+    "ai-bridge/avatar.example.pkxdp.json",
+    "ai-bridge/avatar.instructions.md",
+    "ai-bridge/chests.example.pkxdp.json",
+    "ai-bridge/chests.instructions.md",
     "ai-bridge/creative.example.pkxdp.json",
     "ai-bridge/creative.instructions.md",
     "ai-bridge/post.example.pkxdp.json",
     "ai-bridge/post.instructions.md",
+    "ai-bridge/rules.example.pkxdp.json",
+    "ai-bridge/rules.instructions.md",
     "ai-bridge/spoiler.example.pkxdp.json",
     "ai-bridge/spoiler.instructions.md",
     "ai-bridge.html",
@@ -69,14 +75,18 @@ const FILES = [
     "bridge/registry.js",
     "bridge/schema.js",
     "bridge/storage.js",
+    "bridge/types/avatar.js",
     "bridge/types/blocks.js",
+    "bridge/types/chests.js",
     "bridge/types/creative.js",
     "bridge/types/post.js",
+    "bridge/types/rules.js",
     "bridge/types/spoiler.js",
     "bridge/ui.js",
     "bridge/zip.js",
     "creative/creative.css",
     "creative/js/app.js",
+    "creative/js/avatar-look.js",
     "creative/js/avatar-style.js",
     "creative/js/bridge-adapter.js",
     "creative/js/datavis.js",

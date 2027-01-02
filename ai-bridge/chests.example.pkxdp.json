@@ -1,0 +1,23 @@
+{
+  "format": "pkxdp",
+  "formatVersion": 1,
+  "type": "chests",
+  "schemaVersion": 1,
+  "title": "Сундуки недели",
+  "generator": "ChatGPT",
+  "assets": [
+    { "id": "img1", "name": "chest_1.png", "kind": "image", "description": "сундук у фонтана в парке" },
+    { "id": "img2", "name": "chest_2.png", "kind": "image", "description": "сундук на крыше школы" },
+    { "id": "img3", "name": "chest_3.png", "kind": "image", "description": "сундук на пляже под пальмой" }
+  ],
+  "project": {
+    "title": "Сундуки недели",
+    "cards": [
+      {
+        "title": "Сундуки",
+        "photos": [{ "asset": "img1", "caption": "У фонтана" }, { "asset": "img2", "caption": "Крыша школы" }]
+      },
+      { "title": "Сундуки", "photos": [{ "asset": "img3", "caption": "Пляж" }] }
+    ]
+  }
+}

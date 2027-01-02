@@ -25,10 +25,7 @@
     "emoji": "❄️",
     "subtitle": "Что разработчики показали на этой неделе",
     "intro": "Разработчики PK XD поделились первыми подробностями зимнего обновления.",
-    "original": {
-      "language": "en",
-      "title": "Winter is coming to PK XD!"
-    },
+    "original": { "language": "en", "title": "Winter is coming to PK XD!" },
     "sources": [
       {
         "name": "Instagram PK XD",
@@ -43,37 +40,21 @@
         "emoji": "🎄",
         "title": "Зимний парк",
         "text": "Парк укроют снегом, а в центре появится большая ёлка.",
-        "status": "confirmed",
-        "media": [
-          {
-            "asset": "img1",
-            "caption": "Глитч в зимнем парке"
-          }
-        ]
+        "media": [{ "asset": "img1", "caption": "Глитч в зимнем парке" }]
       },
       {
         "kind": "news",
         "emoji": "🐧",
         "title": "Новые питомцы",
         "text": "В игру добавят двух пингвинов. Как их получить, пока не сказали.",
-        "status": "confirmed",
-        "media": [
-          {
-            "asset": "img2"
-          }
-        ]
+        "media": [{ "asset": "img2" }]
       },
-      {
-        "kind": "quote",
-        "text": "Готовьте тёплые шарфы — будет холодно!",
-        "author": "Глитч"
-      },
+      { "kind": "quote", "text": "Готовьте тёплые шарфы — будет холодно!", "author": "Глитч" },
       {
         "kind": "news",
         "emoji": "🎁",
         "title": "Адвент-календарь",
         "text": "Каждый день декабря можно будет открыть окошко и забрать подарок.",
-        "status": "confirmed",
         "media": []
       }
     ],

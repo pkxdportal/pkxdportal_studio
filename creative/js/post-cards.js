@@ -5,6 +5,7 @@
 import { el, newPage } from "./model.js";
 import { textHeight } from "./spoiler-cards.js";
 import { toNumber } from "./datavis.js";
+import { READY_PAGES } from "./templates-post.js";
 
 const BADGE = "assets/portal-badge.png";
 const M = 60, GAP = 28;
@@ -143,13 +144,39 @@ export function stackBlocks(page, blocks, size, top, bottom, { photoOf = () => n
   return page;
 }
 
+// A ready page (choice, chat, dialog, rate) takes a whole page, so its neighbours move to their own pages.
+function splitReady(src) {
+  const out = [];
+  let rest = [];
+  const flush = () => { if (rest.length) out.push({ title: src.title, blocks: rest }); rest = []; };
+  for (const b of src.blocks || []) {
+    if (!READY_PAGES[b.kind]) { rest.push(b); continue; }
+    // a heading right before "choice" or "rate" is the title of that page
+    const last = rest.at(-1), own = (b.kind === "choice" || b.kind === "rate") && !b.title && last?.kind === "heading";
+    if (own) rest.pop();
+    flush();
+    out.push({ title: src.title, blocks: [own ? { ...b, title: last.title } : b] });
+  }
+  flush();
+  return out;
+}
+
 // AI post content -> pages. size = { w, h }.
 export function pagesFromPost(content, size, opts = {}) {
-  const multi = (content.pages || []).length > 1;
-  return (content.pages || []).map((src, index) => {
+  const pages = (content.pages || []).flatMap(splitReady);
+  const multi = pages.length > 1;
+  const pic = ref => ({ assetId: opts.photoOf?.(ref) || null, hint: opts.hintOf?.(ref) || "" });
+  return pages.map((src, index) => {
     const page = newPage("post-ai");
     page.showHeader = false;
     page.showFooter = false;
+    const ready = src.blocks.length === 1 && READY_PAGES[src.blocks[0].kind];
+    if (ready) {
+      const b = src.blocks[0];
+      ready(page, size, b, pic);
+      page.title = String(b.title || b.name || `Страница ${index + 1}`).slice(0, 40);
+      return page;
+    }
     page.elements.push(...postFrame(size, { counter: multi }));
     const blocks = (src.blocks || []).map((b, i) => (b.kind === "heading" && i === 0 && index === 0 ? { ...b, big: true } : b));
     stackBlocks(page, blocks, size, 150, size.h - 110, opts);

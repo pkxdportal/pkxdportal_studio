@@ -1,7 +1,7 @@
 // Page templates for the other studio tools: rules cards, chest cards and avatars.
 // They use the same elements as the magazine, so everything stays editable.
 import { el, newPage } from "./model.js";
-import { SPOILER_TEMPLATES, buildSpoilerPage } from "./spoiler-cards.js";
+import { SPOILER_TEMPLATES, buildSpoilerPage, fitSize } from "./spoiler-cards.js";
 import { POST_EXTRA_TEMPLATES } from "./templates-post.js";
 
 const BADGE = "assets/portal-badge.png";
@@ -68,7 +68,9 @@ function rulesFrame(page, size, { eyebrow, title, subtitle, note, first }) {
   );
 }
 
-function rulesPenalties(page, size, lang) {
+// data: own levels from an AI file; without it the official rules are written.
+function rulesPenalties(page, size, lang, data = null) {
+  if (data) { rulesLevels(page, size, lang, data); return; }
   const ui = RULES_UI[lang].penalties, copy = rulesCopy(lang), W = size.w, more = Math.max(0, size.h - 1080) / 3;
   rulesFrame(page, size, { ...ui, note: copy?.penalties.footer || "", first: true });
   (copy?.penalties.sections || []).slice(0, 3).forEach((s, i) => {
@@ -84,6 +86,34 @@ function rulesPenalties(page, size, lang) {
       box(793, y + 20, W - 860, h - 40, { name: "Пояснение (фон)", fill: "rgba(255,255,255,0.05)", borderWidth: 1, borderColor: tint(s.color, 0.22), radius: 17 }),
       rtxt(s.note, 810, y + 38, W - 893, h - 70, { name: "Пояснение", size: noteSize, weight: 700, lineHeight: 1.16, color: "#ffffff", opacity: 0.82 })
     );
+  });
+}
+
+const LEVEL_COLORS = ["#ffe36a", "#ffb657", "#ff557d"];
+const ownFrame = (page, size, lang, data) => {
+  rulesFrame(page, size, { eyebrow: RULES_UI[lang].penalties.eyebrow, title: data.title || "", subtitle: data.subtitle || "", note: data.footer || "", first: true });
+  const fit = (name, w, h, max, min, lh) => { const e = page.elements.find(x => x.name === name); e.size = fitSize(e.text, w, h, max, min, lh, "heading"); };
+  fit("Заголовок", size.w - 96, 84, 70, 34, 0.97);
+  fit("Подзаголовок", size.w - 96, 34, 22, 14, 1.24);
+};
+// The same card as «Наказания» with any one, two or three levels.
+function rulesLevels(page, size, lang, data) {
+  const W = size.w, levels = data.levels.slice(0, 3), n = levels.length, gap = 14, h = Math.floor((size.h - 68 - 261 - gap * (n - 1)) / n);
+  ownFrame(page, size, lang, data);
+  levels.forEach((s, i) => {
+    const color = LEVEL_COLORS[n === 1 ? 2 : n === 2 ? i * 2 : i], y = 261 + i * (h + gap), side = !!s.note, tall = Math.min(h, 420);
+    const nameY = Math.round(Math.max(y + 48, y + h / 2 - (s.duration ? 54 : 28)));
+    const word = Math.max(1, ...(s.note || "").split(/\s+/).map(v => [...v].length)); // the longest word must not break
+    const itemsW = side ? 500 : W - 350;
+    page.elements.push(
+      plate(48, y, W - 96, h, `Карточка ${i + 1}`, { radius: 22, borderColor: tint(color, 0.34), edge: color, edgeGlow: tint(color, 0.4) }),
+      rtxt(String(i + 1).padStart(2, "0"), 71, y + 22, 80, 20, { name: "Номер", font: "Orbitron", size: 18, weight: 900, color, letterSpacing: 2.88, lineHeight: 1.05 }),
+      rtxt(s.name, 71, nameY, 190, 56, { name: "Наказание", font: "heading", size: Math.min(52, Math.floor(190 / (Math.max(3, [...s.name].length) * 0.66))), weight: 900, letterSpacing: -1, lineHeight: 0.94, valign: "middle" }),
+      ...(s.duration ? [rtxt(s.duration, 71, nameY + 64, 185, Math.min(100, y + h - nameY - 76), { name: "Срок", size: fitSize(s.duration, 185, 76, 27, 16, 1.08), weight: 900, color, lineHeight: 1.08 })] : []),
+      rtxt(s.items.join("\n"), 275, y + 21, itemsW, h - 40, { name: "Нарушения", size: fitSize(s.items.join("\n"), itemsW - 34, h - 40 - s.items.length * 8, n === 3 ? 30 : 36, 15, 1.14), bullets: color, lineGap: 7, lineHeight: 1.14, opacity: 0.94, valign: "middle" }));
+    if (side) page.elements.push(
+      box(793, y + 20, W - 860, h - 40, { name: "Пояснение (фон)", fill: "rgba(255,255,255,0.05)", borderWidth: 1, borderColor: tint(color, 0.22), radius: 17 }),
+      rtxt(s.note, 810, y + 38, W - 893, h - 76, { name: "Пояснение", size: Math.min(28, Math.floor((W - 893) / (word * 0.64)), noteFit(s.note, tall - 76, lang) + (n < 3 ? 2 : 0)), weight: 700, lineHeight: 1.16, color: "#ffffff", opacity: 0.82, valign: "middle" }));
   });
 }
 
@@ -150,8 +180,16 @@ function rulesImportant(page, size, lang) {
   );
 }
 
-function rulesText(page, size) {
+function rulesText(page, size, lang = "ru", data = null) {
   const hh = size.h - 329;
+  if (data) {
+    const text = data.items.join("\n"), w = size.w - 160;
+    ownFrame(page, size, lang, data);
+    page.elements.push(
+      plate(48, 261, size.w - 96, hh, "Плашка", { radius: 22, borderColor: "@primary:0.34", edge: "@primary", edgeGlow: "@primary:0.4" }),
+      rtxt(text, 80, 290, w, hh - 58, { name: "Пункты", size: fitSize(text, w - 50, hh - 58 - data.items.length * 18, 52, 18, 1.2), bullets: "@primary", lineGap: 18, lineHeight: 1.2, valign: "middle" }));
+    return;
+  }
   rulesFrame(page, size, { eyebrow: "ПРАВИЛА ЧАТОВ", title: "Заголовок", subtitle: "Короткое пояснение под заголовком.", note: "", first: true });
   page.elements.push(
     plate(48, 261, size.w - 96, hh, "Плашка", { radius: 22, borderColor: "@primary:0.34", edge: "@primary", edgeGlow: "@primary:0.4" }),
@@ -159,10 +197,11 @@ function rulesText(page, size) {
 }
 
 /* ---------- chests ---------- */
-function chestCard(page, size, count) {
-  const W = size.w, H = size.h;
+// data: { title, photos: [{ assetId, hint, caption }] } from an AI file.
+function chestCard(page, size, count, data = null) {
+  const W = size.w, H = size.h, heading = data?.title ? data.title.toUpperCase() : "СУНДУКИ";
   page.elements.push(
-    txt("СУНДУКИ", 60, 54, W - 120, 120, { name: "Заголовок", font: "heading", size: 100, weight: 400, align: "center", shadow: true }),
+    txt(heading, 60, 54, W - 120, 120, { name: "Заголовок", font: "heading", size: data ? Math.min(100, Math.floor((W - 130) / ([...heading].length * 0.76))) : 100, weight: 400, align: "center", shadow: true }),
     el("image", { name: "Значок Портала", src: BADGE, x: W / 2 - 150, y: H - 82, w: 46, h: 46, fit: "contain", radius: 0, shadow: false }),
     txt("PK XD PORTAL", W / 2 - 94, H - 76, 260, 36, { name: "Подпись", size: 24, weight: 800, letterSpacing: 4, color: "@muted" })
   );
@@ -171,13 +210,19 @@ function chestCard(page, size, count) {
   const cw = (W - 120 - gap * (cols - 1)) / cols, ch = (bottom - top - gap * (rows - 1)) / rows;
   for (let i = 0; i < count; i++) {
     const c = i % cols, r = Math.floor(i / cols);
-    const x = Math.round(60 + c * (cw + gap)), y = Math.round(top + r * (ch + gap));
+    const alone = cols === 2 && i === count - 1 && count % 2 === 1; // the last one of five stands in the middle
+    const x = Math.round(alone ? (W - cw) / 2 : 60 + c * (cw + gap)), y = Math.round(top + r * (ch + gap));
+    const photo = data?.photos[i];
     const badge = Math.round(Math.min(96, Math.max(60, ch * 0.2)));
     page.elements.push(
-      el("image", { name: `Фото ${i + 1}`, slot: i + 1, x, y, w: Math.round(cw), h: Math.round(ch), radius: 34, borderWidth: 6, borderColor: "@primary", placeholder: `Фото ${i + 1}` }),
+      el("image", { name: `Фото ${i + 1}`, slot: i + 1, x, y, w: Math.round(cw), h: Math.round(ch), radius: 34, borderWidth: 6, borderColor: "@primary", assetId: photo?.assetId || null, placeholder: photo?.hint || `Фото ${i + 1}` }),
       el("shape", { name: `Кружок ${i + 1}`, shape: "circle", x: x + 18, y: y + 18, w: badge, h: badge, fill: "@primary", fill2: "@secondary", radius: 0 }),
       txt(String(i + 1), x + 18, y + 18, badge, badge, { name: `Номер ${i + 1}`, font: "heading", size: Math.round(badge * 0.62), weight: 400, align: "center", valign: "middle", lineHeight: 1 })
     );
+    if (photo?.caption) {
+      const fs = cols === 2 ? 26 : 32, hh = Math.round(fs * 1.8), ww = Math.min(Math.round(cw) - 40, Math.round(photo.caption.length * fs * 0.64 + fs * 1.6));
+      page.elements.push(txt(photo.caption, Math.round(x + (cw - ww) / 2), Math.round(y + ch - hh - 20), ww, hh, { name: `Подпись ${i + 1}`, size: fitSize(photo.caption, ww - 16, hh - 2, fs, 16, 1.1), weight: 800, align: "center", valign: "middle", lineHeight: 1.1, bg: "@surface", radius: hh / 2, padding: 4 }));
+    }
   }
 }
 
@@ -253,10 +298,10 @@ export const TOOL_TEMPLATES = {
   ],
   spoiler: SPOILER_TEMPLATES,
   rules: [
-    { id: "rules-penalties", name: "Наказания", icon: "⚖️", hint: "Мут, варн и бан из официальных правил", build: (p, s, o) => rulesPenalties(p, s, o.lang) },
+    { id: "rules-penalties", name: "Наказания", icon: "⚖️", hint: "Мут, варн и бан из официальных правил", build: (p, s, o) => rulesPenalties(p, s, o.lang, o.data) },
     { id: "rules-filters", name: "Что скрывать", icon: "🙈", hint: "Личные фильтры в боте", build: (p, s, o) => rulesFilters(p, s, o.lang) },
     { id: "rules-important", name: "Важно", icon: "❗", hint: "Где действуют правила и как обжаловать", build: (p, s, o) => rulesImportant(p, s, o.lang) },
-    { id: "rules-text", name: "Своя карточка", icon: "📝", hint: "Заголовок и список пунктов", build: rulesText },
+    { id: "rules-text", name: "Своя карточка", icon: "📝", hint: "Заголовок и список пунктов", build: (p, s, o) => rulesText(p, s, o.lang, o.data) },
     { id: "blank", name: "Пустая", icon: "⬜", hint: "Чистая карточка", build: () => {} }
   ],
   chests: [1, 2, 3, 4, 6].map(n => ({ id: "chest-" + n, name: n === 1 ? "Одно окно" : `${n} окна`.replace("6 окна", "6 окон"), icon: "🎁", hint: `Заголовок и ${n} пронумерованных фото`, build: (p, s) => chestCard(p, s, n) }))
@@ -270,6 +315,15 @@ export const TOOL_TEMPLATES = {
   ]
 };
 
+// Chest card with any number of photos, for AI files.
+export function buildChestPage(size, data) {
+  const page = newPage("chest-" + data.photos.length);
+  page.showHeader = false;
+  page.showFooter = false;
+  chestCard(page, size, data.photos.length, data);
+  return page;
+}
+
 export function buildToolPage(tool, templateId, size, options = {}) {
   if (tool === "spoiler") return buildSpoilerPage(templateId, size, options.data || null);
   const page = newPage(templateId);
@@ -277,6 +331,6 @@ export function buildToolPage(tool, templateId, size, options = {}) {
   page.showFooter = false;
   const tpl = (TOOL_TEMPLATES[tool] || []).find(t => t.id === templateId);
   if (tpl) tpl.build(page, size, { lang: "ru", ...options });
-  if (tool === "rules") page.title = tpl?.name || "";
+  if (tool === "rules") page.title = options.data?.title || tpl?.name || "";
   return page;
 }

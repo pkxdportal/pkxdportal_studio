@@ -35,12 +35,7 @@ export function withOwnWords(own) {
 export function glossaryMarkdown(list) {
   const rows = normalizeGlossary(list);
   if (!rows.length) return ["Словарь пока пуст."];
-  const esc = s => s.replace(/\|/g, "\\|");
-  return [
-    "| Оригинал | Как писать по-русски | Как НЕ писать | Пояснение |",
-    "| --- | --- | --- | --- |",
-    ...rows.map(r => `| ${esc(r.term)} | **${esc(r.ru)}** | ${esc(r.avoid.join(", ")) || "—"} | ${esc(r.note) || ""} |`)
-  ];
+  return rows.map(r => `- ${r.term && r.term !== r.ru ? `${r.term} → ` : ""}**${r.ru || r.term}**${r.avoid.length ? `, а не ${r.avoid.map(a => `«${a}»`).join(", ")}` : ""}${r.note ? `: ${r.note}` : ""}`);
 }
 
 const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -21,7 +21,7 @@ async function render() {
     const style = () => styleSelect ? styles.find(s => s.id === styleSelect.value) : null;
     types.append(h("article", { class: "ab-type" }, h("span", { class: "ui-icon" }, signIcon(type.icon)), h("div", {},
       h("h3", {}, type.name),
-      h("p", {}, type.ai.purpose.split(". ")[0] + "."),
+      h("p", {}, type.ai.summary),
       styleSelect ? h("label", { class: "sp-style-label" }, "Шаблон оформления:", styleSelect) : null,
       h("div", { class: "pc-row wrap" },
         h("button", { class: "pc-btn small primary", type: "button", onclick: () => downloadInstructions(type.id, { style: style() }) }, "⬇ Скачать инструкции"),
@@ -45,7 +45,7 @@ async function render() {
       homeLogo()),
     h("section", { class: "pc-home-intro" },
       h("div", {}, h("h1", {}, SECTION_NAME),
-      h("p", {}, "Здесь ChatGPT и Claude помогают делать посты и спойлеры. Подойдёт обычный чат любой нейросети."))),
+      h("p", {}, "Здесь ChatGPT и Claude помогают делать посты, карточки и аватарки. Подойдёт обычный чат любой нейросети."))),
     h("div", { class: "ab-flow" },
       h("div", {}, h("b", {}, "1"), "Скачай инструкции нужного конструктора."),
       h("div", {}, h("b", {}, "2"), "Отправь их в чат вместе с материалами: текстом, скриншотами, фото."),

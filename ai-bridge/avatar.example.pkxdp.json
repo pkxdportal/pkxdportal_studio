@@ -1,0 +1,16 @@
+{
+  "format": "pkxdp",
+  "formatVersion": 1,
+  "type": "avatar",
+  "schemaVersion": 1,
+  "title": "Аватарка: Глитч",
+  "generator": "ChatGPT",
+  "assets": [{ "id": "img1", "name": "glitch.png", "kind": "image", "description": "Глитч в полный рост без фона" }],
+  "project": {
+    "title": "Аватарка Глитч",
+    "avatars": [
+      { "kind": "hero", "character": "img1", "name": "Глитч", "color": "violet" },
+      { "kind": "party", "text": "Вас уже", "number": "700", "characters": ["img1"], "color": "pink" }
+    ]
+  }
+}
