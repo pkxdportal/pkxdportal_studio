@@ -1,7 +1,7 @@
 {
  "format": "pkxd-studio-update",
- "version": "4cae3c29283b",
- "date": "2027-01-02T13:19:46Z",
+ "version": "fff27e98eda3",
+ "date": "2027-01-02T14:05:02Z",
  "files": {
   "404.html": "6769a2718fd4bd575d766aae44e592979f8e0a626bae6859701b2141a265f624",
   "ai-bridge/creative.example.pkxdp.json": "465756ba0009b8dd2395a53878a5cdfa99f454f62db71d74e2635ec782542c74",
@@ -10,7 +10,7 @@
   "ai-bridge/post.instructions.md": "63dbb541e536ac4f9921e2d510a2191559ac88a9df45a8c7336b946ff85ba834",
   "ai-bridge/spoiler.example.pkxdp.json": "c447d6188c4c8979ecc917530a2f6c86be4cf489e811f4a604130b2315563433",
   "ai-bridge/spoiler.instructions.md": "b81e5a5430ac0ab7508e6e1c8118a75143b85d438b5c77cf74f88f388178e251",
-  "ai-bridge.html": "2ce5cfb8c530b086267a1b7c74fb0f7d55143bdaed405238d39bd33e61d8f868",
+  "ai-bridge.html": "0d018f32b441074dbb0c3b9e7441bb321b0c53b5240f76647c7b0d127dc2a72a",
   "assets/app/sign-180.png": "97a85b7aed69d09bf75593d5040526ac30d94380da9b998af5d6f584c4a83438",
   "assets/app/sign-192.png": "1bd8ba43f8ceefa76de25133ee24f34a43aa40a2f5f50772d054154b1216dbfb",
   "assets/app/sign-512.png": "705dc9031b9829a8b248481483663eb575113d290a1e7bd598b8138cb162460d",
@@ -95,12 +95,12 @@
   "creative/js/ui.js": "12558ecb31c80ad15aa8427eea7c66458ee92fd940d85514d37309d1760d5727",
   "creative/js/video.js": "be4e60c356c8de4078d9981e30e7a707b3005f4bf8a25bf5e09a85968b197253",
   "creative/js/works.js": "9046b25abc1d31d4986233761c1247a2ec407406ca356db9b77faff3d9989236",
-  "creative.html": "a5ef008bd2b7f7ba4e31ac4d9407fc4f56c7cb210094042dd5e5d9d5e59f6dd9",
-  "design/portal-ui.css": "ad2d4b2fc41ef717d41862e63db86232467bf894eb0c8552a78220a4937d9b1b",
+  "creative.html": "701f96c0f353ea20c438ec15ab564466a5c1eb19c6b9b790db5e1f0979fb3ec7",
+  "design/portal-ui.css": "15e3f50e2f417312dc715907251384ebb7a9a7cf57e45260a1fee44032b6d0d3",
   "editor-access.js": "6e64a31a44b84d2c40ec539636d72d6d990d90b49ef4a9577a5e887f7f8fb4f7",
   "editors/avatar-portal.webp": "fd68d09efb546422e54ff3e2c4039b036deb11bce93e982ddaacc7fc535a6325",
   "editors/avatar-sample.webp": "0c619524855524f0d73d494282b4765f40f488534d6b2cee6076acae7c89b99b",
-  "index.html": "91143c2356d71a906ca024ca8733582647f8dd73b8e622477c59a07883f2c6ba",
+  "index.html": "86d72473fd0199820115a35ef88b6c1c11b50f35490f94f3d96a169fbc396642",
   "manifest.webmanifest": "6e81e272c36d4b14d948d83e899f7bbca2ed81f630f03dc6978dd23c3bc54652",
   "pwa.js": "7ada47c1382b51eaab4d43e6927f852bfb29bc5a10a913e813e395f808d18ede",
   "rules-data.js": "01c7b9c1c6b28afe717a7793a5da28c768060e185b3bde6fd644695ead80fd0f",
@@ -113,5 +113,5 @@
   "vendor/mp4-muxer/LICENSE": "75c54aae7ef6ad652f684f9dd3b71e4dcef86ccebd88cf441ceed7f5eec037c5",
   "vendor/mp4-muxer/mp4-muxer.mjs": "d2c4c782f180c86ed30b1f5d9487a34a0d370bf9b4535285734ea187d38f9bb5"
  },
- "signature": "qByGO9Z_EjBVb8-VFinNNXH0U-NEc2_e5rucU4qnYE43ePz0eAcuRQf0JMsmm9d0eEb2vHeUOpxxNK0m5t6VKw"
+ "signature": "BMXqRCQckXPqpX2gzgG72Oq9P40G6VwC1yM_Z3qnX2DdHJ9T0DxrFPm-OVNwUpGH5pntzBq5ijmcLbZi9QjQhQ"
 }
